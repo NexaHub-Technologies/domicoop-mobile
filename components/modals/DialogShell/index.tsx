@@ -177,7 +177,7 @@ const createStyles = (colors: typeof lightColors, isDarkMode: boolean) =>
       flex: 1,
     },
     backdrop: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: colors.scrim,
     },
     dock: {

@@ -54,7 +54,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Primary Color Overlay at 5% opacity */}
         <View
           style={[
-            StyleSheet.absoluteFillObject,
+            StyleSheet.absoluteFill,
             { backgroundColor: `${colors.primary}0D` },
           ]}
         />
@@ -123,7 +123,7 @@ const createStyles = (
       width: "100%",
     },
     gradient: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
     },
     content: {
       flex: 1,

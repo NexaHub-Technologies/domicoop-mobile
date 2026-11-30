@@ -18,7 +18,6 @@ export default {
     icon: "./assets/images/icon.png",
     scheme: process.env.EXPO_PUBLIC_SCHEME || "domicoop",
     userInterfaceStyle: "automatic",
-    newArchEnabled: true,
     ios: {
       supportsTablet: true,
       bundleIdentifier:

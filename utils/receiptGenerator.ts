@@ -385,7 +385,7 @@ export const generateReceipt = async (transaction: Transaction): Promise<string>
       }
       await sourceFile.copy(destinationFile);
       return destinationFile.uri;
-    } catch (copyError) {
+    } catch {
       return uri;
     }
   } catch (error) {

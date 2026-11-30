@@ -171,11 +171,11 @@ export const LoanCard: React.FC<LoanCardProps> = ({ loan, index }) => {
   };
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.98, { damping: 15, stiffness: 300 });
+    scale.set(withSpring(0.98, { damping: 15, stiffness: 300 }));
   };
 
   const handlePressOut = () => {
-    scale.value = withSpring(1, { damping: 15, stiffness: 300 });
+    scale.set(withSpring(1, { damping: 15, stiffness: 300 }));
   };
 
   return (

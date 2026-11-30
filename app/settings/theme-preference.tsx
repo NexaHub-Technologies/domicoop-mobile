@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   selectedOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   previewContainer: {
     height: 128,

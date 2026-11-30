@@ -63,16 +63,16 @@ Token source of truth: `constants/theme/colors.ts`.
 ## 🛠 Tech Stack
 
 ### Core
-- **Framework**: [Expo](https://expo.dev) ~54.0.33
-- **React**: 19.1.0
-- **React Native**: 0.81.5
-- **Router**: [Expo Router](https://docs.expo.dev/router/introduction/) ~6.0.23
+- **Framework**: [Expo](https://expo.dev) ~58.1.0
+- **React**: 19.3.0
+- **React Native**: 0.88.1
+- **Router**: [Expo Router](https://docs.expo.dev/router/introduction/) ~58.0.33
 
 ### UI & Styling
-- **Animations**: [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) ~4.1.1
-- **Gestures**: [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) ~2.28.0
+- **Animations**: [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) 4.7.1
+- **Gestures**: [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) ~3.3.0
 - **Icons**: [@expo/vector-icons](https://docs.expo.dev/guides/icons/) ^15.0.3
-- **Linear Gradient**: [Expo Linear Gradient](https://docs.expo.dev/versions/latest/sdk/linear-gradient/) ~55.0.9
+- **Linear Gradient**: [Expo Linear Gradient](https://docs.expo.dev/versions/latest/sdk/linear-gradient/) ~58.0.4
 
 ### State Management & Storage
 - **Persistent State**: AsyncStorage with custom hooks

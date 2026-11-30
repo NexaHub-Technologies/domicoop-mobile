@@ -94,7 +94,7 @@ export const Button: React.FC<ButtonProps> = ({
     }).start();
   };
 
-  const getVariantStyles = (): { container: ViewStyle; text: TextStyle } => {
+  const getVariantStyles = (): { container: ViewStyle; text: { color: string } } => {
     switch (variant) {
       case "primary":
         return {
@@ -149,7 +149,7 @@ export const Button: React.FC<ButtonProps> = ({
       default:
         return {
           container: {},
-          text: {},
+          text: { color: colors.onSurface },
         };
     }
   };

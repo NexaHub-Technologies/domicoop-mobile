@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router/react-navigation";
 import { TabBar } from "@/components/tabs/TabBar";
 import { GuidelinesGate } from "@/components/modals/GuidelinesGate";
 import { usePushNotifications } from "@/hooks/usePushNotifications";

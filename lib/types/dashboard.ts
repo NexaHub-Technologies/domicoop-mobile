@@ -18,7 +18,7 @@ export interface DashboardSummary {
     next_payment_date: string;
     next_payment_amount: number;
   } | null;
-  recent_transactions: Array<{
+  recent_transactions: {
     id: string;
     type: string;
     category: "savings" | "loan";
@@ -26,13 +26,13 @@ export interface DashboardSummary {
     amount: number;
     date: string;
     status: string;
-  }>;
-  announcements: Array<{
+  }[];
+  announcements: {
     id: string;
     title: string;
     body: string;
     created_at: string;
-  }>;
+  }[];
 }
 
 // Wire shape of GET /dashboard/summary — amounts are in naira (the API stores
@@ -50,7 +50,7 @@ export interface ApiDashboardSummary {
     next_payment_date: string;
     next_payment_amount: number;
   } | null;
-  recent_transactions?: Array<{
+  recent_transactions?: {
     id: string;
     type: string;
     category: "savings" | "loan";
@@ -58,13 +58,13 @@ export interface ApiDashboardSummary {
     amount: number;
     date: string;
     status: string;
-  }>;
-  announcements?: Array<{
+  }[];
+  announcements?: {
     id: string;
     title: string;
     body: string;
     created_at: string;
-  }>;
+  }[];
 }
 
 export function transformDashboardSummary(raw: ApiDashboardSummary): DashboardSummary {
