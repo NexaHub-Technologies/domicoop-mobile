@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
+  SectionList,
   TouchableOpacity,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,9 +15,12 @@ import { useTheme } from "@/contexts/ThemeContext";
 import type { lightColors } from "@/contexts/ThemeContext";
 import { theme } from "@/styles/theme";
 import { typography } from "@/constants/typography";
-import { GUIDELINES } from "@/constants/guidelines";
-import { onboarding } from "@/lib/onboarding";
-import { session } from "@/lib/session";
+import {
+  GUIDELINE_SECTIONS,
+  GUIDELINES_OFFICE_ADDRESS,
+  type Guideline,
+  type GuidelineSection,
+} from "@/constants/guidelines";
 
 export default function GuidelinesScreen() {
   const router = useRouter();
@@ -34,33 +37,46 @@ export default function GuidelinesScreen() {
   };
 
   const handleContinue = () => {
-    onboarding.markGuidelinesSeen().catch(() => {});
-    // Completing first-run onboarding also satisfies the every-login gate,
-    // so the very next sign-in doesn't immediately re-prompt.
-    session.acknowledgeGuidelines().catch(() => {});
-    router.push("/welcome");
+    // Onboarding continues to the prospectus, which completes it.
+    router.push("/settings/prospectus?context=onboarding");
   };
 
-  const renderGuideline = ({ item }: { item: (typeof GUIDELINES)[number] }) => (
+  const renderGuideline = ({ item }: { item: Guideline }) => (
     <View style={styles.guidelineItem}>
       <View style={styles.numberBadge}>
         <Text style={styles.numberText}>{item.id}</Text>
       </View>
-      <Text style={styles.guidelineText}>{item.text}</Text>
+      <View style={styles.guidelineBody}>
+        <Text style={styles.guidelineTitle}>{item.title}</Text>
+        <Text style={styles.guidelineText}>{item.text}</Text>
+      </View>
     </View>
+  );
+
+  const renderSectionHeader = ({
+    section,
+  }: {
+    section: GuidelineSection;
+  }) => (
+    <Text style={styles.sectionTitle}>
+      {section.id}. {section.title}
+    </Text>
   );
 
   const renderHeader = () => (
     <View style={styles.headerSection}>
       <Text style={styles.screenTitle}>Cooperative Guidelines</Text>
       <Text style={styles.introText}>
-        Good day our intending cooperator. You are welcome to Dominion
-        Cooperative Society. Our office number is No. 75 Jack Novo Plaza, Water
-        Resources, Effurun Sapele Road, Effurun.
+        Welcome to Dominion Cooperative Society.
       </Text>
       <Text style={styles.introSubtext}>
-        In this cooperative we have some rules and regulations that govern the
-        body. Few are outlined for the purpose of this meeting.
+        Our Office: {GUIDELINES_OFFICE_ADDRESS}
+      </Text>
+      <Text style={styles.tagline}>
+        Your Cooperative. Your Growth. Your Future.
+      </Text>
+      <Text style={styles.introSubtext}>
+        Please read these guidelines carefully, especially the payment rules.
       </Text>
     </View>
   );
@@ -78,10 +94,12 @@ export default function GuidelinesScreen() {
       </View>
 
       {/* Guidelines List */}
-      <FlatList
-        data={GUIDELINES}
+      <SectionList
+        sections={GUIDELINE_SECTIONS}
         renderItem={renderGuideline}
-        keyExtractor={(item) => item.id.toString()}
+        renderSectionHeader={renderSectionHeader}
+        stickySectionHeadersEnabled={false}
+        keyExtractor={(item) => item.id}
         ListHeaderComponent={renderHeader}
         contentContainerStyle={[
           styles.listContent,
@@ -172,6 +190,19 @@ const createStyles = (colors: typeof lightColors) =>
       lineHeight:
         theme.typography.size.sm * theme.typography.lineHeight.relaxed,
       color: colors.onSurfaceVariant,
+      marginBottom: theme.spacing.sm,
+    },
+    tagline: {
+      ...typography.styles.bodyMedium,
+      fontSize: theme.typography.size.sm,
+      color: colors.primary,
+      marginBottom: theme.spacing.sm,
+    },
+    sectionTitle: {
+      ...typography.styles.cardTitle,
+      color: colors.onSurface,
+      marginTop: theme.spacing.lg,
+      marginBottom: theme.spacing.base,
     },
     guidelineItem: {
       flexDirection: "row",
@@ -183,8 +214,9 @@ const createStyles = (colors: typeof lightColors) =>
       alignItems: "flex-start",
     },
     numberBadge: {
-      width: 28,
+      minWidth: 32,
       height: 28,
+      paddingHorizontal: theme.spacing.xs,
       borderRadius: 14,
       backgroundColor: colors.primary,
       justifyContent: "center",
@@ -195,8 +227,16 @@ const createStyles = (colors: typeof lightColors) =>
       fontSize: theme.typography.size.xs,
       color: colors.onPrimary,
     },
-    guidelineText: {
+    guidelineBody: {
       flex: 1,
+      gap: theme.spacing.xs,
+    },
+    guidelineTitle: {
+      ...typography.styles.bodyMedium,
+      fontSize: theme.typography.size.sm,
+      color: colors.onSurface,
+    },
+    guidelineText: {
       ...typography.styles.bodyText,
       fontSize: theme.typography.size.sm,
       lineHeight:
