@@ -152,8 +152,11 @@ export default function ApplyForLoanScreen() {
     }
   }, []);
 
+  // Each step starts at its top. Without this the form kept the previous
+  // step's offset, so step 4 opened halfway down, on a signature pad.
   useEffect(() => {
     setScrollEnabled(true);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [step]);
 
   const [showSuccess, setShowSuccess] = useState(false);
