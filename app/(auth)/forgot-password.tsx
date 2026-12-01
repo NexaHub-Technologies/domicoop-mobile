@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import { Input } from "@/components/common/Input";
@@ -11,6 +11,8 @@ import { SecurityBadge } from "@/components/auth/SecurityBadge";
 import { FormCard } from "@/components/auth/FormCard";
 import { KeyboardAwareWrapper } from "@/components/auth/KeyboardAwareWrapper";
 import { useTheme } from "@/contexts/ThemeContext";
+import { auth } from "@/lib/api/auth.api";
+import { ApiError } from "@/lib/http";
 import type { lightColors } from "@/contexts/ThemeContext";
 import { theme } from "@/styles/theme";
 import { font, createElevation } from "@/constants/theme";
@@ -21,9 +23,29 @@ export default function ForgotPasswordScreen() {
   const insets = useSafeAreaInsets();
   const elevations = createElevation(colors);
   const styles = createStyles(colors, elevations);
-  const [email, setEmail] = useState("");
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(params.email ?? "");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | undefined>(undefined);
 
-  const handleSendResetLink = () => {
+  const trimmedEmail = email.trim();
+
+  const handleSendResetCode = async () => {
+    setError(undefined);
+    setIsLoading(true);
+    try {
+      await auth.requestPasswordReset(trimmedEmail);
+    } catch (err) {
+      // Only a network failure stops here. Any server answer (including
+      // errors) moves on, so this screen never reveals who is registered.
+      if (err instanceof ApiError && err.status === 0) {
+        setError(err.message);
+        return;
+      }
+    } finally {
+      setIsLoading(false);
+    }
+    router.push({ pathname: "/reset-password", params: { email: trimmedEmail } });
   };
 
   const handleSignIn = () => {
@@ -52,7 +74,7 @@ export default function ForgotPasswordScreen() {
         >
           <HeroSection
             title="Forgot Password?"
-            subtitle="Enter your email and we'll send you a reset link"
+            subtitle="Enter your email and we'll send you a reset code"
             showLogo={false}
             height={260}
             imageSource={require("../../assets/images/auth/hero-password.jpg")}
@@ -71,18 +93,24 @@ export default function ForgotPasswordScreen() {
                 label="Email Address"
                 placeholder="name@institution.com"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  if (error) setError(undefined);
+                }}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                error={error}
               />
 
               <Button
-                title="Send Reset Link"
-                onPress={handleSendResetLink}
+                title="Send Reset Code"
+                onPress={handleSendResetCode}
                 variant="primary"
                 size="lg"
                 fullWidth
                 icon="arrow-forward"
+                loading={isLoading}
+                disabled={isLoading || !trimmedEmail}
               />
 
               <TouchableOpacity onPress={handleSignIn} style={styles.signInLink}>
