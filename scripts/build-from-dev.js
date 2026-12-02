@@ -1,7 +1,9 @@
 // Starts an EAS build, but only from an up-to-date "dev" branch.
 // EAS builds whatever is open on this computer, so without this check a build
 // could contain the wrong code. Used by "npm run build:dev" and "build:preview".
-// Extra arguments go to "eas build", for example: npm run build:dev -- -p ios
+// Extra arguments go to EAS, for example: npm run build:dev -- -p ios
+//
+// With "--workflow <file>" it starts that EAS workflow instead of "eas build".
 const { execFileSync, spawnSync } = require("child_process");
 
 const BRANCH = "dev";
@@ -36,11 +38,19 @@ if (problem) {
 }
 console.log(`Building from "${BRANCH}" at ${git("rev-parse", "--short", "HEAD")}.`);
 
-const args = process.argv.slice(2);
-const hasPlatform = args.some((arg) => arg === "-p" || arg.startsWith("--platform"));
-const platform = hasPlatform ? [] : ["-p", "android"];
+/** The EAS command for these arguments. */
+function easCommand(args) {
+  if (args[0] === "--workflow") {
+    const [, file, ...rest] = args;
+    // The workflow reads the branch from here. EAS leaves it empty otherwise.
+    const source = ["--git-branch", BRANCH, "--git-commit-hash", git("rev-parse", "HEAD")];
+    return ["workflow:run", file, ...source, ...rest];
+  }
+  const hasPlatform = args.some((arg) => arg === "-p" || arg.startsWith("--platform"));
+  return ["build", ...(hasPlatform ? [] : ["-p", "android"]), ...args];
+}
 
-const result = spawnSync("eas", ["build", ...platform, ...args], { stdio: "inherit" });
+const result = spawnSync("eas", easCommand(process.argv.slice(2)), { stdio: "inherit" });
 if (result.error) {
   console.error(`Build not started: ${result.error.message}`);
 }
