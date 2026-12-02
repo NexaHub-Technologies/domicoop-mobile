@@ -1,5 +1,5 @@
 # A member with no verified contributions can't apply.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 name: Loan without enough contributions
 env:
   EMAIL: e2e-mobile-newbie@example.com

@@ -1,6 +1,6 @@
 # Sign-in: wrong password, the first sign-in hint, the right password, log
 # out, and a relaunch that stays signed out.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 name: Sign in and out
 env:
   EMAIL: e2e-mobile-member@example.com

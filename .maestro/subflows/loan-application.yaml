@@ -1,6 +1,6 @@
 # From the Loans tab: open the application and fill every step, signatures
 # included, up to the review. Ends on step 5 with "Submit Application" on screen.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 ---
 - scrollUntilVisible:
     element: "Apply for a Loan"

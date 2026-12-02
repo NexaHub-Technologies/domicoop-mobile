@@ -1,5 +1,5 @@
 # Kill and reopen the app, keeping its data.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 ---
 - stopApp
 - openLink: "exp+domicoop://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8090"

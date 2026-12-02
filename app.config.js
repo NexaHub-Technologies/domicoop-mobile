@@ -1,22 +1,17 @@
 const fs = require("fs");
 
-// Anything that isn't a production build gets its own app ID, so it installs
-// next to the store app and can't be uploaded in its place.
-const isProduction = process.env.APP_ENV === "production";
-
-const ifExists = (file) => (fs.existsSync(file) ? file : undefined);
+// Every build uses this app ID. Only the name and the API differ.
+const APP_ID = "com.nexahub.domicoop";
 
 // Required for push notifications on Android (FCM). Prebuild works without it,
-// but push doesn't. The file must list this build's package name, or Gradle fails.
-// EAS shares GOOGLE_SERVICES_JSON between environments and it only lists the
-// production package, so development builds don't use it.
-const googleServicesFile = isProduction
-  ? (process.env.GOOGLE_SERVICES_JSON ?? ifExists("./google-services.json"))
-  : ifExists("./google-services.dev.json");
+// but push doesn't.
+const googleServicesFile =
+  process.env.GOOGLE_SERVICES_JSON ??
+  (fs.existsSync("./google-services.json") ? "./google-services.json" : undefined);
 
 export default {
   expo: {
-    name: isProduction ? "DOMICOOP" : "DOMICOOP (DEV)",
+    name: process.env.APP_ENV === "production" ? "DOMICOOP" : "DOMICOOP (DEV)",
     slug: "domicoop",
     // 6.0.0 is already published to Play (versionCode 6, uploaded by hand
     // before this project used EAS submit). Play rejects a duplicate version
@@ -28,7 +23,7 @@ export default {
     userInterfaceStyle: "automatic",
     ios: {
       supportsTablet: true,
-      bundleIdentifier: isProduction ? "com.nexahub.domicoop" : "com.nexahub.domicoop-dev",
+      bundleIdentifier: APP_ID,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
       },
@@ -43,8 +38,7 @@ export default {
         monochromeImage: "./assets/images/android-icon-monochrome.png",
       },
       predictiveBackGestureEnabled: false,
-      // Android package names can't contain a hyphen
-      package: isProduction ? "com.nexahub.domicoop" : "com.nexahub.domicoop.dev",
+      package: APP_ID,
       googleServicesFile: googleServicesFile,
     },
     web: {

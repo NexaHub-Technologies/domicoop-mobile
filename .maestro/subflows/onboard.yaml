@@ -1,6 +1,6 @@
 # Fresh install → splash → guidelines (agree) → prospectus (agree) →
 # welcome. The quick path; the onboarding.yaml test checks the screens in detail.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 ---
 - runFlow: launch.yaml
 - extendedWaitUntil:

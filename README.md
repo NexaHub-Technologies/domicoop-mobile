@@ -141,38 +141,27 @@ Two checks enforce this:
 - **When EAS builds the app:** `scripts/check-api-host.js` stops the build if the address is wrong for its `APP_ENV`.
 - **When the app runs in development:** `lib/http.ts` throws an error if the address is the production API.
 
-### Separate apps for development and production
-
-| | Production (`APP_ENV=production`) | Everything else |
-|---|---|---|
-| App name | DOMICOOP | DOMICOOP (DEV) |
-| Android package | `com.nexahub.domicoop` | `com.nexahub.domicoop.dev` |
-| iOS bundle ID | `com.nexahub.domicoop` | `com.nexahub.domicoop-dev` |
-| Firebase file (Android push) | `google-services.json` | `google-services.dev.json` |
-
-- After switching between the two, recreate the Android project: `npx expo prebuild --clean -p android`.
-- For a local production build, set `APP_ENV=production` on every command, including `npx expo prebuild` and Gradle.
-- To submit by hand, run `APP_ENV=production eas submit`.
-- Both Android apps are in the Firebase project `domicoop-fcm`. Push also needs each package to have its own FCM V1 key on EAS (`eas credentials`).
-
 ### EAS build profiles
 
-| Profile | Use it for | App | API | File (Android) |
+Every build has the same ID, `com.nexahub.domicoop`, on Android and iOS. The profile decides the rest:
+
+| Profile | Use it for | App name | API | File (Android) |
 |---|---|---|---|---|
 | `development` | Debugging, with Metro | DOMICOOP (DEV) | dev | APK, installed directly |
 | `preview` | Pre-release testing through Google Play internal testing and TestFlight | DOMICOOP (DEV) | dev | AAB, uploaded to Google Play |
-| `apk` | Trying the production app without a store | DOMICOOP | production | APK, installed directly |
 | `production` | Store releases | DOMICOOP | production | AAB, uploaded to Google Play |
+| `apk` | Trying the production app without a store | DOMICOOP | production | APK, installed directly |
 
 ```bash
 eas build -p android --profile development
 eas build -p android --profile preview --auto-submit
+eas build -p android --profile production
 ```
 
-- `preview` needs its own app in Google Play Console (`com.nexahub.domicoop.dev`) and App Store Connect (`com.nexahub.domicoop-dev`). In Play Console, give the Google service account that EAS uses access to the new app.
-- Use `--auto-submit` for `preview`, not `eas submit --latest`. `--latest` can pick a production build.
-- `preview` is uploaded to Google Play as a draft, because a new Play app only accepts drafts. Once its first release is live, change `releaseStatus` to `completed` in `eas.json`.
-- `development` and `preview` share a package name but have different signatures. Uninstall one before you install the other.
+- **Never promote a `preview` build to production in Google Play or submit it for App Store review.** It uses the dev API. `preview` and `production` builds are both uploaded to Google Play internal testing, so check the build number on EAS first.
+- Use `--auto-submit` for `preview`, not `eas submit --latest`. `--latest` can pick a build from another profile.
+- A phone can hold only one of these builds at a time. Uninstall one before you install another: their signatures can differ, and the old build's sign-in and data would carry over.
+- For a local production build, set `APP_ENV=production` on every command, including `npx expo prebuild` and Gradle.
 
 ### Build for Production
 

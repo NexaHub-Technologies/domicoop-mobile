@@ -1,5 +1,5 @@
 # Scroll the input with testID ID into view and type TEXT into it.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 ---
 # Only hide the keyboard after typing: with no keyboard up, hideKeyboard
 # presses Back on Android, which steps the loan form back.

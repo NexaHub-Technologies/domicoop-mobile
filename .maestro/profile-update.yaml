@@ -1,5 +1,5 @@
 # Change phone and address in Edit Profile; the change sticks.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 name: Update profile
 env:
   EMAIL: e2e-mobile-member@example.com

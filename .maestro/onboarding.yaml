@@ -1,6 +1,6 @@
 # First-run onboarding: splash → guidelines → prospectus → welcome. Needs no
 # account.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 name: First-run onboarding
 ---
 - runScript:
