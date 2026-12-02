@@ -71,6 +71,26 @@ export interface RefreshResponse {
   expires_in: number;
 }
 
+export interface PasswordResetRequest {
+  email: string;
+}
+
+/** Same message for any address, so the server never reveals who is registered. */
+export interface PasswordResetResponse {
+  message: string;
+}
+
+export interface ConfirmPasswordResetRequest {
+  email: string;
+  /** The 6-digit code from the reset email. */
+  otp: string;
+  password: string;
+}
+
+export interface ConfirmPasswordResetResponse {
+  success: boolean;
+}
+
 export interface LogoutResponse {
   success: boolean;
 }

@@ -1,0 +1,18 @@
+# A member with no verified contributions can't apply.
+appId: com.nexahub.domicoop
+name: Loan without enough contributions
+env:
+  EMAIL: e2e-mobile-newbie@example.com
+---
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-loans"
+- runFlow: subflows/loan-application.yaml
+- tapOn: "Submit Application"
+- extendedWaitUntil:
+    visible: "Not Eligible Yet"
+    timeout: 60000
+- assertVisible: "You need 3 verified contributions to apply.*"
+- takeScreenshot: loan-not-eligible

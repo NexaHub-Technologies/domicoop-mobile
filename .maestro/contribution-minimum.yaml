@@ -1,0 +1,29 @@
+# A contribution under ₦5,000 never reaches Paystack: the form flags it and
+# keeps the pay button disabled.
+appId: com.nexahub.domicoop
+name: Contribution below the minimum
+env:
+  EMAIL: e2e-mobile-member@example.com
+---
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-contributions"
+- extendedWaitUntil:
+    visible: "Add Contribution"
+    timeout: 15000
+- tapOn: "Add Contribution"
+- extendedWaitUntil:
+    visible: "Pay with Paystack"
+    timeout: 10000
+- tapOn: "0.00"
+- inputText: "4000"
+- hideKeyboard
+- assertVisible: "Minimum contribution is ₦5,000"
+- tapOn: "Pay with Paystack"
+# Still on the form: no checkout opened, no "Opening Paystack..." state
+- assertVisible: "Add Contribution"
+- assertVisible: "Pay with Paystack"
+- assertNotVisible: "Opening Paystack\\.\\.\\."
+- takeScreenshot: contribution-minimum-refused

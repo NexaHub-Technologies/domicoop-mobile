@@ -57,3 +57,6 @@ domicoop-fcm.json
 # Local EAS build output
 *.aab
 *.apk
+
+# Maestro run output (screenshots, logs)
+.maestro/output/

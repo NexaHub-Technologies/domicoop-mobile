@@ -7,6 +7,7 @@ import {
   ViewStyle,
   TextStyle,
   TouchableOpacity,
+  type TextInputProps,
 } from "react-native";
 import { useTheme, lightColors } from "@/contexts/ThemeContext";
 import { theme } from "@/styles/theme";
@@ -19,7 +20,11 @@ interface InputProps {
   value: string;
   onChangeText: (text: string) => void;
   secureTextEntry?: boolean;
-  keyboardType?: "default" | "email-address" | "numeric" | "phone-pad";
+  keyboardType?: "default" | "email-address" | "numeric" | "number-pad" | "phone-pad";
+  textContentType?: TextInputProps["textContentType"];
+  autoComplete?: TextInputProps["autoComplete"];
+  maxLength?: number;
+  testID?: string;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   error?: string;
   helper?: string;
@@ -108,6 +113,10 @@ export const Input: React.FC<InputProps> = ({
   secureTextEntry = false,
   keyboardType = "default",
   autoCapitalize = "none",
+  textContentType,
+  autoComplete,
+  maxLength,
+  testID,
   error,
   helper,
   leftIcon,
@@ -155,6 +164,10 @@ export const Input: React.FC<InputProps> = ({
           secureTextEntry={secureTextEntry && !isPasswordVisible}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
+          textContentType={textContentType}
+          autoComplete={autoComplete}
+          maxLength={maxLength}
+          testID={testID}
           editable={editable}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}

@@ -1,8 +1,12 @@
 import {
+  ConfirmPasswordResetRequest,
+  ConfirmPasswordResetResponse,
   LoginRequest,
   LoginResponse,
   RegisterRequest,
   RegisterResponse,
+  PasswordResetRequest,
+  PasswordResetResponse,
   RefreshResponse,
 } from "../types/sign-up";
 import { request, authedRequest } from "../http";
@@ -48,6 +52,29 @@ export const auth = {
 
     await session.setTokens(response.access_token, response.refresh_token);
     return response;
+  },
+
+  /** Emails a 6-digit reset code (valid 5 minutes) if the address is registered. */
+  requestPasswordReset: async (email: string): Promise<PasswordResetResponse> => {
+    return await request<PasswordResetResponse>("/auth/reset-password", {
+      method: "POST",
+      body: { email } as PasswordResetRequest,
+    });
+  },
+
+  /**
+   * Sets a new password with the emailed code. Fails with 400 "Invalid OTP",
+   * or "Too many attempts" once a code has had 3 wrong tries.
+   */
+  confirmPasswordReset: async (
+    email: string,
+    otp: string,
+    password: string,
+  ): Promise<ConfirmPasswordResetResponse> => {
+    return await request<ConfirmPasswordResetResponse>("/auth/confirm-reset", {
+      method: "POST",
+      body: { email, otp, password } as ConfirmPasswordResetRequest,
+    });
   },
 };
 

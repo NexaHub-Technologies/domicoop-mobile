@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import { MaterialIcons } from "@expo/vector-icons";
 import { Input } from "@/components/common/Input";
 import { Button } from "@/components/common/Button";
 import { HeroSection } from "@/components/auth/HeroSection";
@@ -12,6 +13,7 @@ import { KeyboardAwareWrapper } from "@/components/auth/KeyboardAwareWrapper";
 import { InfoModal } from "@/components/modals/InfoModal";
 import { useTheme } from "@/contexts/ThemeContext";
 import { auth } from "@/lib/api/auth.api";
+import { ApiError } from "@/lib/http";
 import type { lightColors } from "@/contexts/ThemeContext";
 import { theme } from "@/styles/theme";
 import { font } from "@/constants/theme";
@@ -21,10 +23,19 @@ export default function SignInScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const styles = createStyles(colors);
-  const [email, setEmail] = useState("");
+  const params = useLocalSearchParams<{ email?: string; notice?: string }>();
+  const [email, setEmail] = useState(params.email ?? "");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  // A 401 after the server moved to Neon usually means a member who hasn't
+  // set a password yet, so point them at the reset-code flow.
+  const [showFirstSignInHint, setShowFirstSignInHint] = useState(false);
+  const [notice, setNotice] = useState<string | undefined>(
+    params.notice === "password-set"
+      ? "Password set. Sign in with your new password."
+      : undefined,
+  );
   const [showUnverifiedModal, setShowUnverifiedModal] = useState(false);
 
   const isEmailUnverified = (message: string): boolean => {
@@ -39,6 +50,8 @@ export default function SignInScreen() {
 
   const handleSignIn = async () => {
     setError(undefined);
+    setShowFirstSignInHint(false);
+    setNotice(undefined);
     setIsLoading(true);
 
     try {
@@ -50,6 +63,7 @@ export default function SignInScreen() {
         setShowUnverifiedModal(true);
       } else {
         setError(errorMessage);
+        setShowFirstSignInHint(err instanceof ApiError && err.status === 401);
       }
     } finally {
       setIsLoading(false);
@@ -65,7 +79,7 @@ export default function SignInScreen() {
   };
 
   const handleForgotPassword = () => {
-    router.push("/forgot-password");
+    router.push({ pathname: "/forgot-password", params: { email: email.trim() } });
   };
 
   const handleJoinArchive = () => {
@@ -102,6 +116,13 @@ export default function SignInScreen() {
           {/* Main Content */}
           <View style={styles.content}>
             <FormCard overlap spacing="lg">
+              {notice && (
+                <View style={styles.noticeBanner}>
+                  <MaterialIcons name="check-circle" size={20} color={colors.onSuccessContainer} />
+                  <Text style={styles.noticeText}>{notice}</Text>
+                </View>
+              )}
+
               {/* Email Input */}
               <Input
                 label="Email Address"
@@ -124,6 +145,20 @@ export default function SignInScreen() {
                 secureTextEntry
                 error={error}
               />
+
+              {showFirstSignInHint && (
+                <TouchableOpacity
+                  onPress={handleForgotPassword}
+                  style={styles.hintBanner}
+                  activeOpacity={0.8}
+                >
+                  <MaterialIcons name="lock-reset" size={22} color={colors.onInfoContainer} />
+                  <Text style={styles.hintText}>
+                    First sign-in since the app update?{" "}
+                    <Text style={styles.hintLink}>Set your password.</Text>
+                  </Text>
+                </TouchableOpacity>
+              )}
 
               {/* Forgot Password */}
               <View style={styles.forgotContainer}>
@@ -227,6 +262,38 @@ const createStyles = (colors: typeof lightColors) =>
       color: colors.primaryBright,
       textTransform: "uppercase",
       letterSpacing: theme.typography.letterSpacing.wider,
+    },
+    noticeBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.md,
+      padding: theme.spacing.base,
+      borderRadius: theme.borderRadius.lg,
+      backgroundColor: colors.successContainer,
+    },
+    noticeText: {
+      flex: 1,
+      fontFamily: font("body", "medium"),
+      fontSize: theme.typography.size.sm,
+      color: colors.onSuccessContainer,
+    },
+    hintBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.md,
+      padding: theme.spacing.base,
+      borderRadius: theme.borderRadius.lg,
+      backgroundColor: colors.infoContainer,
+    },
+    hintText: {
+      flex: 1,
+      fontFamily: font("body", "medium"),
+      fontSize: theme.typography.size.sm,
+      color: colors.onInfoContainer,
+    },
+    hintLink: {
+      fontFamily: font("body", "bold"),
+      textDecorationLine: "underline",
     },
     forgotContainer: {
       alignItems: "flex-end",

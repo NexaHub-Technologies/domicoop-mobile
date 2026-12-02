@@ -1,0 +1,110 @@
+# From the Loans tab: open the application and fill every step, signatures
+# included, up to the review. Ends on step 5 with "Submit Application" on screen.
+appId: com.nexahub.domicoop
+---
+- scrollUntilVisible:
+    element: "Apply for a Loan"
+    direction: DOWN
+- tapOn: "Apply for a Loan"
+- extendedWaitUntil:
+    visible: "Loan Application"
+    timeout: 10000
+
+# Step 1: amount, type, purpose
+- tapOn: "0.00"
+- inputText: "100000"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Personal"
+    direction: DOWN
+- tapOn: "Personal"
+- scrollUntilVisible:
+    element: "Briefly describe what this loan will be used for.*"
+    direction: DOWN
+- tapOn: "Briefly describe what this loan will be used for.*"
+- inputText: "Restocking the shop for the festive season"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Continue"
+    direction: DOWN
+- tapOn: "Continue"
+
+# Step 2: applicant details (prefilled from the profile; replaced here).
+# The form keeps its scroll offset between steps, so go back to the top.
+- scrollUntilVisible:
+    element: "Pre-filled from Profile"
+    direction: UP
+- runFlow:
+    file: replace-text.yaml
+    env:
+      ID: loan-address
+      TEXT: "12 Test Close, Effurun"
+- runFlow:
+    file: replace-text.yaml
+    env:
+      ID: loan-phone
+      TEXT: "08031230001"
+- runFlow:
+    file: replace-text.yaml
+    env:
+      ID: loan-bank-name
+      TEXT: "Test Bank"
+- runFlow:
+    file: replace-text.yaml
+    env:
+      ID: loan-bank-account
+      TEXT: "0123456789"
+- scrollUntilVisible:
+    element: "Continue"
+    direction: DOWN
+- tapOn: "Continue"
+
+# Step 3: terms (the 12-month default tenure)
+- scrollUntilVisible:
+    element: "Repayment Schedule"
+    direction: UP
+- scrollUntilVisible:
+    element: "Total Amount Repayable"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Continue"
+    direction: DOWN
+- tapOn: "Continue"
+
+# Step 4: three guarantors, each signing
+- scrollUntilVisible:
+    element: "Cooperative Policy \\(Part B\\)"
+    direction: UP
+- runFlow:
+    file: fill-guarantor.yaml
+    env:
+      N: 1
+- runFlow:
+    file: fill-guarantor.yaml
+    env:
+      N: 2
+- runFlow:
+    file: fill-guarantor.yaml
+    env:
+      N: 3
+- scrollUntilVisible:
+    element: "Continue"
+    direction: DOWN
+- tapOn: "Continue"
+
+# Step 5: review shows the totals; the borrower signs
+- scrollUntilVisible:
+    element: "Loan Principal Requested"
+    direction: UP
+- scrollUntilVisible:
+    element: "Total Repayable"
+    direction: DOWN
+- assertVisible: "Total Interest"
+- assertVisible: "Guarantors Confirmed \\(3/3\\)"
+- runFlow:
+    file: sign-pad.yaml
+    env:
+      PAD: borrower-signature
+- scrollUntilVisible:
+    element: "Submit Application"
+    direction: DOWN

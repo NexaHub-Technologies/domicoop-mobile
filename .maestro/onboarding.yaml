@@ -1,0 +1,35 @@
+# First-run onboarding: splash → guidelines → welcome. Needs no account.
+appId: com.nexahub.domicoop
+name: First-run onboarding
+---
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/launch.yaml
+
+# Splash
+- extendedWaitUntil:
+    visible: "Let's Get Started"
+    timeout: 60000
+- takeScreenshot: onboarding-01-splash
+- tapOn: "Let's Get Started"
+
+# Guidelines: Continue stays disabled until the member agrees
+- extendedWaitUntil:
+    visible: "Cooperative Guidelines"
+    timeout: 10000
+- assertVisible: "Registration fee is ₦20,000.*"
+- takeScreenshot: onboarding-02-guidelines
+- tapOn: "Continue"
+- assertVisible: "Cooperative Guidelines"
+- scrollUntilVisible:
+    element: "If you do not subscribe for 3 months.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "I have read and agree to the cooperative guidelines"
+- tapOn: "Continue"
+
+# Welcome
+- extendedWaitUntil:
+    visible: "Already a member\\?.*"
+    timeout: 10000
+- takeScreenshot: onboarding-03-welcome
