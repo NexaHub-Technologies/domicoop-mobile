@@ -15,6 +15,8 @@
     "android-dev-build": "eas build --platform android --local --profile development",
     "ios-dev-build": "eas build --platform ios --local --profile development",
     "eas-build-post-install": "node scripts/check-api-host.js",
+    "build:dev": "node scripts/build-from-dev.js --profile development",
+    "build:preview": "node scripts/build-from-dev.js --profile preview --auto-submit",
     "e2e:server": "cd ../domicoop-server && PORT=3200 WS_RELAY=local bun --env-file=.env --env-file=.env.e2e src/server.ts",
     "e2e:hooks": "bun .maestro/support/hooks.ts",
     "e2e:emulator": "ionice -c 3 nice -n 15 emulator -avd pixel6_api36 -no-window -no-audio -no-boot-anim -no-snapshot-save",

@@ -153,13 +153,15 @@ Every build has the same ID, `com.nexahub.domicoop`, on Android and iOS. The pro
 | `apk` | Trying the production app without a store | DOMICOOP | production | APK, installed directly |
 
 ```bash
-eas build -p android --profile development
-eas build -p android --profile preview --auto-submit
+npm run build:dev
+npm run build:preview
 eas build -p android --profile production
 ```
 
+- `build:dev` and `build:preview` only work on the `dev` branch, with no unsaved changes and the same commit as GitHub. Plain `eas build` skips that check and builds whatever branch is open.
+- Both build for Android. Add `-- -p ios` for iOS. `build:preview` also uploads the build to the store.
 - **Never promote a `preview` build to production in Google Play or submit it for App Store review.** It uses the dev API. `preview` and `production` builds are both uploaded to Google Play internal testing, so check the build number on EAS first.
-- Use `--auto-submit` for `preview`, not `eas submit --latest`. `--latest` can pick a build from another profile.
+- Don't upload `preview` with `eas submit --latest`. It can pick a build from another profile.
 - A phone can hold only one of these builds at a time. Uninstall one before you install another: their signatures can differ, and the old build's sign-in and data would carry over.
 - For a local production build, set `APP_ENV=production` on every command, including `npx expo prebuild` and Gradle.
 
