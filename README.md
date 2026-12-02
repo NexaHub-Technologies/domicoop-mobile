@@ -107,15 +107,38 @@ Token source of truth: `constants/theme/colors.ts`.
    npm install
    ```
 
-3. **Start the development server**
+3. **Set the API address**
+   ```bash
+   cp .env.example .env.development.local
+   ```
+   Then put the Paystack test key in that file.
+
+4. **Start the development server**
    ```bash
    npx expo start
    ```
 
-4. **Run on your device**
+5. **Run on your device**
    - Press `i` for iOS Simulator
    - Press `a` for Android Emulator
    - Scan QR code with Expo Go app on physical device
+
+### Which API each build uses
+
+Only real production builds use the production API. Everything else uses the dev API.
+
+| Build | API address | Where it is set |
+|---|---|---|
+| `npx expo start` on your computer | `https://api-dev.domicoop.org/v1` | `.env.development.local` |
+| EAS `development` and `preview` profiles | `https://api-dev.domicoop.org/v1` | EAS `development` environment |
+| EAS `production` and `apk` profiles | `https://api.domicoop.org/v1` | EAS `production` environment |
+| Maestro tests | `http://10.0.2.2:3200/v1` (a server on your computer) | the `e2e:metro` script |
+| Release build made on your computer without EAS | none, so it can't reach any API | – |
+
+Two checks enforce this:
+
+- **When EAS builds the app:** `scripts/check-api-host.js` stops the build if the address is wrong for its `APP_ENV`.
+- **When the app runs in development:** `lib/http.ts` throws an error if the address is the production API.
 
 ### Build for Production
 
