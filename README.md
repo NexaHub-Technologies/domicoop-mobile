@@ -152,7 +152,7 @@ Two checks enforce this:
 - After switching between the two, recreate the Android project: `npx expo prebuild --clean -p android`.
 - For a local production build, set `APP_ENV=production` on every command, including `npx expo prebuild` and Gradle.
 - To submit by hand, run `APP_ENV=production eas submit`.
-- Development builds have no push notifications until `google-services.dev.json` exists. To make it, add an Android app called `com.nexahub.domicoop.dev` to the Firebase project, then save its config file under that name.
+- Both Android apps are in the Firebase project `domicoop-fcm`. Push also needs each package to have its own FCM V1 key on EAS (`eas credentials`).
 
 ### Build for Production
 
