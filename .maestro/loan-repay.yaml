@@ -1,5 +1,5 @@
 # Repay ₦5,000 of a disbursed ₦10,000 loan through Paystack's test checkout.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 name: Repay a loan
 tags:
   - paystack

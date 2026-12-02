@@ -1,6 +1,6 @@
 # Apply for a loan end to end. Filling in the form is slow, so one filled form
 # covers both cases: refused while a loan is open, then accepted without one.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 name: Apply for a loan
 env:
   EMAIL: e2e-mobile-member@example.com

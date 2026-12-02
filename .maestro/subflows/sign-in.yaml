@@ -1,6 +1,6 @@
 # Fresh launch, onboarding, then sign in as EMAIL with MAESTRO_E2E_PASSWORD.
 # Ends on Home.
-appId: com.nexahub.domicoop.dev
+appId: com.nexahub.domicoop
 ---
 - runFlow: onboard.yaml
 - tapOn: "Sign in"

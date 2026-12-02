@@ -55,9 +55,8 @@
     },
     "preview": {
       "android": {
-        "applicationId": "com.nexahub.domicoop.dev",
         "track": "internal",
-        "releaseStatus": "draft"
+        "releaseStatus": "completed"
       },
       "ios": {}
     }
