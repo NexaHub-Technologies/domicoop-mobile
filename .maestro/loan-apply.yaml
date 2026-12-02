@@ -1,5 +1,5 @@
 # Apply for a loan end to end, then apply again and get turned away.
-appId: com.nexahub.domicoop
+appId: com.nexahub.domicoop.dev
 name: Apply for a loan
 env:
   EMAIL: e2e-mobile-member@example.com

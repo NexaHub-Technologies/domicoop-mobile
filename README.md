@@ -140,6 +140,20 @@ Two checks enforce this:
 - **When EAS builds the app:** `scripts/check-api-host.js` stops the build if the address is wrong for its `APP_ENV`.
 - **When the app runs in development:** `lib/http.ts` throws an error if the address is the production API.
 
+### Separate apps for development and production
+
+| | Production (`APP_ENV=production`) | Everything else |
+|---|---|---|
+| App name | DOMICOOP | DOMICOOP (DEV) |
+| Android package | `com.nexahub.domicoop` | `com.nexahub.domicoop.dev` |
+| iOS bundle ID | `com.nexahub.domicoop` | `com.nexahub.domicoop-dev` |
+| Firebase file (Android push) | `google-services.json` | `google-services.dev.json` |
+
+- After switching between the two, recreate the Android project: `npx expo prebuild --clean -p android`.
+- For a local production build, set `APP_ENV=production` on every command, including `npx expo prebuild` and Gradle.
+- To submit by hand, run `APP_ENV=production eas submit`.
+- Development builds have no push notifications until `google-services.dev.json` exists. To make it, add an Android app called `com.nexahub.domicoop.dev` to the Firebase project, then save its config file under that name.
+
 ### Build for Production
 
 ```bash

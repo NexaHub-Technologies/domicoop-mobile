@@ -1,5 +1,5 @@
 # Fill guarantor N (1-3) on step 4 of the loan application and sign for them.
-appId: com.nexahub.domicoop
+appId: com.nexahub.domicoop.dev
 ---
 - runFlow:
     file: type-into.yaml

@@ -1,5 +1,5 @@
 # Draw on the signature pad with testID PAD, then confirm it.
-appId: com.nexahub.domicoop
+appId: com.nexahub.domicoop.dev
 ---
 - scrollUntilVisible:
     element:

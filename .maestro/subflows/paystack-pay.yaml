@@ -1,7 +1,7 @@
 # Pay in Paystack's test checkout (a WebView) with the test card that succeeds
 # without further validation: 4084 0840 8408 4081, CVV 408, any future
 # expiry (https://paystack.com/docs/payments/test-payments/).
-appId: com.nexahub.domicoop
+appId: com.nexahub.domicoop.dev
 ---
 - extendedWaitUntil:
     visible: "Pay with Card"

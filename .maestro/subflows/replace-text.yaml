@@ -1,5 +1,5 @@
 # Clear the input with testID ID and type TEXT into it.
-appId: com.nexahub.domicoop
+appId: com.nexahub.domicoop.dev
 ---
 - scrollUntilVisible:
     element:
