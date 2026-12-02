@@ -1,5 +1,5 @@
-# Fresh install → splash → guidelines (agree) → welcome. The quick path; the
-# onboarding.yaml test checks the screens in detail.
+# Fresh install → splash → guidelines (agree) → prospectus (agree) →
+# welcome. The quick path; the onboarding.yaml test checks the screens in detail.
 appId: com.nexahub.domicoop
 ---
 - runFlow: launch.yaml
@@ -11,6 +11,11 @@ appId: com.nexahub.domicoop
     visible: "Cooperative Guidelines"
     timeout: 10000
 - tapOn: "I have read and agree to the cooperative guidelines"
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Dominion Cooperative Prospectus"
+    timeout: 10000
+- tapOn: "I have read and understood the cooperative prospectus"
 - tapOn: "Continue"
 - extendedWaitUntil:
     visible: "Already a member\\?.*"

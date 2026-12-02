@@ -59,8 +59,10 @@ env:
 - tapOn:
     id: "tab-profile"
 - scrollUntilVisible:
-    element: "Log Out"
+    element: "Delete Account"
     direction: DOWN
+# One more scroll to the end, so the tab bar doesn't cover the row
+- scroll
 - tapOn: "Log Out"
 - extendedWaitUntil:
     visible: "Are you sure you want to log out.*"

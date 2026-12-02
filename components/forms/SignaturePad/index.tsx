@@ -205,7 +205,7 @@ const createStyles = (colors: typeof lightColors) =>
       borderStyle: "dashed",
     },
     hint: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       alignItems: "center",
       justifyContent: "center",
       gap: theme.spacing.xs,

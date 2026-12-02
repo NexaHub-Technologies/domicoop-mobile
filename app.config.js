@@ -18,7 +18,6 @@ export default {
     icon: "./assets/images/icon.png",
     scheme: process.env.EXPO_PUBLIC_SCHEME || "domicoop",
     userInterfaceStyle: "automatic",
-    newArchEnabled: true,
     ios: {
       supportsTablet: true,
       bundleIdentifier:
@@ -38,7 +37,6 @@ export default {
         backgroundImage: "./assets/images/android-icon-background.png",
         monochromeImage: "./assets/images/android-icon-monochrome.png",
       },
-      edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: "com.nexahub.domicoop",
       googleServicesFile: googleServicesFile,
@@ -93,6 +91,7 @@ export default {
           },
         },
       ],
+      "./plugins/withReleaseSigning",
     ],
     experiments: {
       typedRoutes: true,

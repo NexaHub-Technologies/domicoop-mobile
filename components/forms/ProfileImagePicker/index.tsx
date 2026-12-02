@@ -132,7 +132,7 @@ const createStyles = (colors: ProfileImageColors) =>
       color: colors.onPrimary,
     },
     loadingOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: colors.scrim,
       alignItems: "center",
       justifyContent: "center",

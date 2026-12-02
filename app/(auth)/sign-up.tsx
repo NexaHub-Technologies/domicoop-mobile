@@ -8,6 +8,8 @@ import {
   Platform,
   TouchableOpacity,
 } from "react-native";
+import type { ScrollViewInstance } from "react-native";
+import { setScrollViewNativeProps } from "@/utils/scrollViewNativeProps";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -126,23 +128,23 @@ export default function SignUpScreen() {
 
   // Lock ScrollView while signing so the signature box stays firmly in place
   const [scrollEnabled, setScrollEnabled] = useState(true);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   const handleBeginSigning = useCallback(() => {
     setScrollEnabled(false);
     try {
-      scrollViewRef.current?.setNativeProps?.({ scrollEnabled: false });
+      setScrollViewNativeProps(scrollViewRef.current, { scrollEnabled: false });
     } catch {
-      // Ignore if setNativeProps is unavailable in modern Fabric arch
+      // Ignore if the host element rejects the update
     }
   }, []);
 
   const handleEndSigning = useCallback(() => {
     setScrollEnabled(true);
     try {
-      scrollViewRef.current?.setNativeProps?.({ scrollEnabled: true });
+      setScrollViewNativeProps(scrollViewRef.current, { scrollEnabled: true });
     } catch {
-      // Ignore if setNativeProps is unavailable in modern Fabric arch
+      // Ignore if the host element rejects the update
     }
   }, []);
 

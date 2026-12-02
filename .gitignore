@@ -58,5 +58,8 @@ domicoop-fcm.json
 *.aab
 *.apk
 
+# JetBrains IDE settings
+.idea/
+
 # Maestro run output (screenshots, logs)
 .maestro/output/

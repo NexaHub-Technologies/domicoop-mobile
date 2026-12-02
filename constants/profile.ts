@@ -69,6 +69,13 @@ export const profileSettings: SettingsSection[] = [
         route: "/settings/guidelines",
       },
       {
+        id: "prospectus",
+        icon: "menu-book",
+        title: "Cooperative Prospectus",
+        subtitle: "About us, funds, loans and governance",
+        route: "/settings/prospectus",
+      },
+      {
         id: "privacy",
         icon: "description",
         title: "Privacy Policy",

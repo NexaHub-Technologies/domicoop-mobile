@@ -1,6 +1,6 @@
 import React from "react";
 import { View, TouchableOpacity, StyleSheet, Platform } from "react-native";
-import { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { BottomTabBarProps } from "expo-router/js-tabs";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -76,8 +76,8 @@ const TabItem: React.FC<
 
 export const TabBar: React.FC<BottomTabBarProps> = ({
   state,
-  descriptors,
-  navigation,
+  emitter,
+  navigateToTab,
 }) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -123,14 +123,14 @@ export const TabBar: React.FC<BottomTabBarProps> = ({
           const isFocused = state.index === index;
 
           const onPress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: "tabPress",
               target: route.key,
               canPreventDefault: true,
             });
 
             if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
+              navigateToTab(route.key);
             }
           };
 

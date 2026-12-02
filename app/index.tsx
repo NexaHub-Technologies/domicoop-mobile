@@ -23,7 +23,7 @@ export default function Index() {
       }
 
       // No token at all: a genuinely brand-new user, send them through
-      // first-run onboarding (splash → full guidelines → welcome).
+      // first-run onboarding (splash → guidelines → prospectus → welcome).
       return "/(auth)/splash";
     };
 
