@@ -1,5 +1,6 @@
 import { authedRequest, ApiError } from "@/lib/http";
-import type { Loan, LoanType } from "@/lib/types/loans";
+import { refusalReason } from "@/lib/payments";
+import type { Loan, LoanTerms, LoanType } from "@/lib/types/loans";
 import {
   ApiLoan,
   ApiLoansResponse,
@@ -81,6 +82,8 @@ interface RepaymentResponse {
   remaining_balance?: number;
   // Loan status after the repayment ("repaying" | "closed").
   status?: string;
+  // "being_checked": the money arrived but the office must look at it first.
+  reason?: string;
 }
 
 export const loansApi = {
@@ -118,13 +121,19 @@ export const loansApi = {
     } catch (err) {
       if (err instanceof ApiError && (err.status === 403 || err.status === 409)) {
         const body = err.body as LoanApplicationError | undefined;
-        if (body?.reason) {
+        if (
+          body?.reason === "insufficient_contributions" ||
+          body?.reason === "active_loan_exists"
+        ) {
           throw new LoanApplicationRejection(body.reason, body);
         }
       }
       throw err;
     }
   },
+
+  /** The interest rate and limits the cooperative lends at right now. */
+  getTerms: (): Promise<LoanTerms> => authedRequest<LoanTerms>("/loans/terms"),
 
   /**
    * Server-side repayment verification: the API confirms the reference with
@@ -134,23 +143,22 @@ export const loansApi = {
   verifyRepayment: async (
     loanId: string,
     reference: string,
-  ): Promise<{ verified: boolean; chargeStatus?: string }> => {
+  ): Promise<{ verified: boolean; beingChecked: boolean }> => {
     try {
       const response = await authedRequest<RepaymentResponse>(
         `/loans/${loanId}/repayment`,
         { method: "POST", body: { reference } },
       );
       return {
-        verified: response.success === true || !!response.already_processed,
-        chargeStatus: response.status,
+        verified: response.success === true,
+        beingChecked: response.reason === "being_checked",
       };
     } catch (err) {
-      if (
-        err instanceof ApiError &&
-        err.status === 404 &&
-        (err.body as { reason?: string } | undefined)?.reason === "loan_not_found"
-      ) {
-        throw new RepaymentLoanNotFoundError();
+      const reason = refusalReason(err);
+      if (reason === "loan_not_found") throw new RepaymentLoanNotFoundError();
+      // Paystack has not finished the charge yet: safe to ask again.
+      if (reason === "payment_not_successful") {
+        return { verified: false, beingChecked: false };
       }
       throw err;
     }

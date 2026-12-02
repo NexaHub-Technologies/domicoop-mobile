@@ -14,7 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme, lightColors } from '@/contexts/ThemeContext';
 import { theme } from '@/styles/theme';
 import { typography } from '@/constants/typography';
@@ -111,8 +111,9 @@ export default function ApplyForLoanScreen() {
   const [type, setType] = useState<LoanType | null>(null);
   const [purpose, setPurpose] = useState('');
 
-  // Step 2 — Part A applicant details. Prefilled from the profile but editable,
-  // because the server stores them as a snapshot on the bond.
+  // Step 2 — Part A applicant details. Prefilled from the profile. The address
+  // and phone can be edited, because the server stores them as a snapshot on the
+  // bond. The bank account can't: the loan is only paid to the one on the profile.
   const [address, setAddress] = useState('');
   const [bankName, setBankName] = useState('');
   const [bankAccount, setBankAccount] = useState('');
@@ -120,7 +121,17 @@ export default function ApplyForLoanScreen() {
 
   // Step 3 — terms
   const [term, setTerm] = useState(loanConfig.maxTerm);
-  const [interestRate, setInterestRate] = useState(loanConfig.defaultInterestRate);
+
+  // What the cooperative lends at right now.
+  const { data: serverTerms } = useQuery({
+    queryKey: ['loan-terms'],
+    queryFn: loansApi.getTerms,
+  });
+  const interestRate = serverTerms?.interest_rate ?? loanConfig.defaultInterestRate;
+  const minAmount = serverTerms?.min_amount ?? loanConfig.minAmount;
+  const maxAmount = serverTerms?.max_amount ?? loanConfig.maxAmount;
+  const minTerm = serverTerms?.min_tenure_months ?? loanConfig.minTerm;
+  const maxTerm = serverTerms?.max_tenure_months ?? loanConfig.maxTerm;
 
   // Step 4 — Part B
   const [guarantors, setGuarantors] = useState<LoanGuarantorInput[]>([
@@ -217,10 +228,10 @@ export default function ApplyForLoanScreen() {
       const numericAmount = parseNairaInput(amount) || 0;
 
       if (target === 1) {
-        if (!amount || numericAmount < loanConfig.minAmount) {
-          next.amount = `Minimum loan amount is ₦${loanConfig.minAmount.toLocaleString()}`;
-        } else if (numericAmount > loanConfig.maxAmount) {
-          next.amount = `Maximum loan amount is ₦${loanConfig.maxAmount.toLocaleString()}`;
+        if (!amount || numericAmount < minAmount) {
+          next.amount = `Minimum loan amount is ₦${minAmount.toLocaleString()}`;
+        } else if (numericAmount > maxAmount) {
+          next.amount = `Maximum loan amount is ₦${maxAmount.toLocaleString()}`;
         }
         if (!type) next.type = 'Please select a loan type';
         if (purpose.trim().length < MIN_PURPOSE_LENGTH) {
@@ -230,9 +241,9 @@ export default function ApplyForLoanScreen() {
 
       if (target === 2) {
         if (address.trim().length < 5) next.address = 'Your address is required';
-        if (bankName.trim().length < 2) next.bank_name = 'Your bank is required';
+        if (bankName.trim().length < 2) next.bank_name = 'Add your bank on your profile first';
         if (bankAccount.trim().length < 10) {
-          next.bank_account = 'Enter a valid 10-digit account number';
+          next.bank_account = 'Add your account number on your profile first';
         }
         if (phone.trim().length < 7) next.phone = 'A phone number is required';
       }
@@ -266,6 +277,7 @@ export default function ApplyForLoanScreen() {
     [
       amount, type, purpose, address, bankName, bankAccount, phone,
       guarantors, borrowerSignature, loanDetails.installments, term,
+      minAmount, maxAmount,
     ],
   );
 
@@ -291,7 +303,7 @@ export default function ApplyForLoanScreen() {
       // Whole Naira, ≤ 2dp, range-checked — the server validates with strict
       // t.Number and rejects strings / out-of-range values (currency-contract.md).
       await loansApi.apply({
-        amount: toApiAmount(parseNairaInput(amount), loanConfig.minAmount),
+        amount: toApiAmount(parseNairaInput(amount), minAmount),
         purpose: purpose.trim(),
         type,
         tenure_months: term,
@@ -435,7 +447,13 @@ export default function ApplyForLoanScreen() {
                 </View>
 
                 <View style={styles.formSectionCard}>
-                  <AmountInput value={amount} onChangeText={setAmount} error={errors.amount} />
+                  <AmountInput
+                    value={amount}
+                    onChangeText={setAmount}
+                    error={errors.amount}
+                    minAmount={minAmount}
+                    maxAmount={maxAmount}
+                  />
                 </View>
 
                 <View style={styles.formSectionCard}>
@@ -478,7 +496,8 @@ export default function ApplyForLoanScreen() {
                     <Text style={styles.infoBannerTitle}>Pre-filled from Profile</Text>
                     <Text style={styles.infoBannerText}>
                       These details are recorded on your legal loan bond exactly as entered.
-                      Verify or edit them before proceeding.
+                      Check them before proceeding. The loan is paid to the bank account on
+                      your profile, so change it there if it is wrong.
                     </Text>
                   </View>
                 </View>
@@ -520,6 +539,7 @@ export default function ApplyForLoanScreen() {
                     value={bankName}
                     testID="loan-bank-name"
                     onChangeText={setBankName}
+                    editable={false}
                     error={errors.bank_name}
                   />
                   <Input
@@ -528,6 +548,7 @@ export default function ApplyForLoanScreen() {
                     value={bankAccount}
                     testID="loan-bank-account"
                     onChangeText={setBankAccount}
+                    editable={false}
                     keyboardType="numeric"
                     error={errors.bank_account}
                   />
@@ -538,7 +559,12 @@ export default function ApplyForLoanScreen() {
             {step === 3 && (
               <Animated.View entering={FadeInUp.duration(300)} style={styles.stepContent}>
                 <View style={styles.formSectionCard}>
-                  <TermSlider value={term} onValueChange={setTerm} />
+                  <TermSlider
+                    value={term}
+                    onValueChange={setTerm}
+                    min={minTerm}
+                    max={maxTerm}
+                  />
                   {errors.term && <Text style={styles.errorText}>{errors.term}</Text>}
                 </View>
 
@@ -547,7 +573,6 @@ export default function ApplyForLoanScreen() {
                   totalRepayment={loanDetails.totalRepayment}
                   totalInterest={loanDetails.totalInterest}
                   interestRate={interestRate}
-                  onInterestRateChange={setInterestRate}
                 />
 
                 <View style={styles.scheduleCard}>
@@ -927,7 +952,7 @@ export default function ApplyForLoanScreen() {
         title="Not Eligible Yet"
         message={
           eligibilityError
-            ? `You need ${eligibilityError.eligibility.required_count} verified contributions to apply. You have ${eligibilityError.eligibility.verified_count} — ${eligibilityError.eligibility.short_by} to go.`
+            ? `You need contributions in ${eligibilityError.eligibility.required_count} different months to apply. You have ${eligibilityError.eligibility.verified_count} — ${eligibilityError.eligibility.short_by} to go.`
             : ''
         }
         primaryButtonText="Close"

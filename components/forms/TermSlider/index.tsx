@@ -5,16 +5,17 @@ import { useTheme, lightColors } from "@/contexts/ThemeContext";
 import { theme } from "@/styles/theme";
 import { font } from "@/constants/theme";
 import { typography } from "@/constants/typography";
-import { loanConfig } from "@/constants/loans";
 
 type TermSliderColors = typeof lightColors;
 
 interface TermSliderProps {
   value: number;
   onValueChange: (value: number) => void;
+  min: number;
+  max: number;
 }
 
-export const TermSlider: React.FC<TermSliderProps> = ({ value, onValueChange }) => {
+export const TermSlider: React.FC<TermSliderProps> = ({ value, onValueChange, min, max }) => {
   const { colors } = useTheme();
   const styles = createStyles(colors);
 
@@ -30,8 +31,8 @@ export const TermSlider: React.FC<TermSliderProps> = ({ value, onValueChange }) 
       <View style={styles.sliderContainer}>
         <Slider
           style={styles.slider}
-          minimumValue={loanConfig.minTerm}
-          maximumValue={loanConfig.maxTerm}
+          minimumValue={min}
+          maximumValue={max}
           step={1}
           value={value}
           onValueChange={onValueChange}
@@ -42,8 +43,8 @@ export const TermSlider: React.FC<TermSliderProps> = ({ value, onValueChange }) 
       </View>
 
       <View style={styles.labelsContainer}>
-        <Text style={styles.labelText}>{loanConfig.minTerm} MONTHS</Text>
-        <Text style={styles.labelText}>{loanConfig.maxTerm} MONTHS</Text>
+        <Text style={styles.labelText}>{min} MONTHS</Text>
+        <Text style={styles.labelText}>{max} MONTHS</Text>
       </View>
     </View>
   );

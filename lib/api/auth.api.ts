@@ -54,6 +54,18 @@ export const auth = {
     return response;
   },
 
+  /**
+   * Check the password again before something sensitive. The pass it returns
+   * goes in the x-money-confirm header and lasts five minutes.
+   */
+  confirmPassword: async (password: string): Promise<string> => {
+    const { confirm_token } = await authedRequest<{ confirm_token: string }>(
+      "/auth/confirm-password",
+      { method: "POST", body: { password } },
+    );
+    return confirm_token;
+  },
+
   /** Emails a 6-digit reset code (valid 5 minutes) if the address is registered. */
   requestPasswordReset: async (email: string): Promise<PasswordResetResponse> => {
     return await request<PasswordResetResponse>("/auth/reset-password", {

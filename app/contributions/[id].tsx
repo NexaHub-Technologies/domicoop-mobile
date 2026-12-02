@@ -25,13 +25,13 @@ import { Badge, BadgeStatus } from "@/components/common/Badge";
 import { Money } from "@/components/common/Money";
 import { contributionsApi } from "@/lib/api/contributions.api";
 import { Contribution } from "@/lib/types/contributions";
-import { getAllocationSummary } from "@/lib/utils/contributionAllocation";
+import { summarize } from "@/lib/utils/contributionAllocation";
 import { AllocationBreakdown } from "@/components/savings/AllocationBreakdown";
 import { downloadReceipt, shareReceipt } from "@/utils/receiptGenerator";
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
-const CACHE_KEY_PREFIX = "cached_contribution_";
+const CACHE_KEY_PREFIX = "cached_contribution_v2_";
 
 const getStatusBadge = (status: string): BadgeStatus => {
   switch (status) {
@@ -160,7 +160,7 @@ export default function TransactionDetailScreen() {
     const date = new Date(parseInt(year), parseInt(month) - 1);
     return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   })();
-  const allocationSummary = getAllocationSummary(amount);
+  const allocationSummary = summarize(contribution.allocation);
 
   const handleDownloadReceipt = async () => {
     try {
@@ -173,6 +173,7 @@ export default function TransactionDetailScreen() {
         date: formattedDate,
         time: formattedTime,
         amount: contribution.amount,
+        allocation: contribution.allocation,
         status:
           contribution.status === "verified"
             ? ("completed" as const)
@@ -200,6 +201,7 @@ export default function TransactionDetailScreen() {
         date: formattedDate,
         time: formattedTime,
         amount: contribution.amount,
+        allocation: contribution.allocation,
         status:
           contribution.status === "verified"
             ? ("completed" as const)

@@ -1,4 +1,4 @@
-# A member with no verified contributions can't apply.
+# A member with no contributions can't apply.
 appId: com.nexahub.domicoop
 name: Loan without enough contributions
 env:
@@ -14,5 +14,5 @@ env:
 - extendedWaitUntil:
     visible: "Not Eligible Yet"
     timeout: 60000
-- assertVisible: "You need 3 verified contributions to apply.*"
+- assertVisible: "You need contributions in 3 different months to apply.*"
 - takeScreenshot: loan-not-eligible

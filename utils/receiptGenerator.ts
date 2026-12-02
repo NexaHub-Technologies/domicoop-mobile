@@ -3,14 +3,15 @@ import * as Sharing from "expo-sharing";
 import { Paths, File, Directory } from "expo-file-system";
 import { formatCurrencyNoSign } from "@/lib/utils/format";
 import type { Transaction } from "@/constants/transactions";
-import { getAllocationSummary } from "@/lib/utils/contributionAllocation";
+import { summarize, type ContributionAllocation } from "@/lib/utils/contributionAllocation";
 
-export const generateReceiptHTML = (transaction: Transaction): string => {
+type ReceiptData = Transaction & { allocation?: ContributionAllocation };
+
+export const generateReceiptHTML = (transaction: ReceiptData): string => {
   const amount = formatCurrencyNoSign(Math.abs(transaction.amount));
   const isContribution = transaction.amount > 0;
-  const allocationSummary = isContribution
-    ? getAllocationSummary(Math.abs(transaction.amount))
-    : null;
+  // The server's split. Left off the receipt when there is none.
+  const allocationSummary = transaction.allocation ? summarize(transaction.allocation) : null;
 
   return /* html */ `
     <!DOCTYPE html>
@@ -353,7 +354,7 @@ export const generateReceiptHTML = (transaction: Transaction): string => {
   `;
 };
 
-export const generateReceipt = async (transaction: Transaction): Promise<string> => {
+export const generateReceipt = async (transaction: ReceiptData): Promise<string> => {
   try {
     const html = generateReceiptHTML(transaction);
 
@@ -411,7 +412,7 @@ export const shareReceipt = async (receiptUri: string) => {
   }
 };
 
-export const downloadReceipt = async (transaction: Transaction): Promise<string> => {
+export const downloadReceipt = async (transaction: ReceiptData): Promise<string> => {
   const generatedUri = await generateReceipt(transaction);
 
   try {

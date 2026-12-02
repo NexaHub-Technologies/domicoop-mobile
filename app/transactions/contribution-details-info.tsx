@@ -13,7 +13,7 @@ import { Badge } from "@/components/common/Badge";
 import { Money } from "@/components/common/Money";
 import { TransactionDetailCard } from "@/components/savings/TransactionDetailCard";
 import { useContributions } from "@/hooks/useContributions";
-import { getAllocationSummary } from "@/lib/utils/contributionAllocation";
+import { summarize } from "@/lib/utils/contributionAllocation";
 import { AllocationBreakdown } from "@/components/savings/AllocationBreakdown";
 
 export default function ContributionDetailsInfoScreen() {
@@ -68,7 +68,7 @@ export default function ContributionDetailsInfoScreen() {
     status: contribution.status,
   };
 
-  const allocationSummary = getAllocationSummary(Math.abs(transaction.amount));
+  const allocationSummary = summarize(contribution.allocation);
 
   const handleDownloadReceipt = async () => {
     setIsDownloading(true);

@@ -29,7 +29,8 @@ appId: com.nexahub.domicoop
     direction: DOWN
 - tapOn: "Continue"
 
-# Step 2: applicant details (prefilled from the profile; replaced here).
+# Step 2: applicant details (prefilled from the profile; address and phone are
+# replaced here, the bank account can only be changed on the profile).
 # The form keeps its scroll offset between steps, so go back to the top.
 - scrollUntilVisible:
     element: "Pre-filled from Profile"
@@ -44,16 +45,6 @@ appId: com.nexahub.domicoop
     env:
       ID: loan-phone
       TEXT: "08031230001"
-- runFlow:
-    file: replace-text.yaml
-    env:
-      ID: loan-bank-name
-      TEXT: "Test Bank"
-- runFlow:
-    file: replace-text.yaml
-    env:
-      ID: loan-bank-account
-      TEXT: "0123456789"
 - scrollUntilVisible:
     element: "Continue"
     direction: DOWN

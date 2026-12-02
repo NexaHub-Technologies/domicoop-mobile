@@ -95,9 +95,10 @@ const MEMBERS: MemberSpec[] = [
     full_name: "E2E Mobile Newbie",
     phone: "08031230002",
     address: "14 Test Close, Effurun",
-    bank_name: null,
-    bank_account: null,
-    bank_code: null,
+    // A loan form needs a bank account on the profile.
+    bank_name: "Test Bank",
+    bank_account: "0123456780",
+    bank_code: "999",
     seeded: false,
   },
   {
@@ -118,9 +119,6 @@ const SEED_CONTRIBUTIONS = [
   { ref: "E2E-SEED-2", month: "2026-02" },
   { ref: "E2E-SEED-3", month: "2026-03" },
 ];
-
-/** Members' rows, scoped by email so nothing outside the e2e accounts is touched. */
-const e2eMemberIds = () => sql`SELECT id FROM profiles WHERE email LIKE 'e2e-mobile-%@example.com'`;
 
 // ─── API helpers ─────────────────────────────────────────────────────────────
 
@@ -184,6 +182,8 @@ async function ensureMembers(adminToken: string): Promise<void> {
         address: m.address,
       },
     });
+    // Approval needs the registration fee paid, or waived by two admins.
+    await sql`UPDATE profiles SET registration_fee_waived_at = now() WHERE id = ${created.id}::uuid`;
     await api(`/members/${created.id}/approve`, { method: "POST", token: adminToken });
   }
 }
@@ -200,6 +200,7 @@ async function restoreMembers(): Promise<void> {
              bank_name = ${m.bank_name},
              bank_account = ${m.bank_account},
              bank_code = ${m.bank_code},
+             bank_usable_from = NULL,
              updated_at = now()
        WHERE email = ${m.email}
     `;
@@ -216,11 +217,6 @@ async function restoreMembers(): Promise<void> {
            AND NOT EXISTS (SELECT 1 FROM contributions WHERE transaction_ref = ${c.ref})
       `;
     }
-    // A flow could have touched a seeded row; put it back.
-    await sql`
-      UPDATE contributions SET payment_status = 'success', amount = 10000
-       WHERE transaction_ref LIKE 'E2E-SEED-%'
-    `;
   }
 }
 
@@ -243,16 +239,67 @@ async function scrubPushTargets(): Promise<void> {
 const SCENARIOS = ["disbursed-loan"] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
+/**
+ * Everything the e2e members' money touched, children first. Money records are
+ * never deleted in normal use: `domicoop.maintenance` is an owner-only switch
+ * that lasts for this transaction.
+ */
+async function deleteMoney(): Promise<void> {
+  await sql.begin(async (tx) => {
+    await tx`SET LOCAL domicoop.maintenance = 'on'`;
+    await tx`
+      CREATE TEMP TABLE e2e_members ON COMMIT DROP AS
+      SELECT id FROM profiles WHERE email LIKE 'e2e-mobile-%@example.com'
+    `;
+    await tx`
+      CREATE TEMP TABLE e2e_refs ON COMMIT DROP AS
+      SELECT reference AS ref FROM payment_intents
+       WHERE member_id IN (SELECT id FROM e2e_members)
+       UNION
+      SELECT paystack_ref FROM transactions
+       WHERE member_id IN (SELECT id FROM e2e_members) AND paystack_ref IS NOT NULL
+    `;
+    await tx`
+      CREATE TEMP TABLE e2e_entries ON COMMIT DROP AS
+      SELECT DISTINCT e.id
+        FROM ledger_entries e
+        JOIN ledger_lines l ON l.entry_id = e.id
+        JOIN ledger_accounts a ON a.id = l.account_id
+        LEFT JOIN loans o ON o.id = a.loan_id
+       WHERE a.member_id IN (SELECT id FROM e2e_members)
+          OR o.member_id IN (SELECT id FROM e2e_members)
+          OR e.details->>'reference' IN (SELECT ref FROM e2e_refs)
+    `;
+    await tx`DELETE FROM ledger_lines WHERE entry_id IN (SELECT id FROM e2e_entries)`;
+    await tx`DELETE FROM ledger_entries WHERE id IN (SELECT id FROM e2e_entries)`;
+    await tx`
+      DELETE FROM ledger_accounts
+       WHERE member_id IN (SELECT id FROM e2e_members)
+          OR loan_id IN (SELECT id FROM loans WHERE member_id IN (SELECT id FROM e2e_members))
+    `;
+    await tx`
+      DELETE FROM payment_cases
+       WHERE member_id IN (SELECT id FROM e2e_members)
+          OR reference IN (SELECT ref FROM e2e_refs)
+    `;
+    await tx`DELETE FROM payouts WHERE member_id IN (SELECT id FROM e2e_members)`;
+    await tx`DELETE FROM bank_account_changes WHERE member_id IN (SELECT id FROM e2e_members)`;
+    await tx`DELETE FROM transactions WHERE member_id IN (SELECT id FROM e2e_members)`;
+    await tx`DELETE FROM payment_intents WHERE member_id IN (SELECT id FROM e2e_members)`;
+    // Guarantors, installments and approvals cascade with their loan.
+    await tx`DELETE FROM loans WHERE member_id IN (SELECT id FROM e2e_members)`;
+    await tx`
+      DELETE FROM contributions
+       WHERE member_id IN (SELECT id FROM e2e_members)
+         AND (transaction_ref IS NULL OR transaction_ref NOT LIKE 'E2E-SEED-%')
+    `;
+    await tx`DELETE FROM money_requests WHERE member_id IN (SELECT id FROM e2e_members)`;
+  });
+}
+
 async function reset(scenario?: Scenario): Promise<Record<string, unknown>> {
   await sql`DELETE FROM rate_limits WHERE key LIKE 'auth:%'`;
-  // Guarantors, installments and approvals cascade with their loan.
-  await sql`DELETE FROM transactions WHERE member_id IN (${e2eMemberIds()})`;
-  await sql`DELETE FROM loans WHERE member_id IN (${e2eMemberIds()})`;
-  await sql`
-    DELETE FROM contributions
-     WHERE member_id IN (${e2eMemberIds()})
-       AND (transaction_ref IS NULL OR transaction_ref NOT LIKE 'E2E-SEED-%')
-  `;
+  await deleteMoney();
   await restoreMembers();
 
   const result: Record<string, unknown> = { ok: true, scenario: scenario ?? null };
