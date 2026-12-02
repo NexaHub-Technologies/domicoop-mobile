@@ -159,7 +159,8 @@ eas build -p android --profile production
 ```
 
 - `build:dev` and `build:preview` only work on the `dev` branch, with no unsaved changes and the same commit as GitHub. Plain `eas build` skips that check and builds whatever branch is open.
-- Both build for Android. Add `-- -p ios` for iOS. `build:preview` also uploads the build to the store.
+- `build:dev` builds for Android. Add `-- -p ios` for iOS.
+- `build:preview` starts the EAS workflow `.eas/workflows/preview.yml`. It builds the Android app and uploads it to Google Play internal testing, where testers can get it straight away.
 - **Never promote a `preview` build to production in Google Play or submit it for App Store review.** It uses the dev API. `preview` and `production` builds are both uploaded to Google Play internal testing, so check the build number on EAS first.
 - Don't upload `preview` with `eas submit --latest`. It can pick a build from another profile.
 - A phone can hold only one of these builds at a time. Uninstall one before you install another: their signatures can differ, and the old build's sign-in and data would carry over.
