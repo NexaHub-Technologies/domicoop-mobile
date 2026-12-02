@@ -1,0 +1,82 @@
+# Sign-in: wrong password, the first sign-in hint, the right password, log
+# out, and a relaunch that stays signed out.
+appId: com.nexahub.domicoop
+name: Sign in and out
+env:
+  EMAIL: e2e-mobile-member@example.com
+---
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/onboard.yaml
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome Back!.*"
+    timeout: 10000
+
+# Wrong password: the server's message, plus the set-password hint
+- tapOn: "name@institution.com"
+- inputText: ${EMAIL}
+- tapOn: "••••••••"
+- inputText: "not-the-right-password"
+- hideKeyboard
+- tapOn: "Sign In"
+- extendedWaitUntil:
+    visible: "Invalid email or password"
+    timeout: 15000
+- assertVisible: "First sign-in since the app update\\?.*"
+- assertNotVisible: "Loans"
+- takeScreenshot: login-01-wrong-password
+
+# The hint opens forgot-password with the email carried over
+- tapOn: "First sign-in since the app update\\?.*"
+- extendedWaitUntil:
+    visible: "Forgot Password\\?"
+    timeout: 10000
+- assertVisible: ${EMAIL}
+- takeScreenshot: login-02-hint-opens-reset
+
+# Back to welcome, then a clean sign-in form with the right password
+- back
+- back
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome Back!.*"
+    timeout: 10000
+- tapOn: "name@institution.com"
+- inputText: ${EMAIL}
+- tapOn: "••••••••"
+- inputText: ${MAESTRO_E2E_PASSWORD}
+- hideKeyboard
+- tapOn: "Sign In"
+- extendedWaitUntil:
+    visible: "Loans"
+    timeout: 30000
+- assertVisible: "Home"
+- assertVisible: "Contributions"
+- takeScreenshot: login-03-home
+
+# Log out from Profile
+- tapOn:
+    id: "tab-profile"
+- scrollUntilVisible:
+    element: "Log Out"
+    direction: DOWN
+- tapOn: "Log Out"
+- extendedWaitUntil:
+    visible: "Are you sure you want to log out.*"
+    timeout: 5000
+- tapOn:
+    text: "Log Out"
+    below: "Are you sure you want to log out.*"
+- extendedWaitUntil:
+    visible: "Welcome Back!.*"
+    timeout: 15000
+- takeScreenshot: login-04-signed-out
+
+# Relaunching keeps the member signed out
+- runFlow: subflows/relaunch.yaml
+- extendedWaitUntil:
+    visible: "(Let's Get Started|Welcome Back!.*)"
+    timeout: 60000
+- assertNotVisible: "Loans"
+- takeScreenshot: login-05-relaunch-signed-out
