@@ -1,5 +1,5 @@
 # Pay a ₦5,000 contribution through Paystack's test checkout.
-appId: com.nexahub.domicoop
+appId: com.nexahub.domicoop.dev
 name: Pay a contribution
 tags:
   - paystack

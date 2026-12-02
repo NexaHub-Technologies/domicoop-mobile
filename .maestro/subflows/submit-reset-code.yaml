@@ -1,5 +1,5 @@
 # On the reset screen (passwords already filled): enter CODE and submit.
-appId: com.nexahub.domicoop
+appId: com.nexahub.domicoop.dev
 ---
 - scrollUntilVisible:
     element: "6-digit code"
