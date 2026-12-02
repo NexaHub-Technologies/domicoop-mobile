@@ -166,12 +166,12 @@ Two checks enforce this:
 
 ```bash
 eas build -p android --profile development
-eas build -p android --profile preview
-eas submit -p android --profile preview --latest
+eas build -p android --profile preview --auto-submit
 ```
 
 - `preview` needs its own app in Google Play Console (`com.nexahub.domicoop.dev`) and App Store Connect (`com.nexahub.domicoop-dev`). In Play Console, give the Google service account that EAS uses access to the new app.
-- `eas submit` uploads `preview` to Google Play as a draft, because a new Play app only accepts drafts. Once its first release is live, change `releaseStatus` to `completed` in `eas.json`.
+- Use `--auto-submit` for `preview`, not `eas submit --latest`. `--latest` can pick a production build.
+- `preview` is uploaded to Google Play as a draft, because a new Play app only accepts drafts. Once its first release is live, change `releaseStatus` to `completed` in `eas.json`.
 - `development` and `preview` share a package name but have different signatures. Uninstall one before you install the other.
 
 ### Build for Production
