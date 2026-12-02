@@ -1,0 +1,48 @@
+# Sign in with a real account and land on the home tabs.
+# Needs credentials from the environment (never commit them):
+#   MAESTRO_TEST_EMAIL=... MAESTRO_TEST_PASSWORD=... npm run test:e2e
+# Hits the backend the installed build points at.
+appId: com.nexahub.domicoop
+name: Sign in
+tags:
+  - auth
+---
+# Fresh install → onboarding (also satisfies the guidelines gate) → welcome
+- runFlow: onboarding.yaml
+
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome Back!.*"
+    timeout: 10000
+
+# Wrong password is rejected and stays on sign-in
+- tapOn: "name@institution.com"
+- inputText: ${MAESTRO_TEST_EMAIL}
+- tapOn: "••••••••"
+- inputText: "definitely-not-the-password"
+- hideKeyboard
+- tapOn: "Sign In"
+- extendedWaitUntil:
+    notVisible: "Loans"
+    timeout: 5000
+- assertVisible: "Welcome Back!.*"
+- takeScreenshot: 06-sign-in-rejected
+
+# Reopen sign-in for a clean form, then use the real password
+- back
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Welcome Back!.*"
+    timeout: 10000
+- tapOn: "name@institution.com"
+- inputText: ${MAESTRO_TEST_EMAIL}
+- tapOn: "••••••••"
+- inputText: ${MAESTRO_TEST_PASSWORD}
+- hideKeyboard
+- tapOn: "Sign In"
+- extendedWaitUntil:
+    visible: "Loans"
+    timeout: 30000
+- assertVisible: "Home"
+- assertVisible: "Contributions"
+- takeScreenshot: 07-signed-in-home

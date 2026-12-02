@@ -1,0 +1,59 @@
+# First-run onboarding: splash → guidelines → prospectus → welcome.
+# Runs against a fresh install (clearState), so no account or backend needed.
+appId: com.nexahub.domicoop
+name: First-run onboarding
+---
+- launchApp:
+    clearState: true
+
+# Splash
+- extendedWaitUntil:
+    visible: "Let's Get Started"
+    timeout: 20000
+- takeScreenshot: 01-splash
+- tapOn: "Let's Get Started"
+
+# Guidelines
+- assertVisible: "Cooperative Guidelines"
+- assertVisible: "1. Membership & Registration"
+- assertVisible: "1.1"
+- takeScreenshot: 02-guidelines
+# Continue is gated behind the agreement checkbox
+- tapOn: "Continue"
+- assertVisible: "Cooperative Guidelines"
+- scrollUntilVisible:
+    element: "8. Dividends & Year-End"
+    direction: DOWN
+    speed: 80
+    timeout: 60000
+- tapOn: "I have read and agree to the cooperative guidelines"
+- tapOn: "Continue"
+
+# Prospectus
+- extendedWaitUntil:
+    visible: "Dominion Cooperative Prospectus"
+    timeout: 10000
+- takeScreenshot: 03-prospectus
+- tapOn: "Continue"
+- assertVisible: "Dominion Cooperative Prospectus"
+- scrollUntilVisible:
+    element: ".*Together we save\\. Together we grow\\. Together we build\\..*"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "7. Monthly Contribution Plan"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: "Monthly Subscription"
+- scrollUntilVisible:
+    element: "17. Contact & Administration"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 04-prospectus-end
+- tapOn: "I have read and understood the cooperative prospectus"
+- tapOn: "Continue"
+
+# Welcome
+- extendedWaitUntil:
+    visible: "Already a member\\?.*"
+    timeout: 10000
+- takeScreenshot: 05-welcome
