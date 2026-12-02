@@ -10,6 +10,9 @@
       "environment": "development",
       "env": {
         "APP_ENV": "development"
+      },
+      "android": {
+        "buildType": "apk"
       }
     },
     "production": {
@@ -23,15 +26,14 @@
       }
     },
     "preview": {
-      "extends": "production",
-      "distribution": "internal",
-      "environment": "development",
-      "autoIncrement": false,
-      "android": {
-        "buildType": "app-bundle"
-      },
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "preview",
       "env": {
         "APP_ENV": "development"
+      },
+      "android": {
+        "buildType": "app-bundle"
       }
     },
     "apk": {
@@ -48,6 +50,14 @@
       "android": {
         "track": "internal",
         "releaseStatus": "completed"
+      },
+      "ios": {}
+    },
+    "preview": {
+      "android": {
+        "applicationId": "com.nexahub.domicoop.dev",
+        "track": "internal",
+        "releaseStatus": "draft"
       },
       "ios": {}
     }
