@@ -1,6 +1,6 @@
 # A contribution under ₦5,000 never reaches Paystack: the form flags it and
 # keeps the pay button disabled.
-appId: com.nexahub.domicoop
+appId: com.nexahub.domicoop.dev
 name: Contribution below the minimum
 env:
   EMAIL: e2e-mobile-member@example.com

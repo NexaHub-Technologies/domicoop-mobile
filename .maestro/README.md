@@ -20,7 +20,8 @@ npm run e2e:server
 # 2. Hooks server on 127.0.0.1:3299. It seeds the accounts, so start it after the API.
 MAESTRO_E2E_PASSWORD=... npm run e2e:hooks
 
-# 3. Metro on :8090, with EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:3200/v1 in .env
+# 3. Metro on :8090. The script sets the API address to http://10.0.2.2:3200/v1,
+#    which overrides your .env files, so there is nothing to edit.
 npm run e2e:metro
 
 # 4. The suite (debug build installed with `npx expo run:android`)
