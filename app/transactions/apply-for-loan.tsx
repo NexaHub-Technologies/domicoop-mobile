@@ -490,6 +490,7 @@ export default function ApplyForLoanScreen() {
                     label="Business / Home Address"
                     placeholder="Your address"
                     value={address}
+                    testID="loan-address"
                     onChangeText={setAddress}
                     multiline
                     numberOfLines={2}
@@ -499,6 +500,7 @@ export default function ApplyForLoanScreen() {
                     label="Phone Number"
                     placeholder="+234 123 456 7890"
                     value={phone}
+                    testID="loan-phone"
                     onChangeText={setPhone}
                     keyboardType="phone-pad"
                     error={errors.phone}
@@ -514,6 +516,7 @@ export default function ApplyForLoanScreen() {
                     label="Bank Used"
                     placeholder="e.g. First Bank of Nigeria"
                     value={bankName}
+                    testID="loan-bank-name"
                     onChangeText={setBankName}
                     error={errors.bank_name}
                   />
@@ -521,6 +524,7 @@ export default function ApplyForLoanScreen() {
                     label="Account Number"
                     placeholder="1234567890"
                     value={bankAccount}
+                    testID="loan-bank-account"
                     onChangeText={setBankAccount}
                     keyboardType="numeric"
                     error={errors.bank_account}
@@ -666,6 +670,7 @@ export default function ApplyForLoanScreen() {
                           label="Full Name"
                           placeholder="Their full name"
                           value={g.full_name}
+                          testID={`guarantor-${i + 1}-name`}
                           onChangeText={(v) => setGuarantor(i, { full_name: v })}
                           autoCapitalize="words"
                         />
@@ -673,12 +678,14 @@ export default function ApplyForLoanScreen() {
                           label="Name of Bank"
                           placeholder="e.g. Zenith Bank"
                           value={g.bank_name}
+                          testID={`guarantor-${i + 1}-bank`}
                           onChangeText={(v) => setGuarantor(i, { bank_name: v })}
                         />
                         <Input
                           label="Account Number"
                           placeholder="1234567890"
                           value={g.bank_account}
+                          testID={`guarantor-${i + 1}-account`}
                           onChangeText={(v) => setGuarantor(i, { bank_account: v })}
                           keyboardType="numeric"
                         />
@@ -686,6 +693,7 @@ export default function ApplyForLoanScreen() {
                           label="Phone Number"
                           placeholder="+234 123 456 7890"
                           value={g.phone}
+                          testID={`guarantor-${i + 1}-phone`}
                           onChangeText={(v) => setGuarantor(i, { phone: v })}
                           keyboardType="phone-pad"
                         />
@@ -705,6 +713,7 @@ export default function ApplyForLoanScreen() {
                         <SignaturePad
                           label=""
                           value={g.signature || null}
+                          testID={`guarantor-${i + 1}-signature`}
                           onChange={(sig) => setGuarantor(i, { signature: sig ?? '' })}
                           onBegin={handleBeginSigning}
                           onEnd={handleEndSigning}
@@ -830,6 +839,7 @@ export default function ApplyForLoanScreen() {
                   <SignaturePad
                     label=""
                     value={borrowerSignature || null}
+                    testID="borrower-signature"
                     onChange={(sig) => {
                       setBorrowerSignature(sig ?? '');
                       setErrors((e) => ({ ...e, borrower_signature: undefined }));
