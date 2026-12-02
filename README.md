@@ -130,7 +130,8 @@ Only real production builds use the production API. Everything else uses the dev
 | Build | API address | Where it is set |
 |---|---|---|
 | `npx expo start` on your computer | `https://api-dev.domicoop.org/v1` | `.env.development.local` |
-| EAS `development` and `preview` profiles | `https://api-dev.domicoop.org/v1` | EAS `development` environment |
+| EAS `development` profile | `https://api-dev.domicoop.org/v1` | EAS `development` environment |
+| EAS `preview` profile | `https://api-dev.domicoop.org/v1` | EAS `preview` environment |
 | EAS `production` and `apk` profiles | `https://api.domicoop.org/v1` | EAS `production` environment |
 | Maestro tests | `http://10.0.2.2:3200/v1` (a server on your computer) | the `e2e:metro` script |
 | Release build made on your computer without EAS | none, so it can't reach any API | – |
@@ -153,6 +154,25 @@ Two checks enforce this:
 - For a local production build, set `APP_ENV=production` on every command, including `npx expo prebuild` and Gradle.
 - To submit by hand, run `APP_ENV=production eas submit`.
 - Both Android apps are in the Firebase project `domicoop-fcm`. Push also needs each package to have its own FCM V1 key on EAS (`eas credentials`).
+
+### EAS build profiles
+
+| Profile | Use it for | App | API | File (Android) |
+|---|---|---|---|---|
+| `development` | Debugging, with Metro | DOMICOOP (DEV) | dev | APK, installed directly |
+| `preview` | Pre-release testing through Google Play internal testing and TestFlight | DOMICOOP (DEV) | dev | AAB, uploaded to Google Play |
+| `apk` | Trying the production app without a store | DOMICOOP | production | APK, installed directly |
+| `production` | Store releases | DOMICOOP | production | AAB, uploaded to Google Play |
+
+```bash
+eas build -p android --profile development
+eas build -p android --profile preview
+eas submit -p android --profile preview --latest
+```
+
+- `preview` needs its own app in Google Play Console (`com.nexahub.domicoop.dev`) and App Store Connect (`com.nexahub.domicoop-dev`). In Play Console, give the Google service account that EAS uses access to the new app.
+- `eas submit` uploads `preview` to Google Play as a draft, because a new Play app only accepts drafts. Once its first release is live, change `releaseStatus` to `completed` in `eas.json`.
+- `development` and `preview` share a package name but have different signatures. Uninstall one before you install the other.
 
 ### Build for Production
 
