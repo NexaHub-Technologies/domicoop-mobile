@@ -1,4 +1,5 @@
-# Apply for a loan end to end, then apply again and get turned away.
+# Apply for a loan end to end. Filling in the form is slow, so one filled form
+# covers both cases: refused while a loan is open, then accepted without one.
 appId: com.nexahub.domicoop.dev
 name: Apply for a loan
 env:
@@ -11,11 +12,30 @@ env:
     id: "tab-loans"
 - runFlow: subflows/loan-application.yaml
 - takeScreenshot: loan-apply-01-review
+
+# Refused while the member has a loan. The form stays filled in.
+- runScript:
+    file: support/reset.js
+    env:
+      SCENARIO: disbursed-loan
+- tapOn: "Submit Application"
+- extendedWaitUntil:
+    visible: "You Already Have a Loan"
+    timeout: 60000
+- takeScreenshot: loan-apply-02-already-have-loan
+- tapOn: "Close"
+- extendedWaitUntil:
+    notVisible: "You Already Have a Loan"
+    timeout: 5000
+
+# Accepted once that loan is gone
+- runScript:
+    file: support/reset.js
 - tapOn: "Submit Application"
 - extendedWaitUntil:
     visible: "Loan Request Submitted"
     timeout: 60000
-- takeScreenshot: loan-apply-02-submitted
+- takeScreenshot: loan-apply-03-submitted
 - runScript:
     file: support/check-loan-pending.js
 - tapOn: "(Done|OK|Close|View Loans|Continue)"
@@ -26,12 +46,4 @@ env:
 - extendedWaitUntil:
     visible: "(?i)pending"
     timeout: 15000
-- takeScreenshot: loan-apply-03-loans-tab
-
-# A second application is refused
-- runFlow: subflows/loan-application.yaml
-- tapOn: "Submit Application"
-- extendedWaitUntil:
-    visible: "You Already Have a Loan"
-    timeout: 60000
-- takeScreenshot: loan-apply-04-already-have-loan
+- takeScreenshot: loan-apply-04-loans-tab
