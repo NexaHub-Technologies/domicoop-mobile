@@ -7,9 +7,13 @@ server scrubs every other member's push tokens on start.
 
 ## Run
 
-You need four processes, started in this order:
+You need five processes, started in this order:
 
 ```bash
+# 0. Emulator, without a window and at low priority so it doesn't slow the PC.
+#    Stop it with `adb emu kill` when you finish.
+npm run e2e:emulator
+
 # 1. API server on :3200 (needs ../domicoop-server on git `dev`, with .env and .env.e2e)
 npm run e2e:server
 
