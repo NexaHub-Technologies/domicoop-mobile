@@ -6,7 +6,17 @@ const BASE_URL =
 
 if (!BASE_URL) {
   console.error(
-    "ERROR: EXPO_PUBLIC_API_BASE_URL is not defined. Please set it in your .env file",
+    "ERROR: EXPO_PUBLIC_API_BASE_URL is not defined. Please set it in .env.development.local (see .env.example)",
+  );
+}
+
+// Development code must never reach the production API, which holds real member
+// data. EAS builds are checked by scripts/check-api-host.js.
+const apiHost = /^https?:\/\/([^/:?#]+?)\.?(?:[/:?#]|$)/i.exec(BASE_URL ?? "")?.[1];
+if (__DEV__ && apiHost?.toLowerCase() === "api.domicoop.org") {
+  throw new Error(
+    "This is a development build, but EXPO_PUBLIC_API_BASE_URL points to the production API (api.domicoop.org). " +
+      "Set it to https://api-dev.domicoop.org/v1 in .env.development.local and restart Metro.",
   );
 }
 
@@ -41,7 +51,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (!BASE_URL) {
     throw new ApiError(
       0,
-      "API_BASE_URL is not configured. Please set EXPO_PUBLIC_API_BASE_URL in your .env file",
+      "API_BASE_URL is not configured. Please set EXPO_PUBLIC_API_BASE_URL in .env.development.local (see .env.example)",
     );
   }
 
