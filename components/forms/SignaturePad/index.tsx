@@ -19,6 +19,8 @@ export interface SignaturePadProps {
   onBegin?: () => void;
   /** Called when the user finishes a signature stroke or dismisses the pad. */
   onEnd?: () => void;
+  /** Test hook for the drawing area; the confirm button gets `${testID}-done`. */
+  testID?: string;
 }
 
 const PAD_HEIGHT = 220;
@@ -44,6 +46,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
   error,
   onBegin,
   onEnd,
+  testID,
 }) => {
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -124,7 +127,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
         </View>
       ) : (
         <>
-          <View style={styles.padWrapper}>
+          <View style={styles.padWrapper} testID={testID}>
             <SignatureScreen
               ref={ref}
               onOK={handleOK}
@@ -159,6 +162,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
               style={[styles.action, styles.actionPrimary, !hasStrokes && styles.actionDisabled]}
               onPress={handleDone}
               disabled={!hasStrokes}
+              testID={testID ? `${testID}-done` : undefined}
             >
               <Text style={[styles.actionText, styles.actionPrimaryText]}>
                 Use this signature

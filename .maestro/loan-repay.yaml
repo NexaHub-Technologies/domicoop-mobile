@@ -1,0 +1,68 @@
+# Repay ₦5,000 of a disbursed ₦10,000 loan through Paystack's test checkout.
+appId: com.nexahub.domicoop
+name: Repay a loan
+tags:
+  - paystack
+env:
+  EMAIL: e2e-mobile-member@example.com
+---
+- runScript:
+    file: support/reset.js
+    env:
+      SCENARIO: disbursed-loan
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-loans"
+- extendedWaitUntil:
+    visible: "Personal Loan"
+    timeout: 15000
+- tapOn: "Personal Loan"
+- extendedWaitUntil:
+    visible: "Remaining Balance"
+    timeout: 15000
+- assertVisible:
+    text: "₦10,000(\\.00)?"
+    below: "Remaining Balance"
+    above: "Repayment Progress"
+- takeScreenshot: loan-repay-01-before
+- scrollUntilVisible:
+    element: "Make a Payment"
+    direction: DOWN
+- tapOn: "Make a Payment"
+- extendedWaitUntil:
+    visible: "Partial Payment"
+    timeout: 10000
+- tapOn: "Partial Payment"
+- tapOn: "Personal Loan"
+- tapOn: "\\+₦5,000"
+- scrollUntilVisible:
+    element: "Proceed to Payment"
+    direction: DOWN
+- tapOn: "Proceed to Payment"
+- runFlow: subflows/paystack-pay.yaml
+- extendedWaitUntil:
+    visible: "Repayment Received"
+    timeout: 60000
+- takeScreenshot: loan-repay-02-received
+- tapOn: "(Done|OK|Close|View Loans|Continue)"
+- runScript:
+    file: support/check-loan-repaid.js
+
+# The detail shows ₦5,000 left and one installment paid
+- tapOn:
+    id: "tab-loans"
+- extendedWaitUntil:
+    visible: "Personal Loan"
+    timeout: 15000
+- tapOn: "Personal Loan"
+- extendedWaitUntil:
+    visible: "Remaining Balance"
+    timeout: 15000
+- assertVisible:
+    text: "₦5,000(\\.00)?"
+    below: "Remaining Balance"
+    above: "Repayment Progress"
+- scrollUntilVisible:
+    element: "PAID"
+    direction: DOWN
+- takeScreenshot: loan-repay-03-after

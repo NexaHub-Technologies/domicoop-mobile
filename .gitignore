@@ -61,5 +61,5 @@ domicoop-fcm.json
 # JetBrains IDE settings
 .idea/
 
-# Maestro run artifacts
+# Maestro run output (screenshots, logs)
 .maestro/output/

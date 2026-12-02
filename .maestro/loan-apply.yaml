@@ -1,0 +1,37 @@
+# Apply for a loan end to end, then apply again and get turned away.
+appId: com.nexahub.domicoop
+name: Apply for a loan
+env:
+  EMAIL: e2e-mobile-member@example.com
+---
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-loans"
+- runFlow: subflows/loan-application.yaml
+- takeScreenshot: loan-apply-01-review
+- tapOn: "Submit Application"
+- extendedWaitUntil:
+    visible: "Loan Request Submitted"
+    timeout: 60000
+- takeScreenshot: loan-apply-02-submitted
+- runScript:
+    file: support/check-loan-pending.js
+- tapOn: "(Done|OK|Close|View Loans|Continue)"
+
+# The Loans tab lists it as pending
+- tapOn:
+    id: "tab-loans"
+- extendedWaitUntil:
+    visible: "(?i)pending"
+    timeout: 15000
+- takeScreenshot: loan-apply-03-loans-tab
+
+# A second application is refused
+- runFlow: subflows/loan-application.yaml
+- tapOn: "Submit Application"
+- extendedWaitUntil:
+    visible: "You Already Have a Loan"
+    timeout: 60000
+- takeScreenshot: loan-apply-04-already-have-loan

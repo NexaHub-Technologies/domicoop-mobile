@@ -1,0 +1,15 @@
+# Fresh launch of the debug build with cleared data. The debug build is an
+# Expo dev client: launched plainly it shows its server list, so the app is
+# cold-started from a deep link to Metro on the host instead (10.0.2.2 is the
+# host as seen from the Android emulator; e2e Metro runs on :8090).
+appId: com.nexahub.domicoop
+---
+# Clear data and grant permissions (notifications), then start over from the link
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- stopApp
+- openLink: "exp+domicoop://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8090"
+- runFlow:
+    file: dismiss-dev-menu.yaml

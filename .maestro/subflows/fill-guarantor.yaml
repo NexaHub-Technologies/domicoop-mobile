@@ -1,0 +1,27 @@
+# Fill guarantor N (1-3) on step 4 of the loan application and sign for them.
+appId: com.nexahub.domicoop
+---
+- runFlow:
+    file: type-into.yaml
+    env:
+      ID: ${"guarantor-" + N + "-name"}
+      TEXT: ${"Guarantor " + N + " Testperson"}
+- runFlow:
+    file: type-into.yaml
+    env:
+      ID: ${"guarantor-" + N + "-bank"}
+      TEXT: "Test Bank"
+- runFlow:
+    file: type-into.yaml
+    env:
+      ID: ${"guarantor-" + N + "-account"}
+      TEXT: ${"012345678" + N}
+- runFlow:
+    file: type-into.yaml
+    env:
+      ID: ${"guarantor-" + N + "-phone"}
+      TEXT: ${"0803000000" + N}
+- runFlow:
+    file: sign-pad.yaml
+    env:
+      PAD: ${"guarantor-" + N + "-signature"}

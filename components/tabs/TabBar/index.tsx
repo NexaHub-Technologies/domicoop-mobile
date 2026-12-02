@@ -38,19 +38,18 @@ const tabLabelBaseStyle = {
   letterSpacing: 0.5,
 };
 
-const TabItem: React.FC<TabItemProps & { colors: TabBarColors }> = ({
-  label,
-  iconName,
-  isFocused,
-  onPress,
-  colors,
-}) => {
+const TabItem: React.FC<
+  TabItemProps & { colors: TabBarColors; testID?: string }
+> = ({ label, iconName, isFocused, onPress, colors, testID }) => {
   const handlePress = () => {
     onPress();
   };
 
   return (
     <AnimatedTouchable
+      testID={testID}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: isFocused }}
       onPress={handlePress}
       style={[
         tabItemBaseStyle,
@@ -144,6 +143,7 @@ export const TabBar: React.FC<BottomTabBarProps> = ({
               onPress={onPress}
               index={index}
               colors={colors}
+              testID={`tab-${route.name}`}
             />
           );
         })}

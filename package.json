@@ -14,6 +14,9 @@
     "ios-build": "eas build --platform ios --local",
     "android-dev-build": "eas build --platform android --local --profile development",
     "ios-dev-build": "eas build --platform ios --local --profile development",
+    "e2e:server": "cd ../domicoop-server && PORT=3200 WS_RELAY=local bun --env-file=.env --env-file=.env.e2e src/server.ts",
+    "e2e:hooks": "bun .maestro/support/hooks.ts",
+    "e2e:metro": "expo start --dev-client --port 8090",
     "test:e2e": "maestro test .maestro --test-output-dir .maestro/output"
   },
   "dependencies": {

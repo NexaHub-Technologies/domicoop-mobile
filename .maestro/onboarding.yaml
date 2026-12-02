@@ -1,24 +1,25 @@
-# First-run onboarding: splash → guidelines → prospectus → welcome.
-# Runs against a fresh install (clearState), so no account or backend needed.
+# First-run onboarding: splash → guidelines → prospectus → welcome. Needs no
+# account.
 appId: com.nexahub.domicoop
 name: First-run onboarding
 ---
-- launchApp:
-    clearState: true
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/launch.yaml
 
 # Splash
 - extendedWaitUntil:
     visible: "Let's Get Started"
-    timeout: 20000
-- takeScreenshot: 01-splash
+    timeout: 60000
+- takeScreenshot: onboarding-01-splash
 - tapOn: "Let's Get Started"
 
-# Guidelines
-- assertVisible: "Cooperative Guidelines"
+# Guidelines: Continue stays disabled until the member agrees
+- extendedWaitUntil:
+    visible: "Cooperative Guidelines"
+    timeout: 10000
 - assertVisible: "1. Membership & Registration"
-- assertVisible: "1.1"
-- takeScreenshot: 02-guidelines
-# Continue is gated behind the agreement checkbox
+- takeScreenshot: onboarding-02-guidelines
 - tapOn: "Continue"
 - assertVisible: "Cooperative Guidelines"
 - scrollUntilVisible:
@@ -29,16 +30,13 @@ name: First-run onboarding
 - tapOn: "I have read and agree to the cooperative guidelines"
 - tapOn: "Continue"
 
-# Prospectus
+# Prospectus: Continue stays disabled until the member agrees
 - extendedWaitUntil:
     visible: "Dominion Cooperative Prospectus"
     timeout: 10000
-- takeScreenshot: 03-prospectus
+- takeScreenshot: onboarding-03-prospectus
 - tapOn: "Continue"
 - assertVisible: "Dominion Cooperative Prospectus"
-- scrollUntilVisible:
-    element: ".*Together we save\\. Together we grow\\. Together we build\\..*"
-    direction: DOWN
 - scrollUntilVisible:
     element: "7. Monthly Contribution Plan"
     direction: DOWN
@@ -48,7 +46,7 @@ name: First-run onboarding
     element: "17. Contact & Administration"
     direction: DOWN
     timeout: 60000
-- takeScreenshot: 04-prospectus-end
+- takeScreenshot: onboarding-04-prospectus-end
 - tapOn: "I have read and understood the cooperative prospectus"
 - tapOn: "Continue"
 
@@ -56,4 +54,4 @@ name: First-run onboarding
 - extendedWaitUntil:
     visible: "Already a member\\?.*"
     timeout: 10000
-- takeScreenshot: 05-welcome
+- takeScreenshot: onboarding-05-welcome

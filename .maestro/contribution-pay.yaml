@@ -1,0 +1,57 @@
+# Pay a ₦5,000 contribution through Paystack's test checkout.
+appId: com.nexahub.domicoop
+name: Pay a contribution
+tags:
+  - paystack
+env:
+  EMAIL: e2e-mobile-member@example.com
+---
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-contributions"
+- extendedWaitUntil:
+    visible: "Add Contribution"
+    timeout: 15000
+- tapOn: "Add Contribution"
+- extendedWaitUntil:
+    visible: "Pay with Paystack"
+    timeout: 10000
+- tapOn: "0.00"
+- inputText: "5000"
+- hideKeyboard
+- tapOn: "Select month"
+- tapOn:
+    text: "[A-Z][a-z]+ 20[0-9]{2}"
+    index: 0
+- scrollUntilVisible:
+    element: "Pay with Paystack"
+    direction: DOWN
+- tapOn: "Pay with Paystack"
+- runFlow: subflows/paystack-pay.yaml
+- extendedWaitUntil:
+    visible: "Contribution Recorded"
+    timeout: 60000
+- takeScreenshot: contribution-pay-01-recorded
+- tapOn: "(Done|OK|Close|View Contributions)"
+
+# The list shows the new ₦5,000 row as paid (VERIFIED), and /state agrees
+- extendedWaitUntil:
+    visible: ".*₦5,000, VERIFIED"
+    timeout: 15000
+- runScript:
+    file: support/check-contribution-paid.js
+- takeScreenshot: contribution-pay-02-list
+
+# Its detail shows the amount and the record's Transaction ID. (The screen
+# has no field for the Paystack reference.)
+- tapOn: ".*₦5,000, VERIFIED"
+- extendedWaitUntil:
+    visible: "Transaction Details"
+    timeout: 15000
+- assertVisible: "₦5,000"
+- scrollUntilVisible:
+    element: ${output.paid.id}
+    direction: DOWN
+- takeScreenshot: contribution-pay-03-detail
