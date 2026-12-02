@@ -37,7 +37,6 @@ export default {
         backgroundImage: "./assets/images/android-icon-background.png",
         monochromeImage: "./assets/images/android-icon-monochrome.png",
       },
-      edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       package: "com.nexahub.domicoop",
       googleServicesFile: googleServicesFile,
@@ -92,6 +91,7 @@ export default {
           },
         },
       ],
+      "./plugins/withReleaseSigning",
     ],
     experiments: {
       typedRoutes: true,
