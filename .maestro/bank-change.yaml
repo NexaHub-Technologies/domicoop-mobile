@@ -1,0 +1,59 @@
+# Changing the bank account asks for the password, and says payouts must wait.
+appId: com.nexahub.domicoop
+name: Change bank account
+env:
+  EMAIL: e2e-mobile-member@example.com
+---
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-profile"
+- tapOn: "Edit Account Details"
+- extendedWaitUntil:
+    visible: "Edit Profile"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "0123456789"
+    direction: DOWN
+    centerElement: true
+- tapOn: "0123456789"
+- eraseText: 15
+- inputText: "9876543210"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save Changes"
+    direction: DOWN
+- tapOn: "Save Changes"
+
+# A wrong password changes nothing
+- extendedWaitUntil:
+    visible: "Enter your password"
+    timeout: 15000
+- tapOn:
+    id: "confirm-password"
+- inputText: "not-the-password"
+- takeScreenshot: bank-change-01-asked
+- tapOn: "Confirm"
+- extendedWaitUntil:
+    visible: "That password is not correct."
+    timeout: 15000
+- runScript:
+    file: support/check-bank.js
+    env:
+      ACCOUNT: "0123456789"
+
+# The right one saves it (the wrong one is cleared for the member)
+- tapOn:
+    id: "confirm-password"
+- inputText: ${MAESTRO_E2E_PASSWORD}
+- tapOn: "Confirm"
+- extendedWaitUntil:
+    visible: "Profile Updated"
+    timeout: 20000
+- assertVisible: ".*nothing is paid to the new bank account until.*"
+- takeScreenshot: bank-change-02-saved
+- runScript:
+    file: support/check-bank.js
+    env:
+      ACCOUNT: "9876543210"

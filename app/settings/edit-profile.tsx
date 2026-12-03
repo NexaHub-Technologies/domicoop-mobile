@@ -112,11 +112,11 @@ export default function EditProfileScreen() {
     );
   };
 
-  const handleSave = async () => {
+  const handleSave = async (confirmToken?: string) => {
     setIsSaving(true);
 
     try {
-      await save();
+      await save(confirmToken);
     } catch (error) {
       if (refusalReason(error) === 'confirm_password') {
         setAskPassword(true);
@@ -132,8 +132,10 @@ export default function EditProfileScreen() {
   };
 
   const handlePassword = async (password: string) => {
-    await save(await auth.confirmPassword(password));
+    const proof = await auth.confirmPassword(password);
+    // iOS cannot open the result dialog while this one is still up.
     setAskPassword(false);
+    await handleSave(proof);
   };
 
   const handleBack = () => {
@@ -269,7 +271,7 @@ export default function EditProfileScreen() {
         ) : (
           <Button
             title="Save Changes"
-            onPress={handleSave}
+            onPress={() => handleSave()}
             variant="primary"
             size="lg"
             icon="check-circle"

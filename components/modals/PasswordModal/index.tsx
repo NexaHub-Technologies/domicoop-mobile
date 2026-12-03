@@ -42,6 +42,7 @@ export const PasswordModal: React.FC<PasswordModalProps> = ({
       await onSubmit(password);
       reset();
     } catch (err) {
+      setPassword("");
       setError(err instanceof Error ? err.message : "Please try again.");
     } finally {
       setIsChecking(false);
