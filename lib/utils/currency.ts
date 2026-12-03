@@ -24,14 +24,6 @@ export function parseNairaInput(raw: string): number {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
 }
 
-/** Format a Naira number for display, e.g. "₦50,000.00". */
-export const formatNaira = (naira: number): string =>
-  new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-  }).format(naira);
-
 /**
  * Build a server-bound amount: asserts it is a finite, in-range Naira number
  * and normalizes it to ≤ 2 decimal places (columns are DECIMAL(10,2)). Throws

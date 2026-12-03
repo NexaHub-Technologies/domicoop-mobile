@@ -31,7 +31,7 @@ export default function TabLayout() {
   }, []);
 
   if (gateState === "checking") {
-    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+    return <View style={{ flex: 1, backgroundColor: colors.sand }} />;
   }
 
   return (
@@ -57,13 +57,13 @@ export default function TabLayout() {
         <Tabs.Screen
           name="contributions"
           options={{
-            title: "Contributions",
+            title: "Savings",
           }}
         />
         <Tabs.Screen
           name="announcements"
           options={{
-            title: "Announcements",
+            title: "News",
           }}
         />
         <Tabs.Screen

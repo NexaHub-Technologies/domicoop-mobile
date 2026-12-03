@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
-import { theme } from "@/styles/theme";
+import { spacing } from "@/constants/theme";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
 import { DialogShell } from "@/components/modals/DialogShell";
@@ -58,35 +58,29 @@ export const PasswordModal: React.FC<PasswordModalProps> = ({
       title="Enter your password"
       message={message}
       bodyContent={
-        <View style={styles.input}>
-          <Input
-            placeholder="Your password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            textContentType="password"
-            autoComplete="current-password"
-            testID="confirm-password"
-            error={error}
-          />
-        </View>
+        <Input
+          placeholder="Your password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          textContentType="password"
+          autoComplete="current-password"
+          testID="confirm-password"
+          error={error}
+        />
       }
     >
       <View style={styles.row}>
         <Button
           title="Cancel"
           onPress={handleCancel}
-          variant="tonal"
-          size="lg"
+          variant="secondary"
           disabled={isChecking}
           style={styles.rowButton}
         />
         <Button
           title={isChecking ? "Checking..." : "Confirm"}
           onPress={handleSubmit}
-          variant="primary"
-          size="lg"
           disabled={!password || isChecking}
           style={styles.rowButton}
         />
@@ -96,16 +90,6 @@ export const PasswordModal: React.FC<PasswordModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  input: {
-    marginTop: theme.spacing.lg,
-  },
-  row: {
-    flexDirection: "row",
-    gap: theme.spacing.base,
-  },
-  rowButton: {
-    flex: 1,
-  },
+  row: { flexDirection: "row", gap: spacing[3] },
+  rowButton: { flex: 1 },
 });
-
-export default PasswordModal;

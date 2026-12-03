@@ -1,42 +1,41 @@
 import React from "react";
-import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
-import Animated, { FadeInUp } from "react-native-reanimated";
-import { useTheme } from "@/contexts/ThemeContext";
-import type { lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { typography } from "@/constants/typography";
-import { createElevation } from "@/constants/theme";
-import { ScreenHeader } from "@/components/common/ScreenHeader";
-import { Badge, BadgeStatus } from "@/components/common/Badge";
-import { Money } from "@/components/common/Money";
-import { Button } from "@/components/common/Button";
-import { TransactionDetailCard } from "@/components/savings/TransactionDetailCard";
-import { getLoanTypeConfig } from "@/constants/loans";
-import { formatCurrencyNoSign } from "@/lib/utils/format";
-import { useLoans } from "@/hooks/useLoans";
-import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
+import { useQuery } from "@tanstack/react-query";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
+import { Badge } from "@/components/common/Badge";
+import { Button } from "@/components/common/Button";
+import { Card } from "@/components/common/Card";
+import { DetailRows } from "@/components/common/DetailRows";
+import { EmptyState } from "@/components/common/EmptyState";
+import { Icon } from "@/components/common/Icon";
+import { IconTile, TONES, type Tone } from "@/components/common/IconTile";
+import { Screen } from "@/components/common/Screen";
+import { Skeleton } from "@/components/common/Skeleton";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
+import { InstallmentsCard } from "@/components/loans/InstallmentsCard";
+import { LOAN_STATUS } from "@/components/loans/LoanCard";
+import { RepaymentRing } from "@/components/loans/RepaymentRing";
+import { getLoanTypeConfig, getRepayment } from "@/constants/loans";
+import { useLoans } from "@/hooks/useLoans";
 import { loansApi } from "@/lib/api/loans.api";
-import type { LoanStatus } from "@/lib/types/loans";
+import { formatMoney, getInitials } from "@/lib/utils/format";
 
-const STATUS_META: Record<LoanStatus, { badge: BadgeStatus; label: string }> = {
-  on_track: { badge: "success", label: "ON TRACK" },
-  pending: { badge: "warning", label: "PENDING" },
-  overdue: { badge: "error", label: "OVERDUE" },
-  rejected: { badge: "error", label: "REJECTED" },
-  completed: { badge: "neutral", label: "COMPLETED" },
+const GUARANTOR_TONES: Tone[] = ["primary", "terracotta", "kola"];
+
+/** "08031234567" becomes "0803 ••• 4567": a guarantor's number is theirs. */
+const maskPhone = (phone: string) => {
+  const digits = phone.replace(/\s/g, "");
+  return digits.length > 8 ? `${digits.slice(0, 4)} ••• ${digits.slice(-4)}` : digits;
 };
 
 export default function LoanDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors, isDarkMode } = useTheme();
-  const styles = createStyles(colors);
-  const elevations = createElevation(colors);
+  const { colors } = useTheme();
 
   // Served from the loans query cache populated by the list screen.
   const { loans, isLoading } = useLoans();
@@ -51,415 +50,181 @@ export default function LoanDetailScreen() {
     enabled: !!id,
   });
 
-  const handleBack = () => {
-    router.back();
-  };
+  const header = <TopBar title="Loan details" onBack={() => router.back()} />;
 
   if (!loan) {
     return (
-      <SafeAreaView style={styles.container} edges={["top"]}>
-        <StatusBar style={isDarkMode ? "light" : "dark"} />
-        <ScreenHeader title="Loan Details" onBack={handleBack} />
-        <View style={styles.notFoundContainer}>
-          <MaterialIcons
-            name={isLoading ? "hourglass-empty" : "search-off"}
-            size={48}
-            color={colors.outlineVariant}
+      <Screen header={header}>
+        {isLoading ? (
+          <>
+            <Skeleton height={152} borderRadius={radius.hero} />
+            <Skeleton height={320} borderRadius={radius.card} />
+          </>
+        ) : (
+          <EmptyState
+            icon="search-x"
+            title="Loan not found"
+            message="We could not find this loan on your account."
+            action={{ label: "Go back", onPress: () => router.back() }}
           />
-          <Text style={styles.notFoundText}>
-            {isLoading ? "Loading loan…" : "Loan not found"}
-          </Text>
-        </View>
-      </SafeAreaView>
+        )}
+      </Screen>
     );
   }
 
-  const purposeConfig = getLoanTypeConfig(loan.type);
-  const statusMeta = STATUS_META[loan.status];
-  const paidAmount = loan.totalAmount - loan.remainingBalance;
+  const type = getLoanTypeConfig(loan.type);
+  const status = LOAN_STATUS[loan.status];
+  const isOpen = loan.status === "on_track" || loan.status === "overdue";
+  const repayment = getRepayment(loan);
 
-  const handleMakePayment = () => {
-    router.push("/transactions/make-payment");
-  };
+  const information = [
+    { label: "Loan ID", value: loan.loanId },
+    { label: "Type", value: type.label },
+    ...(loan.purpose ? [{ label: "Purpose", value: loan.purpose }] : []),
+    { label: "Loan principal", value: formatMoney(loan.totalAmount) },
+    ...(loan.termMonths > 0 ? [{ label: "Term", value: `${loan.termMonths} months` }] : []),
+    ...(loan.monthlyPayment > 0
+      ? [{ label: "Monthly payment", value: formatMoney(loan.monthlyPayment) }]
+      : []),
+    ...(loan.interestRate > 0 ? [{ label: "Interest rate", value: `${loan.interestRate}% flat` }] : []),
+    { label: "Start date", value: loan.startDate },
+    ...(isOpen && loan.nextPayment.date
+      ? [{ label: "Next payment", value: loan.nextPayment.date }]
+      : []),
+  ];
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <StatusBar style={isDarkMode ? "light" : "dark"} />
-
-      <ScreenHeader title="Loan Details" onBack={handleBack} />
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Hero */}
-        <Animated.View
-          entering={FadeInUp.delay(100).duration(400)}
-          style={[styles.amountSection, elevations.raised]}
-        >
-          <View style={styles.watermarkContainer}>
-            <MaterialIcons
-              name={purposeConfig.icon as any}
-              size={140}
-              color={`${purposeConfig.color}08`}
-            />
-          </View>
-          <View style={[styles.iconContainer, { backgroundColor: purposeConfig.bgColor }]}>
-            <MaterialIcons
-              name={purposeConfig.icon as any}
-              size={28}
-              color={purposeConfig.color}
-            />
-          </View>
-          <Text style={styles.amountLabel}>Remaining Balance</Text>
-          <Money amount={loan.remainingBalance} size="xl" style={styles.amountValue} />
-          <Badge status={statusMeta.badge} label={statusMeta.label} />
-        </Animated.View>
-
-        {/* Repayment Progress */}
-        <Animated.View
-          entering={FadeInUp.delay(200).duration(400)}
-          style={[styles.sectionCard, elevations.flat]}
-        >
-          <Text style={styles.sectionTitle}>Repayment Progress</Text>
-
-          <View>
-            <View style={styles.progressHeader}>
-              <Text style={styles.progressPercent}>{loan.progress}% Complete</Text>
-              <Text style={styles.progressTermText}>{loan.termMonths} months term</Text>
-            </View>
-            <View style={styles.progressBarBackground}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  { width: `${loan.progress}%`, backgroundColor: purposeConfig.color },
-                ]}
-              />
-            </View>
-          </View>
-
-          <View style={styles.amountsRow}>
-            <View style={styles.amountItem}>
-              <Text style={styles.amountItemLabel}>Total Loan</Text>
-              <Money amount={loan.totalAmount} size="md" />
-            </View>
-            <View style={[styles.amountItem, styles.amountItemRight]}>
-              <Text style={styles.amountItemLabel}>Paid So Far</Text>
-              <Money amount={paidAmount} size="md" tone="success" />
-            </View>
-          </View>
-        </Animated.View>
-
-        {/* Loan Information */}
-        <Animated.View
-          entering={FadeInUp.delay(300).duration(400)}
-          style={[styles.sectionCard, elevations.flat]}
-        >
-          <Text style={styles.sectionTitle}>Loan Information</Text>
-          <View style={styles.detailsContainer}>
-            <TransactionDetailCard
-              icon="fingerprint"
-              label="Loan ID"
-              value={loan.loanId}
-              showCopy
-            />
-            <TransactionDetailCard icon="category" label="Loan Type" value={purposeConfig.label} />
-            {loan.purpose ? (
-              <TransactionDetailCard icon="notes" label="Purpose" value={loan.purpose} />
-            ) : null}
-            <TransactionDetailCard
-              icon="payment"
-              label="Monthly Payment"
-              value={`₦${formatCurrencyNoSign(loan.monthlyPayment)}`}
-            />
-            <TransactionDetailCard
-              icon="percent"
-              label="Interest Rate"
-              value={`${loan.interestRate}% APR`}
-            />
-            <TransactionDetailCard
-              icon="calendar-today"
-              label="Start Date"
-              value={loan.startDate}
-            />
-            <TransactionDetailCard
-              icon="event"
-              label="Next Payment"
-              value={`₦${formatCurrencyNoSign(loan.nextPayment.amount)} on ${loan.nextPayment.date}`}
-            />
-          </View>
-        </Animated.View>
-
-        {/* Make Payment */}
-        <Animated.View
-          entering={FadeInUp.delay(400).duration(400)}
-          style={styles.actionContainer}
-        >
+    <Screen
+      header={header}
+      footer={
+        isOpen && loan.remainingBalance > 0 ? (
           <Button
-            title="Make a Payment"
-            onPress={handleMakePayment}
-            variant="primary"
-            size="lg"
-            icon="payment"
-            iconPosition="left"
+            title="Make a payment"
+            onPress={() => router.push("/transactions/make-payment")}
             fullWidth
           />
-        </Animated.View>
+        ) : undefined
+      }
+      contentStyle={styles.content}
+    >
+      <Card padded={false} style={styles.hero}>
+        {loan.status === "pending" || loan.status === "rejected" ? (
+          <>
+            <IconTile icon={type.icon} tone={type.tone} size={64} iconSize={28} />
+            <View style={styles.heroText}>
+              <Badge status={status.badge} label={status.label} />
+              <Text variant="label" weight="regular" color="muted">
+                Amount requested
+              </Text>
+              <Text variant="titleXl" adjustsFontSizeToFit numberOfLines={1}>
+                {formatMoney(loan.totalAmount)}
+              </Text>
+            </View>
+          </>
+        ) : (
+          <>
+            <RepaymentRing progress={repayment.progress} />
+            <View style={styles.heroText}>
+              <Badge status={status.badge} label={status.label} />
+              <Text variant="label" weight="regular" color="muted">
+                Remaining balance
+              </Text>
+              <Text variant="titleXl" adjustsFontSizeToFit numberOfLines={1}>
+                {formatMoney(loan.remainingBalance)}
+              </Text>
+              <Text variant="caption" color="muted">
+                Paid {formatMoney(repayment.paid)} of {formatMoney(repayment.total)}
+              </Text>
+            </View>
+          </>
+        )}
+      </Card>
 
-        {/* Part A item 8 — the schedule the borrower signed */}
-        {!!detail?.loan_installments?.length && (
-          <Animated.View
-            entering={FadeInUp.delay(400).duration(400)}
-            style={[styles.sectionCard, elevations.flat]}
-          >
-            <Text style={styles.sectionTitle}>Repayment Schedule</Text>
-            <Text style={styles.scheduleNote}>
-              {detail.grace_months ?? 1} month grace after disbursement, then{" "}
-              {detail.loan_installments.length} equal installments.
-            </Text>
-            {detail.loan_installments.map((row) => (
-              <View key={row.installment_no} style={styles.scheduleRow}>
-                <Text style={styles.scheduleMonth}>
-                  {row.installment_no}.{" "}
-                  {new Date(row.due_on).toLocaleDateString(undefined, {
-                    month: "long",
-                    year: "numeric",
-                  })}
-                </Text>
-                <View style={styles.scheduleRight}>
-                  <Text style={styles.scheduleAmount}>
-                    ₦{formatCurrencyNoSign(Number(row.amount))}
+      <DetailRows title="Loan information" rows={information} />
+
+      {/* Part A item 8 — the schedule the borrower signed */}
+      {!!detail?.loan_installments?.length && (
+        <InstallmentsCard
+          installments={detail.loan_installments}
+          graceMonths={detail.grace_months ?? 1}
+        />
+      )}
+
+      {/* Part B — guarantors */}
+      {!!detail?.loan_guarantors?.length && (
+        <Card style={styles.guarantors}>
+          <Text variant="titleSm" accessibilityRole="header">
+            Guarantors
+          </Text>
+          {detail.loan_guarantors.map((guarantor, index) => {
+            const tone = TONES[GUARANTOR_TONES[index % GUARANTOR_TONES.length]];
+            return (
+              <View key={guarantor.position} style={styles.guarantor}>
+                <View style={[styles.initials, { backgroundColor: colors[tone.fill] }]}>
+                  <Text variant="label" weight="bold" color={tone.text} maxFontSizeMultiplier={1.1}>
+                    {getInitials(guarantor.full_name)}
                   </Text>
-                  <Badge
-                    status={
-                      row.status === "paid"
-                        ? "success"
-                        : row.status === "late"
-                          ? "error"
-                          : "neutral"
-                    }
-                    label={row.status.toUpperCase()}
-                  />
                 </View>
-              </View>
-            ))}
-          </Animated.View>
-        )}
-
-        {/* Part B — guarantors */}
-        {!!detail?.loan_guarantors?.length && (
-          <Animated.View
-            entering={FadeInUp.delay(500).duration(400)}
-            style={[styles.sectionCard, elevations.flat]}
-          >
-            <Text style={styles.sectionTitle}>Guarantors</Text>
-            {detail.loan_guarantors.map((g) => (
-              <View key={g.position} style={styles.guarantorRow}>
-                <Text style={styles.guarantorName}>
-                  {g.position}. {g.full_name}
+                <Text variant="body" weight="semibold" style={styles.name}>
+                  {guarantor.full_name}
                 </Text>
-                <Text style={styles.guarantorMeta}>
-                  {g.bank_name} · {g.bank_account}
+                <Text variant="caption" color="muted">
+                  {maskPhone(guarantor.phone)}
                 </Text>
               </View>
-            ))}
-          </Animated.View>
-        )}
+            );
+          })}
+        </Card>
+      )}
 
-        {/* The bond deed itself */}
-        {!!detail?.bond_url && (
-          <Animated.View
-            entering={FadeInUp.delay(600).duration(400)}
-            style={[styles.sectionCard, elevations.flat]}
-          >
-            <Text style={styles.sectionTitle}>Loan Bond</Text>
-            <Text style={styles.scheduleNote}>
-              {detail.bond_cancelled_at
-                ? "This loan is fully repaid and the bond has been cancelled."
-                : "Your signed bond, as approved by the Secretary and President."}
+      {/* The bond deed itself */}
+      {!!detail?.bond_url && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open loan bond"
+          onPress={() => Linking.openURL(detail.bond_url!)}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <Card tone="night" style={styles.bond}>
+            <View style={styles.bondIcon}>
+              <Icon name="file-check" color="goldOnNight" />
+            </View>
+            <View style={styles.name}>
+              <Text variant="bodyLg" weight="semibold" color="onNight">
+                Loan bond
+              </Text>
+              <Text variant="caption" color="onNightMuted">
+                {detail.bond_cancelled_at
+                  ? "This loan is fully repaid and the bond is cancelled."
+                  : "Signed, and approved by the Secretary and President."}
+              </Text>
+            </View>
+            <Text variant="label" color="goldOnNight">
+              Open
             </Text>
-            <Button
-              title="Open Loan Bond"
-              onPress={() => Linking.openURL(detail.bond_url!)}
-              variant="tonal"
-              size="lg"
-              icon="picture-as-pdf"
-              iconPosition="left"
-              fullWidth
-            />
-          </Animated.View>
-        )}
-
-        <View style={styles.bottomPadding} />
-      </ScrollView>
-    </SafeAreaView>
+          </Card>
+        </Pressable>
+      )}
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      padding: theme.spacing.lg,
-    },
-    notFoundContainer: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: theme.spacing.base,
-      paddingHorizontal: theme.spacing.xl,
-    },
-    notFoundText: {
-      ...typography.styles.bodyText,
-      color: colors.onSurfaceVariant,
-    },
-    amountSection: {
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius["2xl"],
-      padding: theme.spacing["2xl"],
-      alignItems: "center",
-      marginBottom: theme.spacing.lg,
-      overflow: "hidden",
-      position: "relative",
-    },
-    watermarkContainer: {
-      position: "absolute",
-      bottom: -20,
-      right: -20,
-    },
-    iconContainer: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: theme.spacing.base,
-    },
-    amountLabel: {
-      ...typography.styles.sectionLabel,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-      letterSpacing: 2,
-      marginBottom: theme.spacing.xs,
-    },
-    amountValue: {
-      marginBottom: theme.spacing.base,
-    },
-    sectionCard: {
-      backgroundColor: colors.surfaceContainerLow,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.base,
-      marginBottom: theme.spacing.lg,
-    },
-    sectionTitle: {
-      ...typography.styles.sectionLabel,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-    },
-    progressHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginBottom: theme.spacing.sm,
-    },
-    progressPercent: {
-      ...typography.styles.cardTitle,
-      fontSize: typography.size.lg,
-      color: colors.onSurface,
-    },
-    progressTermText: {
-      ...typography.styles.bodySmall,
-      color: colors.onSurfaceVariant,
-    },
-    progressBarBackground: {
-      height: 8,
-      backgroundColor: colors.surfaceContainer,
-      borderRadius: 4,
-      overflow: "hidden",
-    },
-    progressBarFill: {
-      height: "100%",
-      borderRadius: 4,
-    },
-    amountsRow: {
-      flexDirection: "row",
-      paddingTop: theme.spacing.base,
-      borderTopWidth: 1,
-      borderTopColor: colors.outlineVariant,
-    },
-    amountItem: {
-      flex: 1,
-    },
-    amountItemRight: {
-      alignItems: "flex-end",
-    },
-    amountItemLabel: {
-      ...typography.styles.sectionLabel,
-      fontSize: typography.size.xs - 1,
-      color: colors.onSurfaceVariant,
-      marginBottom: 4,
-    },
-    detailsContainer: {
-      gap: theme.spacing.base,
-    },
-    actionContainer: {
-      marginTop: theme.spacing.base,
-    },
-    scheduleNote: {
-      ...typography.styles.bodySmall,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-      marginBottom: theme.spacing.base,
-      lineHeight: 18,
-    },
-    scheduleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingVertical: theme.spacing.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.outlineVariant,
-      gap: theme.spacing.base,
-    },
-    scheduleMonth: {
-      ...typography.styles.bodySmall,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-      flex: 1,
-    },
-    scheduleRight: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.sm,
-    },
-    scheduleAmount: {
-      ...typography.styles.label,
-      fontSize: typography.size.xs,
-      color: colors.onSurface,
-    },
-    guarantorRow: {
-      paddingVertical: theme.spacing.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.outlineVariant,
-    },
-    guarantorName: {
-      ...typography.styles.label,
-      fontSize: typography.size.sm,
-      color: colors.onSurface,
-    },
-    guarantorMeta: {
-      ...typography.styles.bodySmall,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-    },
-    bottomPadding: {
-      height: 40,
-    },
-  });
+const styles = StyleSheet.create({
+  content: { gap: spacing[4], paddingTop: spacing[1] },
+  hero: { flexDirection: "row", alignItems: "center", gap: 18, padding: spacing[5], borderRadius: radius.hero },
+  heroText: { flex: 1, alignItems: "flex-start", gap: 6 },
+  guarantors: { gap: spacing[3] },
+  guarantor: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
+  initials: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  name: { flex: 1 },
+  bond: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
+  bondIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+  },
+  pressed: { opacity: 0.8 },
+});

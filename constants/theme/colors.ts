@@ -1,188 +1,113 @@
-// Blue Cobalt Archive — single source of truth for both palettes.
-// Consumed at runtime via ThemeContext's useTheme(); do not import palettes
-// directly into components except for typing (`typeof lightColors`).
+// Adire Cobalt: the app's colours in light and dark, with the same names in both.
+// Read them through ThemeContext's useTheme(). Never write a hex value in a screen.
+//
+// Some colours have a fixed meaning, so don't swap them:
+//   cobalt (primary)  contributions, and the main action
+//   terracotta        loans, and actions that delete something
+//   kola              success, verified, savings
+//   ochre             pending, reminders, the current step
+// The four funds are always Shares cobalt, Social terracotta, Savings kola, Deposit ochre.
 
-// Light Mode Colors - Blue Cobalt Archive
 export const lightColors = {
-  // Background & Surface
-  background: '#f5f6f8',
-  surface: '#ffffff',
-  surfaceContainerLowest: '#ffffff',
-  surfaceContainerLow: '#f8f9fc',
-  surfaceContainer: '#f1f3f9',
-  surfaceContainerHigh: '#e9edf6',
-  surfaceContainerHighest: '#e2e7f3',
-  surfaceBright: '#ffffff',
-  surfaceDim: '#f5f6f8',
+  // Grounds: page, then cards, then tracks and neutral chips
+  sand: '#F6F1E9',
+  surface: '#FFFDF9',
+  surfaceSunken: '#EFE6D8',
 
-  // Primary - Blue Cobalt
-  primary: '#0b50da',
-  primaryContainer: '#0b50da',
-  onPrimary: '#ffffff',
-  primaryFixed: '#dce1ff',
-  primaryFixedDim: '#b5c4ff',
-  onPrimaryFixed: '#00164d',
-  onPrimaryFixedVariant: '#003cad',
-  // Interactive/text accent; diverges from `primary` only in dark mode,
-  // where #1e55be fails contrast against the dark background.
-  primaryBright: '#0b50da',
+  // Lines. controlLine is the only one strong enough for the edge of an input.
+  line: '#E7DDCF',
+  lineStrong: '#D9CCB8',
+  controlLine: '#8C7E70',
+  divider: '#EFE6D8',
 
-  // Secondary
-  secondary: '#475569',
-  secondaryContainer: '#f1f5f9',
-  onSecondary: '#ffffff',
-  secondaryFixed: '#e2e8f0',
-  secondaryFixedDim: '#cbd5e1',
-  onSecondaryFixed: '#0f172a',
-  onSecondaryFixedVariant: '#334155',
+  // Text, strongest to weakest. iconMuted is for chevrons only, never text.
+  ink: '#1A1410',
+  inkSoft: '#4A3F35',
+  muted: '#6B5E52',
+  placeholder: '#7F7165',
+  iconMuted: '#9A8C7E',
 
-  // Tertiary - Orange (loans accent — not a status color)
-  tertiary: '#ea580c',
-  tertiaryContainer: '#ffedd5',
-  onTertiary: '#ffffff',
-  tertiaryFixed: '#ffdbd0',
-  tertiaryFixedDim: '#ffb59e',
-  onTertiaryFixed: '#3a0b00',
-  onTertiaryFixedVariant: '#842500',
+  // Cobalt
+  primary: '#0B50DA',
+  primaryDeep: '#0A43BA',
+  primaryText: '#0B50DA',
+  primaryTint: '#E3EBFD',
+  onPrimary: '#FFFFFF',
+  onPrimaryMuted: '#D6E2FF',
+  adireLine: '#3D74E6',
 
-  // Text
-  onSurface: '#0f172a',
-  onSurfaceVariant: '#475569',
-  onBackground: '#0f172a',
+  terracotta: '#C4501A',
+  terracottaText: '#B0450F',
+  terracottaTint: '#F8E3D8',
 
-  // Outline
-  outline: '#cbd5e1',
-  outlineVariant: '#e2e8f0',
+  ochre: '#D99A1E',
+  ochreText: '#7A4E06',
+  ochreTint: '#FBEFD6',
+  ochreLine: '#EFD9A8',
+  onOchre: '#1A1410',
 
-  // Error
-  error: '#ef4444',
-  errorContainer: '#fee2e2',
-  onError: '#ffffff',
-  onErrorContainer: '#991b1b',
+  kola: '#2F7D4F',
+  kolaText: '#22603D',
+  kolaTint: '#E3EFE6',
 
-  // Success
-  success: '#22c55e',
-  successContainer: '#dcfce7',
-  onSuccess: '#ffffff',
-  onSuccessContainer: '#14532d',
+  // Night: one dark feature card per screen
+  night: '#1A1410',
+  onNight: '#F6F1E9',
+  onNightMuted: '#D9CCB8',
+  goldOnNight: '#E9C77E',
 
-  // Warning
-  warning: '#f59e0b',
-  warningContainer: '#fef3c7',
-  onWarning: '#ffffff',
-  onWarningContainer: '#92400e',
+  kenteDark: '#1A1410',
 
-  // Info (cobalt-tinted)
-  info: '#0b50da',
-  infoContainer: '#dce1ff',
-  onInfo: '#ffffff',
-  onInfoContainer: '#00164d',
-
-  // Inverse
-  inverseSurface: '#1e293b',
-  inverseOnSurface: '#f1f5f9',
-  inversePrimary: '#b5c4ff',
-
-  // Glow & Effects
-  cobaltGlow: 'rgba(11, 80, 218, 0.4)',
-  ambientShadow: 'rgba(0, 0, 0, 0.1)',
-  scrim: 'rgba(2, 6, 23, 0.55)',
-
-  // The one brand gradient — hero surfaces only (dashboard balance card,
-  // auth hero, success screen). Nothing else gets a gradient.
-  brandGradient: ['#0b50da', '#003cad'] as [string, string],
-};
-
-// Dark Mode Colors - Nocturnal Cobalt (see DESIGN.md)
-export const darkColors = {
-  // Background & Surface - The Luminescent Archive
-  background: '#0b1326',           // The void - absolute base
-  surface: '#0b1326',              // Same as background
-  surfaceContainerLowest: '#060e20', // Recessed content
-  surfaceContainerLow: '#0f172a',    // Card body
-  surfaceContainer: '#171f33',       // Standard cards
-  surfaceContainerHigh: '#1e293b',   // Elevated overlays
-  surfaceContainerHighest: '#31394d', // Bright overlays
-  surfaceBright: '#31394d',
-  surfaceDim: '#0b1326',
-
-  // Primary - Cobalt Pulse
-  primary: '#1e55be',              // Main accent (filled surfaces)
-  primaryContainer: '#b2c5ff',     // For gradients
-  onPrimary: '#ffffff',
-  primaryFixed: '#dae2ff',
-  primaryFixedDim: '#b2c5ff',
-  onPrimaryFixed: '#001847',
-  onPrimaryFixedVariant: '#0040a0',
-  // #1e55be fails contrast on #0b1326 — use this for interactive text/icons.
-  primaryBright: '#5b8bff',
-
-  // Secondary
-  secondary: '#4e5d87',
-  secondaryContainer: '#becefd',
-  onSecondary: '#ffffff',
-  secondaryFixed: '#dae2ff',
-  secondaryFixedDim: '#b6c5f5',
-  onSecondaryFixed: '#071a3f',
-  onSecondaryFixedVariant: '#36466d',
-
-  // Tertiary - Warm accent (loans accent — not a status color)
-  tertiary: '#ffb694',
-  tertiaryContainer: '#ffdbcc',
-  onTertiary: '#ffffff',
-  tertiaryFixed: '#ffdbcc',
-  tertiaryFixedDim: '#ffb694',
-  onTertiaryFixed: '#351000',
-  onTertiaryFixedVariant: '#7a2f00',
-
-  // Text - No pure white (prevents eye strain)
-  onSurface: '#dae2fd',            // Main text (not pure white)
-  onSurfaceVariant: '#c3c6d5',     // Secondary text
-  onBackground: '#dae2fd',
-
-  // Outline - Ghost borders
-  outline: '#737784',
-  outlineVariant: '#434653',       // At 15% opacity
-
-  // Error
-  error: '#ba1a1a',
-  errorContainer: '#ffdad6',
-  onError: '#ffffff',
-  onErrorContainer: '#93000a',
-
-  // Success
-  success: '#4ade80',
-  successContainer: '#14532d',
-  onSuccess: '#0f172a',
-  onSuccessContainer: '#dcfce7',
-
-  // Warning
-  warning: '#fbbf24',
-  warningContainer: '#78350f',
-  onWarning: '#451a03',
-  onWarningContainer: '#fef3c7',
-
-  // Info (cobalt-tinted)
-  info: '#5b8bff',
-  infoContainer: '#0f2a5e',
-  onInfo: '#ffffff',
-  onInfoContainer: '#dae2ff',
-
-  // Inverse
-  inverseSurface: '#2e3037',
-  inverseOnSurface: '#f0f0f9',
-  inversePrimary: '#b2c5ff',
-
-  // Glow & Effects - Cobalt energy
-  cobaltGlow: 'rgba(30, 85, 190, 0.4)',
-  ambientShadow: 'rgba(0, 0, 0, 0.4)',
-  scrim: 'rgba(0, 0, 0, 0.7)',
-
-  brandGradient: ['#0b50da', '#003cad'] as [string, string],
+  // Behind dialogs and sheets
+  scrim: 'rgba(26, 20, 16, 0.55)',
 };
 
 export type Palette = typeof lightColors;
 
-// Compile-time guarantee that both palettes expose identical token names.
-const _darkPaletteCheck: Palette = darkColors;
-void _darkPaletteCheck;
+export const darkColors: Palette = {
+  sand: '#17120E',
+  surface: '#221C17',
+  surfaceSunken: '#2E2620',
+
+  line: '#3A3029',
+  lineStrong: '#4D4238',
+  controlLine: '#7F7366',
+  divider: '#2E2620',
+
+  ink: '#F3ECE3',
+  inkSoft: '#D9CCB8',
+  muted: '#B3A698',
+  placeholder: '#8F8275',
+  iconMuted: '#7F7366',
+
+  primary: '#2558C8',
+  primaryDeep: '#1C469F',
+  primaryText: '#8FB0F2',
+  primaryTint: '#1B2A4D',
+  onPrimary: '#FFFFFF',
+  onPrimaryMuted: '#DCE6FF',
+  adireLine: '#4A7FEA',
+
+  terracotta: '#C4501A',
+  terracottaText: '#F09A6B',
+  terracottaTint: '#3A2117',
+
+  ochre: '#E2A93A',
+  ochreText: '#E9C77E',
+  ochreTint: '#33270F',
+  ochreLine: '#5A4520',
+  onOchre: '#1A1410',
+
+  kola: '#2F7D4F',
+  kolaText: '#8CD3A8',
+  kolaTint: '#17301F',
+
+  night: '#2C241E',
+  onNight: '#F6F1E9',
+  onNightMuted: '#D9CCB8',
+  goldOnNight: '#E9C77E',
+
+  kenteDark: '#0E0B08',
+
+  scrim: 'rgba(0, 0, 0, 0.7)',
+};

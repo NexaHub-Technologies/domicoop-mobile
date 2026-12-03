@@ -1,14 +1,10 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Image, StyleSheet, Alert } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
-import { typography } from "@/constants/typography";
-import { getInitials } from "@/lib/utils/format";
-
-type ProfileImageColors = typeof lightColors;
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, size } from "@/constants/theme";
+import { Avatar } from "@/components/common/Avatar";
+import { Icon } from "@/components/common/Icon";
 
 interface ProfileImagePickerProps {
   image: string | null;
@@ -16,6 +12,7 @@ interface ProfileImagePickerProps {
   onImageSelect: (imageUri: string) => void;
 }
 
+/** The member's photo with a button to change it. */
 export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
   image,
   name,
@@ -23,7 +20,6 @@ export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const { colors } = useTheme();
-  const styles = createStyles(colors);
 
   const requestPermission = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -61,103 +57,43 @@ export const ProfileImagePicker: React.FC<ProfileImagePickerProps> = ({
     }
   };
 
-  const initials = getInitials(name);
-
   return (
     <View style={styles.container}>
-      <View style={styles.imageContainer}>
-        {image ? (
-          <Image source={{ uri: image }} style={styles.image} />
-        ) : (
-          <View style={styles.initialsContainer}>
-            <Text style={styles.initialsText}>{initials}</Text>
-          </View>
-        )}
-
-        {isLoading && (
-          <View style={styles.loadingOverlay}>
-            <MaterialIcons name="hourglass-empty" size={32} color={colors.onPrimary} />
-          </View>
-        )}
-      </View>
-
-      <TouchableOpacity
-        style={styles.editButton}
+      <Avatar name={name} image={image} size={96} ring />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={image ? "Change photo" : "Add a photo"}
         onPress={pickImage}
         disabled={isLoading}
+        hitSlop={8}
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: colors.primary, borderColor: colors.surface },
+          pressed && styles.pressed,
+        ]}
       >
-        <MaterialIcons name="edit" size={16} color={colors.onPrimary} />
-      </TouchableOpacity>
+        {isLoading ? (
+          <ActivityIndicator size="small" color={colors.onPrimary} />
+        ) : (
+          <Icon name="camera" size={18} color="onPrimary" />
+        )}
+      </Pressable>
     </View>
   );
 };
 
-const createStyles = (colors: ProfileImageColors) =>
-  StyleSheet.create({
-    container: {
-      alignSelf: "center",
-      marginBottom: theme.spacing.lg,
-    },
-    imageContainer: {
-      width: 128,
-      height: 128,
-      borderRadius: 64,
-      borderWidth: 4,
-      borderColor: colors.surface,
-      shadowColor: colors.ambientShadow,
-      shadowOffset: {
-        width: 0,
-        height: 4,
-      },
-      shadowOpacity: 1,
-      shadowRadius: 8,
-      elevation: 4,
-      overflow: "hidden",
-    },
-    image: {
-      width: "100%",
-      height: "100%",
-      resizeMode: "cover",
-    },
-    initialsContainer: {
-      width: "100%",
-      height: "100%",
-      backgroundColor: colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    initialsText: {
-      fontFamily: font("display", "bold"),
-      fontSize: typography.size["3xl"],
-      color: colors.onPrimary,
-    },
-    loadingOverlay: {
-      ...StyleSheet.absoluteFill,
-      backgroundColor: colors.scrim,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    editButton: {
-      position: "absolute",
-      bottom: 0,
-      right: 0,
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 3,
-      borderColor: colors.surface,
-      shadowColor: colors.ambientShadow,
-      shadowOffset: {
-        width: 0,
-        height: 2,
-      },
-      shadowOpacity: 1,
-      shadowRadius: 4,
-      elevation: 2,
-    },
-  });
-
-export default ProfileImagePicker;
+const styles = StyleSheet.create({
+  container: { alignSelf: "center" },
+  button: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: size.touchMin,
+    height: size.touchMin,
+    borderRadius: radius.pill,
+    borderWidth: 3,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pressed: { opacity: 0.85 },
+});

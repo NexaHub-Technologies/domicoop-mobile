@@ -1,16 +1,18 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
-import { Button } from "@/components/common/Button";
-import { BackButton } from "@/components/auth/BackButton";
 import { useTheme } from "@/contexts/ThemeContext";
-import type { lightColors } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
+import { MotifTile } from "@/components/auth/MotifTile";
+import { Button } from "@/components/common/Button";
+import { Card } from "@/components/common/Card";
+import { KenteStripe } from "@/components/common/KenteStripe";
+import { Screen } from "@/components/common/Screen";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
 import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
 import type { RegistrationClosedReason } from "@/lib/types/registration";
+import { formatDate } from "@/lib/utils/format";
 
 const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, {
@@ -69,9 +71,6 @@ function closedCopy(
  */
 export default function RegistrationClosedScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors);
 
   const { reason, window: win, lastWindow, isLoading, isUnavailable, refetch } =
     useRegistrationWindow();
@@ -83,157 +82,93 @@ export default function RegistrationClosedScreen() {
       }
     : closedCopy(reason, win?.opens_at, win?.closes_at);
 
+  const next = !isUnavailable && win && reason === "not_yet_open" ? win : null;
+  const last = !isUnavailable && !win ? lastWindow : null;
+
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { top: insets.top + theme.spacing.lg }]}>
-        <BackButton onPress={() => router.back()} />
+    <Screen
+      header={<TopBar title="" onBack={() => router.back()} />}
+      contentStyle={styles.content}
+    >
+      <View style={styles.hero}>
+        {next ? <CalendarTile date={next.opens_at} /> : <MotifTile icon={isUnavailable ? "cloud-off" : "calendar"} />}
+        <View style={styles.text}>
+          <Text variant="titleXl" align="center" accessibilityRole="header">
+            {title}
+          </Text>
+          <Text variant="bodyLg" color="muted" align="center">
+            {body}
+          </Text>
+        </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + theme.spacing["3xl"] },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.iconCircle}>
-          <MaterialIcons
-            name={isUnavailable ? "cloud-off" : "event-busy"}
-            size={40}
-            color={colors.onSurfaceVariant}
-          />
-        </View>
+      {(next || last) && (
+        <Card padded={false} style={styles.intake}>
+          <Text variant="eyebrow" color={next ? "kolaText" : "muted"}>
+            {next ? "Next intake" : "Last intake"}
+          </Text>
+          <Text variant="bodyLg" weight="bold">
+            {(next ?? last)?.name}
+          </Text>
+          <Text variant="label" weight="regular" color="muted">
+            {next
+              ? `${formatDate(next.opens_at)} – ${formatDate(next.closes_at)}`
+              : last && `Closed ${formatDate(last.closes_at)}`}
+          </Text>
+        </Card>
+      )}
 
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.body}>{body}</Text>
-
-        {!isUnavailable && win && reason === "not_yet_open" && (
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>Next intake</Text>
-            <Text style={styles.cardValue}>{win.name}</Text>
-            <Text style={styles.cardMeta}>
-              {longDate(win.opens_at)} — {longDate(win.closes_at)}
-            </Text>
-          </View>
-        )}
-
-        {!isUnavailable && !win && lastWindow && (
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>Last intake</Text>
-            <Text style={styles.cardValue}>{lastWindow.name}</Text>
-            <Text style={styles.cardMeta}>
-              Closed {longDate(lastWindow.closes_at)}
-            </Text>
-          </View>
-        )}
-
-        <View style={styles.actions}>
-          <Button
-            title={isLoading ? "Checking…" : "Try again"}
-            onPress={() => refetch()}
-            variant="tonal"
-            size="lg"
-            fullWidth
-            loading={isLoading}
-          />
-          <View style={styles.signInRow}>
-            <Text style={styles.signInText}>Already a member? </Text>
-            <Text style={styles.signInLink} onPress={() => router.push("/sign-in")}>
-              Sign in
-            </Text>
-          </View>
-        </View>
-      </ScrollView>
-    </View>
+      <View style={styles.spacer} />
+      <View style={styles.actions}>
+        <Button
+          title={isLoading ? "Checking…" : "Try again"}
+          onPress={() => refetch()}
+          variant="secondary"
+          loading={isLoading}
+          fullWidth
+        />
+        <Button title="Already a member? Sign in" onPress={() => router.push("/sign-in")} fullWidth />
+      </View>
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    header: {
-      position: "absolute",
-      left: theme.spacing.lg,
-      right: theme.spacing.lg,
-      zIndex: 10,
-    },
-    content: {
-      flexGrow: 1,
-      justifyContent: "center",
-      alignItems: "center",
-      paddingHorizontal: theme.spacing["2xl"],
-      paddingTop: 120,
-    },
-    iconCircle: {
-      width: 88,
-      height: 88,
-      borderRadius: 44,
-      backgroundColor: colors.surfaceContainer,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: theme.spacing.xl,
-    },
-    title: {
-      fontFamily: font("display", "bold"),
-      fontSize: theme.typography.size["2xl"],
-      color: colors.onSurface,
-      textAlign: "center",
-      marginBottom: theme.spacing.base,
-    },
-    body: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.base,
-      color: colors.onSurfaceVariant,
-      textAlign: "center",
-      lineHeight: theme.typography.size.base * 1.6,
-    },
-    card: {
-      width: "100%",
-      backgroundColor: colors.surfaceContainerLow,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      marginTop: theme.spacing.xl,
-      gap: theme.spacing.xs,
-    },
-    cardLabel: {
-      fontFamily: font("body", "bold"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      textTransform: "uppercase",
-      letterSpacing: theme.typography.letterSpacing.widest,
-    },
-    cardValue: {
-      fontFamily: font("display", "bold"),
-      fontSize: theme.typography.size.lg,
-      color: colors.onSurface,
-    },
-    cardMeta: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    actions: {
-      width: "100%",
-      marginTop: theme.spacing["2xl"],
-    },
-    signInRow: {
-      flexDirection: "row",
-      justifyContent: "center",
-      alignItems: "center",
-      marginTop: theme.spacing.xl,
-      paddingVertical: theme.spacing.sm,
-    },
-    signInText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.base,
-      color: colors.onSurfaceVariant,
-    },
-    signInLink: {
-      fontFamily: font("body", "bold"),
-      fontSize: theme.typography.size.base,
-      color: colors.primaryBright,
-    },
-  });
+/** A tear-off calendar page that shows the day registration opens. */
+const CalendarTile: React.FC<{ date: string }> = ({ date }) => {
+  const { colors } = useTheme();
+  const day = new Date(date);
+  return (
+    <View
+      accessible
+      accessibilityLabel={formatDate(date)}
+      style={[styles.calendar, { backgroundColor: colors.surface, borderColor: colors.line }]}
+    >
+      <View style={[styles.calendarTop, { backgroundColor: colors.primary }]}>
+        <View style={[styles.hole, { backgroundColor: colors.sand }]} />
+        <View style={[styles.hole, { backgroundColor: colors.sand }]} />
+      </View>
+      <View style={styles.calendarBody}>
+        <Text variant="label" weight="bold" color="terracottaText">
+          {day.toLocaleDateString("en-GB", { month: "short" }).toUpperCase()}
+        </Text>
+        <Text variant="amountXl" maxFontSizeMultiplier={1.1}>
+          {day.getDate()}
+        </Text>
+      </View>
+      <KenteStripe />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: spacing[6], paddingTop: spacing[6] },
+  hero: { alignItems: "center", gap: spacing[5] },
+  text: { gap: 10 },
+  intake: { padding: spacing[4], gap: spacing[1] },
+  spacer: { flex: 1 },
+  actions: { gap: spacing[3] },
+  calendar: { width: 140, borderRadius: radius.hero, borderWidth: 1, overflow: "hidden" },
+  calendarTop: { height: 34, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28 },
+  hole: { width: 8, height: 8, borderRadius: radius.pill },
+  calendarBody: { alignItems: "center", paddingTop: 14, paddingBottom: 10 },
+});

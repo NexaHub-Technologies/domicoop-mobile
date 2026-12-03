@@ -23,7 +23,7 @@ env:
 - assertVisible:
     text: "₦10,000(\\.00)?"
     below: "Remaining Balance"
-    above: "Repayment Progress"
+    above: "Loan information"
 - takeScreenshot: loan-repay-01-before
 - scrollUntilVisible:
     element: "Make a Payment"
@@ -34,7 +34,7 @@ env:
     timeout: 10000
 - tapOn: "Partial Payment"
 - tapOn: "Personal Loan"
-- tapOn: "\\+₦5,000"
+- tapOn: "₦5,000"
 - scrollUntilVisible:
     element: "Proceed to Payment"
     direction: DOWN
@@ -44,7 +44,7 @@ env:
     visible: "Repayment Received"
     timeout: 60000
 - takeScreenshot: loan-repay-02-received
-- tapOn: "(Done|OK|Close|View Loans|Continue)"
+- tapOn: "View my loans"
 - runScript:
     file: support/check-loan-repaid.js
 
@@ -61,8 +61,8 @@ env:
 - assertVisible:
     text: "₦5,000(\\.00)?"
     below: "Remaining Balance"
-    above: "Repayment Progress"
+    above: "Loan information"
 - scrollUntilVisible:
-    element: "PAID"
+    element: "1 of [0-9]+ paid"
     direction: DOWN
 - takeScreenshot: loan-repay-03-after

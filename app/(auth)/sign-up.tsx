@@ -1,29 +1,27 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  TouchableOpacity,
-} from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { ScrollViewInstance } from "react-native";
 import { setScrollViewNativeProps } from "@/utils/scrollViewNativeProps";
 import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
-import { Input } from "@/components/common/Input";
-import { Button } from "@/components/common/Button";
-import { BackButton } from "@/components/auth/BackButton";
-import { FormCard } from "@/components/auth/FormCard";
+import { useTheme } from "@/contexts/ThemeContext";
+import { spacing } from "@/constants/theme";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
+import { Button } from "@/components/common/Button";
+import { Card } from "@/components/common/Card";
+import { CheckRow } from "@/components/common/CheckRow";
+import { DetailRows } from "@/components/common/DetailRows";
+import { FormHeading } from "@/components/common/FormHeading";
+import { Input } from "@/components/common/Input";
+import { KenteStripe } from "@/components/common/KenteStripe";
+import { Notice } from "@/components/common/Notice";
+import { Screen } from "@/components/common/Screen";
+import { SegmentedControl } from "@/components/common/SegmentedControl";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
 import { DropdownSelect } from "@/components/forms/DropdownSelect";
 import { ProfileImagePicker } from "@/components/forms/ProfileImagePicker";
 import { SignaturePad } from "@/components/forms/SignaturePad";
 import { InfoModal } from "@/components/modals/InfoModal";
-import { useTheme } from "@/contexts/ThemeContext";
-import type { lightColors } from "@/contexts/ThemeContext";
 import type { SignUpData, SignUpErrors, SignUpStep } from "@/types";
 import { auth } from "@/lib/api/auth.api";
 import { registration } from "@/lib/api/registration.api";
@@ -31,10 +29,8 @@ import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
 import { usePaystackPayment } from "@/hooks/usePaystackPayment";
 import { couldNotStart } from "@/lib/payments";
 import type { Checkout } from "@/lib/types/payments";
-import { formatNaira } from "@/lib/utils/currency";
+import { formatMoney } from "@/lib/utils/format";
 import { ApiError } from "@/lib/http";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
 
 // Nigerian Banks with their codes
 const NIGERIAN_BANKS = [
@@ -87,36 +83,9 @@ const TOTAL_STEPS = 6;
 const FALLBACK_REGISTRATION_FEE = 20000;
 const FALLBACK_SOCIAL_FEE = 1000;
 
-/**
- * One label/value line on the review step. Long values wrap rather than
- * truncate — an address has to be checkable at a glance.
- *
- * Module level, not a closure inside the screen: a component redefined each
- * render is a new type each render, so React would unmount and remount every
- * row on every keystroke.
- */
-function SummaryRow({
-  label,
-  value,
-  styles,
-}: {
-  label: string;
-  value: string;
-  styles: ReturnType<typeof createStyles>;
-}) {
-  return (
-    <View style={styles.summaryRow}>
-      <Text style={styles.summaryLabel}>{label}</Text>
-      <Text style={styles.summaryValue}>{value || "—"}</Text>
-    </View>
-  );
-}
-
 export default function SignUpScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors);
 
   const { isOpen, window: win, isLoading: windowLoading } = useRegistrationWindow();
   const { pay } = usePaystackPayment();
@@ -153,8 +122,10 @@ export default function SignUpScreen() {
     }
   }, []);
 
+  // Each step starts at its first field.
   useEffect(() => {
     setScrollEnabled(true);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [currentStep]);
 
   const [formData, setFormData] = useState<SignUpData>({
@@ -286,7 +257,7 @@ export default function SignUpScreen() {
     if (!formData.monthly_subscription || !Number.isFinite(subscription)) {
       newErrors.monthly_subscription = "Enter your monthly subscription";
     } else if (subscription < minSubscription || subscription > maxSubscription) {
-      newErrors.monthly_subscription = `Must be between ${formatNaira(minSubscription)} and ${formatNaira(maxSubscription)}`;
+      newErrors.monthly_subscription = `Must be between ${formatMoney(minSubscription)} and ${formatMoney(maxSubscription)}`;
     }
 
     setErrors(newErrors);
@@ -457,56 +428,21 @@ export default function SignUpScreen() {
     updateField("avatar_url", imageUri);
   };
 
-  // Render step indicator
-  const renderStepIndicator = () => (
-    <View style={styles.stepIndicator}>
-      {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((step) => (
-        <View key={step} style={styles.stepContainer}>
-          <View
-            style={[
-              styles.stepDot,
-              step === currentStep && styles.stepDotActive,
-              step < currentStep && styles.stepDotCompleted,
-            ]}
-          >
-            {step < currentStep ? (
-              <MaterialIcons name="check" size={16} color={colors.onPrimary} />
-            ) : (
-              <Text
-                style={[
-                  styles.stepNumber,
-                  step === currentStep && styles.stepNumberActive,
-                ]}
-              >
-                {step}
-              </Text>
-            )}
-          </View>
-          {step < TOTAL_STEPS && (
-            <View
-              style={[styles.stepLine, step < currentStep && styles.stepLineCompleted]}
-            />
-          )}
-        </View>
-      ))}
-    </View>
-  );
-
-  // Render step title
+  // Title of the current step
   const getStepTitle = () => {
     switch (currentStep) {
       case 1:
-        return "Create Account";
+        return "Create your account";
       case 2:
-        return "Personal Information";
+        return "Personal information";
       case 3:
-        return "Work & Business";
+        return "Work & business";
       case 4:
-        return "Bank & Subscription";
+        return "Bank & subscription";
       case 5:
-        return "Photo & Signature";
+        return "Photo & signature";
       case 6:
-        return "Review & Pay";
+        return "Review & pay";
       default:
         return "";
     }
@@ -515,181 +451,171 @@ export default function SignUpScreen() {
   const getStepSubtitle = () => {
     switch (currentStep) {
       case 1:
-        return "Enter your email and create a password";
+        return "Enter your email and create a password.";
       case 2:
-        return "Tell us a bit about yourself";
+        return "Tell us a bit about yourself.";
       case 3:
-        return "What you do, and who referred you";
+        return "What you do, and who referred you.";
       case 4:
-        return "Bank details and your monthly subscription";
+        return "Bank details and your monthly subscription.";
       case 5:
-        return "Add a photo and sign your application";
+        return "Add a photo and sign your application.";
       case 6:
-        return "Check your details and pay the registration fee";
+        return "Check your details and pay the registration fee.";
       default:
         return "";
     }
   };
 
-  // Render Step 1: Account Information
+  // Step 1: Account
   const renderStep1 = () => (
-    <View style={styles.stepContent}>
+    <>
       <Input
-        label="Email Address"
+        label="Email address"
         placeholder="your@email.com"
         value={formData.email}
         onChangeText={(text) => updateField("email", text)}
         keyboardType="email-address"
-        autoCapitalize="none"
+        textContentType="username"
+        autoComplete="email"
         error={errors.email}
       />
-
-      <View>
+      <View style={styles.field}>
         <Input
           label="Password"
           placeholder="Create a strong password"
           value={formData.password}
           onChangeText={(text) => updateField("password", text)}
           secureTextEntry
+          textContentType="newPassword"
+          autoComplete="new-password"
           error={errors.password}
         />
         <PasswordStrength password={formData.password} />
       </View>
-    </View>
+    </>
   );
 
-  // Render Step 2: Personal Information
+  // Step 2: Personal information
   const renderStep2 = () => (
-    <View style={styles.stepContent}>
+    <>
       <Input
-        label="Full Name"
+        label="Full name"
         placeholder="Enter your full name"
         value={formData.full_name}
         onChangeText={(text) => updateField("full_name", text)}
         autoCapitalize="words"
         error={errors.full_name}
       />
-
-      <View>
-        <DropdownSelect
-          label="Sex"
-          value={formData.sex}
+      <View style={styles.field}>
+        <Text variant="label">Sex</Text>
+        <SegmentedControl
           options={SEX_OPTIONS}
-          onSelect={(value) => updateField("sex", value)}
-          placeholder="Select"
+          value={formData.sex}
+          onChange={(value) => updateField("sex", value)}
         />
-        {errors.sex && <Text style={styles.errorText}>{errors.sex}</Text>}
+        {errors.sex && <FieldError message={errors.sex} />}
       </View>
-
       <Input
-        label="Date of Birth"
+        label="Date of birth"
         placeholder="YYYY-MM-DD"
         value={formData.date_of_birth}
         onChangeText={(text) => updateField("date_of_birth", text)}
-        keyboardType="numeric"
+        keyboardType="numbers-and-punctuation"
         helper="For example 1990-04-27"
         error={errors.date_of_birth}
       />
-
-      <View>
-        <DropdownSelect
-          label="Marital Status"
-          value={formData.marital_status}
-          options={MARITAL_STATUS_OPTIONS}
-          onSelect={(value) => updateField("marital_status", value)}
-          placeholder="Select"
-        />
-        {errors.marital_status && (
-          <Text style={styles.errorText}>{errors.marital_status}</Text>
-        )}
-      </View>
-
+      <DropdownSelect
+        label="Marital status"
+        value={formData.marital_status}
+        options={MARITAL_STATUS_OPTIONS}
+        onSelect={(value) => updateField("marital_status", value)}
+        placeholder="Select"
+        error={errors.marital_status}
+      />
       <Input
-        label="Phone Number"
-        placeholder="+234 123 456 7890"
+        label="Phone number"
+        placeholder="+234 801 234 5678"
         value={formData.phone}
         onChangeText={(text) => updateField("phone", text)}
         keyboardType="phone-pad"
+        textContentType="telephoneNumber"
+        autoComplete="tel"
         error={errors.phone}
       />
-
       <Input
-        label="WhatsApp Number (Optional)"
-        placeholder="+234 123 456 7890"
+        label="WhatsApp number (optional)"
+        placeholder="+234 801 234 5678"
         value={formData.whatsapp_number}
         onChangeText={(text) => updateField("whatsapp_number", text)}
         keyboardType="phone-pad"
         helper="Leave blank if it is the same as your phone number"
       />
-
       <Input
         label="Address"
         placeholder="Enter your full address"
         value={formData.address}
         onChangeText={(text) => updateField("address", text)}
+        autoCapitalize="sentences"
         multiline
         numberOfLines={3}
-        style={styles.addressInput}
         error={errors.address}
       />
-
       <Input
-        label="ID Card Number"
-        placeholder="NIN, Voter's Card or Driver's Licence"
+        label="ID card number"
+        placeholder="NIN, voter’s card or driver’s licence"
         value={formData.id_card_number}
         onChangeText={(text) => updateField("id_card_number", text)}
         autoCapitalize="characters"
         error={errors.id_card_number}
       />
-
       <Input
-        label="Next of Kin"
-        placeholder="Name - Phone Number"
+        label="Next of kin"
+        placeholder="Name – phone number"
         value={formData.next_of_kin}
         onChangeText={(text) => updateField("next_of_kin", text)}
-        helper="Emergency contact information"
+        autoCapitalize="words"
+        helper="We call this person in an emergency"
         error={errors.next_of_kin}
       />
-    </View>
+    </>
   );
 
-  // Render Step 3: Work & Business
+  // Step 3: Work & business
   const renderStep3 = () => (
-    <View style={styles.stepContent}>
+    <>
       <Input
-        label="Place of Work"
+        label="Place of work"
         placeholder="Employer or business name"
         value={formData.place_of_work}
         onChangeText={(text) => updateField("place_of_work", text)}
         autoCapitalize="words"
         error={errors.place_of_work}
       />
-
       <Input
-        label="Type of Business"
+        label="Type of business"
         placeholder="Trading, teaching, tailoring…"
         value={formData.type_of_business}
         onChangeText={(text) => updateField("type_of_business", text)}
         autoCapitalize="sentences"
         error={errors.type_of_business}
       />
-
       <Input
-        label="Who Referred You? (Optional)"
+        label="Who referred you? (optional)"
         placeholder="Name of the member who introduced you"
         value={formData.referred_by}
         onChangeText={(text) => updateField("referred_by", text)}
         autoCapitalize="words"
         helper="Leave blank if nobody referred you"
       />
-    </View>
+    </>
   );
 
-  // Render Step 4: Bank Details & Subscription
+  // Step 4: Bank details & subscription
   const renderStep4 = () => (
-    <View style={styles.stepContent}>
+    <>
       <DropdownSelect
-        label="Select Bank"
+        label="Bank"
         value={formData.bank_code}
         options={NIGERIAN_BANKS}
         onSelect={(value) => {
@@ -702,54 +628,42 @@ export default function SignUpScreen() {
           }
         }}
         placeholder="Choose your bank"
+        error={errors.bank_code}
       />
-      {errors.bank_code && <Text style={styles.errorText}>{errors.bank_code}</Text>}
-
       <Input
-        label="Account Number"
+        label="Account number"
         placeholder="1234567890"
         value={formData.bank_account}
         onChangeText={(text) => updateField("bank_account", text)}
         keyboardType="numeric"
         error={errors.bank_account}
       />
-
       <Input
-        label="Monthly Subscription"
+        label="Monthly subscription"
         placeholder={String(minSubscription)}
         value={formData.monthly_subscription}
         onChangeText={(text) => updateField("monthly_subscription", text)}
         keyboardType="numeric"
-        helper={`Between ${formatNaira(minSubscription)} and ${formatNaira(maxSubscription)} per month`}
+        helper={`Between ${formatMoney(minSubscription)} and ${formatMoney(maxSubscription)} per month`}
         error={errors.monthly_subscription}
       />
-
-      <View style={styles.bankInfoCard}>
-        <MaterialIcons name="info" size={20} color={colors.info} />
-        <Text style={styles.bankInfoText}>
-          Your bank details are required for dividend payments and withdrawals. All
-          transactions are secured with bank-grade encryption.
-        </Text>
-      </View>
-    </View>
+      <Notice message="We need your bank details to pay your dividends and withdrawals." />
+    </>
   );
 
-  // Render Step 5: Profile Photo & Signature
+  // Step 5: Profile photo & signature
   const renderStep5 = () => (
-    <View style={styles.stepContent}>
-      <View style={styles.photoSection}>
+    <>
+      <View style={styles.photo}>
         <ProfileImagePicker
           image={formData.avatar_url || null}
           name={formData.full_name || "New User"}
           onImageSelect={handleImageSelect}
         />
-
-        <Text style={styles.photoHelper}>
-          Tap the camera icon to upload a profile photo. This is optional but recommended
-          for identification purposes.
+        <Text variant="label" weight="regular" color="muted" align="center">
+          Tap the camera to add a photo. It is optional, but it helps officers know who you are.
         </Text>
       </View>
-
       <SignaturePad
         label="Signature"
         value={formData.signature || null}
@@ -759,71 +673,67 @@ export default function SignUpScreen() {
         onBegin={handleBeginSigning}
         onEnd={handleEndSigning}
       />
-    </View>
+    </>
   );
 
-  // Render Step 6: Review & Pay
+  // Step 6: Review & pay
   const renderStep6 = () => (
-    <View style={styles.stepContent}>
-      <View style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>Your details</Text>
-        <SummaryRow styles={styles} label="Name" value={formData.full_name} />
-        <SummaryRow styles={styles} label="Email" value={formData.email} />
-        <SummaryRow styles={styles} label="Phone" value={formData.phone} />
-        <SummaryRow styles={styles} label="Date of birth" value={formData.date_of_birth} />
-        <SummaryRow styles={styles} label="Address" value={formData.address} />
-        <SummaryRow styles={styles} label="Bank" value={`${formData.bank_name} · ${formData.bank_account}`} />
-        <SummaryRow
-          styles={styles}
-          label="Monthly subscription"
-          value={formatNaira(Number(formData.monthly_subscription || 0))}
-        />
-      </View>
+    <>
+      <DetailRows
+        title="Your details"
+        action={{ label: "Edit", onPress: () => setCurrentStep(1) }}
+        rows={[
+          { label: "Name", value: formData.full_name },
+          { label: "Email", value: formData.email },
+          { label: "Phone", value: formData.phone },
+          { label: "Date of birth", value: formData.date_of_birth },
+          { label: "Address", value: formData.address },
+          { label: "Place of work", value: formData.place_of_work },
+          { label: "Bank", value: `${formData.bank_name} · ${formData.bank_account}` },
+          {
+            label: "Monthly subscription",
+            value: formatMoney(Number(formData.monthly_subscription || 0)),
+          },
+        ]}
+      />
 
-      <View style={styles.feeCard}>
-        <Text style={styles.summaryTitle}>Registration fees</Text>
-        <SummaryRow styles={styles} label="Registration fee" value={formatNaira(registrationFee)} />
-        <SummaryRow styles={styles} label="Social fee" value={formatNaira(socialFee)} />
-        <View style={styles.feeDivider} />
-        <View style={styles.feeTotalRow}>
-          <Text style={styles.feeTotalLabel}>Total due now</Text>
-          <Text style={styles.feeTotalValue}>{formatNaira(totalDue)}</Text>
+      <Card tone="night" padded={false}>
+        <View style={styles.fees}>
+          <Text variant="titleSm" color="onNight">
+            Registration fees
+          </Text>
+          <FeeRow label="Registration fee" amount={registrationFee} />
+          <FeeRow label="Social fee" amount={socialFee} />
+          <View style={[styles.rule, { backgroundColor: colors.onNightMuted }]} />
+          <View style={styles.feeRow}>
+            <Text variant="body" weight="semibold" color="onNight" style={styles.feeLabel}>
+              Total due now
+            </Text>
+            <Text variant="titleLg" color="goldOnNight">
+              {formatMoney(totalDue)}
+            </Text>
+          </View>
+          <Text variant="caption" color="onNightMuted">
+            The registration fee is non-refundable. Payment is taken once, now, and your
+            membership stays pending until an officer approves it.
+          </Text>
         </View>
-        <Text style={styles.feeNote}>
-          The registration fee is non-refundable. Payment is taken once, now, and
-          your membership stays pending until an officer approves it.
-        </Text>
-      </View>
+        <KenteStripe on="night" />
+      </Card>
 
       {/* The footer of the paper MEM form, made explicit rather than implied. */}
-      <TouchableOpacity
-        style={styles.termsRow}
-        onPress={() => {
-          setAcceptedTerms((prev) => !prev);
+      <CheckRow
+        label="I understand that non-payment of my subscription for three consecutive months results in automatic withdrawal from the cooperative, and that the registration fee is non-refundable."
+        checked={acceptedTerms}
+        onChange={(checked) => {
+          setAcceptedTerms(checked);
           if (errors.terms) setErrors((prev) => ({ ...prev, terms: undefined }));
         }}
-        activeOpacity={0.7}
-      >
-        <MaterialIcons
-          name={acceptedTerms ? "check-box" : "check-box-outline-blank"}
-          size={24}
-          color={acceptedTerms ? colors.primary : colors.onSurfaceVariant}
-        />
-        <Text style={styles.termsText}>
-          I understand that non-payment of my subscription for three consecutive
-          months results in automatic withdrawal from the cooperative, and that the
-          registration fee is non-refundable.
-        </Text>
-      </TouchableOpacity>
-      {errors.terms && <Text style={styles.errorText}>{errors.terms}</Text>}
+        error={errors.terms}
+      />
 
-      {errors.general && (
-        <View style={styles.errorContainer}>
-          <MaterialIcons name="error" size={20} color={colors.error} />
-          <Text style={styles.errorText}>{errors.general}</Text>
-        </View>
-      )}
-    </View>
+      {errors.general && <Notice tone="danger" message={errors.general} />}
+    </>
   );
 
   // Render current step content
@@ -846,369 +756,108 @@ export default function SignUpScreen() {
     }
   };
 
-  return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={[styles.header, { top: insets.top + theme.spacing.lg }]}>
-        <BackButton onPress={handleBack} />
+  const footer =
+    currentStep === TOTAL_STEPS ? (
+      <>
+        <Button
+          title={isLoading ? "Processing..." : `Pay ${formatMoney(totalDue)}`}
+          icon="lock"
+          onPress={handleSubmit}
+          loading={isLoading}
+          fullWidth
+        />
+        <Text variant="caption" color="muted" align="center">
+          Secured by Paystack · card, transfer or USSD
+        </Text>
+      </>
+    ) : (
+      <View style={styles.buttons}>
+        {currentStep > 1 && (
+          <Button title="Back" onPress={handleBack} variant="secondary" style={styles.back} />
+        )}
+        <Button title="Continue" onPress={handleNext} style={styles.next} />
       </View>
+    );
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.keyboardView}
+  return (
+    <>
+      <Screen
+        keyboard
+        scrollRef={scrollViewRef}
+        scrollEnabled={scrollEnabled}
+        header={<TopBar title="Become a member" onBack={handleBack} />}
+        footer={footer}
+        contentStyle={styles.content}
       >
-        <ScrollView
-          ref={scrollViewRef}
-          scrollEnabled={scrollEnabled}
-          nestedScrollEnabled={true}
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Step Indicator */}
-          {renderStepIndicator()}
+        <FormHeading
+          title={getStepTitle()}
+          subtitle={getStepSubtitle()}
+          step={{ current: currentStep, total: TOTAL_STEPS }}
+        />
+        <View style={styles.fields}>{renderCurrentStep()}</View>
 
-          {/* Title Section */}
-          <View style={styles.titleSection}>
-            <Text style={styles.title}>{getStepTitle()}</Text>
-            <Text style={styles.subtitle}>{getStepSubtitle()}</Text>
-          </View>
-
-          {/* Form Card */}
-          <FormCard style={styles.formCard}>
-            {renderCurrentStep()}
-
-            {/* Navigation Buttons */}
-            <View
-              style={[
-                styles.buttonContainer,
-                currentStep === 1 && styles.buttonContainerSingle,
-              ]}
+        {currentStep === 1 && (
+          <>
+            <View style={styles.spacer} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/sign-in")}
+              style={styles.signIn}
             >
-              {currentStep > 1 && (
-                <View style={styles.buttonWrapper}>
-                  <Button
-                    title="Back"
-                    onPress={handleBack}
-                    variant="tonal"
-                    size="lg"
-                    style={styles.buttonFlex}
-                  />
-                </View>
-              )}
-
-              {currentStep < TOTAL_STEPS ? (
-                <View
-                  style={
-                    currentStep === 1 ? styles.buttonWrapperFull : styles.buttonWrapper
-                  }
-                >
-                  <Button
-                    title="Continue"
-                    onPress={handleNext}
-                    variant="primary"
-                    size="lg"
-                    icon={currentStep === 1 ? "arrow-forward" : undefined}
-                    fullWidth={currentStep === 1}
-                    style={currentStep > 1 ? styles.buttonFlex : undefined}
-                  />
-                </View>
-              ) : (
-                <View style={styles.buttonWrapper}>
-                  <Button
-                    title={
-                      isLoading
-                        ? "Processing..."
-                        : `Pay ${formatNaira(totalDue)}`
-                    }
-                    onPress={handleSubmit}
-                    variant="primary"
-                    size="lg"
-                    loading={isLoading}
-                    style={styles.buttonFlex}
-                  />
-                </View>
-              )}
-            </View>
-          </FormCard>
-
-          {/* Footer */}
-          <View
-            style={[styles.footer, { paddingBottom: insets.bottom + theme.spacing.lg }]}
-          >
-            <Text style={styles.footerText}>
-              Already have an account?{" "}
-              <Text style={styles.footerLink} onPress={() => router.push("/sign-in")}>
-                Sign In
+              <Text variant="body" color="muted" align="center">
+                Already a member?{" "}
+                <Text variant="body" weight="bold" color="primaryText">
+                  Sign in
+                </Text>
               </Text>
-            </Text>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+            </Pressable>
+          </>
+        )}
+      </Screen>
 
-      {/* Sign Up Success Modal */}
       <InfoModal
         visible={showSuccessModal}
         onClose={handleSuccessModalClose}
         icon="check-circle"
         title="Welcome to DOMICOOP!"
         message="Your application and registration fee have been received. Your membership is pending approval — an officer will review it shortly."
-        primaryButtonText="Go to Dashboard"
+        primaryButtonText="Go to my passbook"
         onPrimaryPress={handleSuccessModalClose}
         showCloseButton={false}
       />
-    </View>
+    </>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    header: {
-      position: "absolute",
-      left: theme.spacing.lg,
-      right: theme.spacing.lg,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      zIndex: 10,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
-      paddingHorizontal: theme.spacing.lg,
-      paddingTop: 100,
-    },
-    stepIndicator: {
-      flexDirection: "row",
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: theme.spacing.xl,
-    },
-    stepContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    stepDot: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: colors.surfaceContainer,
-      justifyContent: "center",
-      alignItems: "center",
-      borderWidth: 2,
-      borderColor: colors.outlineVariant,
-    },
-    stepDotActive: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
-    },
-    stepDotCompleted: {
-      backgroundColor: colors.success,
-      borderColor: colors.success,
-    },
-    stepNumber: {
-      fontFamily: font("display", "bold"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    stepNumberActive: {
-      color: colors.onPrimary,
-    },
-    stepLine: {
-      // Six dots, not four — the connector shrinks so the rail still fits a
-      // narrow screen without wrapping.
-      width: 18,
-      height: 2,
-      backgroundColor: colors.outlineVariant,
-      marginHorizontal: theme.spacing.xs,
-    },
-    stepLineCompleted: {
-      backgroundColor: colors.success,
-    },
-    titleSection: {
-      alignItems: "center",
-      marginBottom: theme.spacing.xl,
-    },
-    title: {
-      fontFamily: font("display", "bold"),
-      fontSize: theme.typography.size["2xl"],
-      color: colors.onSurface,
-      marginBottom: theme.spacing.sm,
-    },
-    subtitle: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.base,
-      color: colors.onSurfaceVariant,
-      textAlign: "center",
-    },
-    formCard: {
-      marginBottom: theme.spacing.xl,
-    },
-    stepContent: {
-      gap: theme.spacing.lg,
-    },
-    addressInput: {
-      height: 80,
-      textAlignVertical: "top",
-    },
-    bankInfoCard: {
-      flexDirection: "row",
-      backgroundColor: colors.infoContainer,
-      borderRadius: theme.borderRadius.lg,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.base,
-      alignItems: "flex-start",
-    },
-    bankInfoText: {
-      flex: 1,
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onInfoContainer,
-      lineHeight: theme.typography.size.sm * 1.5,
-    },
-    photoSection: {
-      alignItems: "center",
-      paddingVertical: theme.spacing.xl,
-    },
-    photoHelper: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-      textAlign: "center",
-      marginTop: theme.spacing.lg,
-      paddingHorizontal: theme.spacing.xl,
-    },
-    summaryCard: {
-      backgroundColor: colors.surfaceContainerLow,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.md,
-    },
-    feeCard: {
-      backgroundColor: colors.infoContainer,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.md,
-    },
-    summaryTitle: {
-      fontFamily: font("display", "bold"),
-      fontSize: theme.typography.size.base,
-      color: colors.onSurface,
-      marginBottom: theme.spacing.xs,
-    },
-    summaryRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: theme.spacing.base,
-    },
-    summaryLabel: {
-      flex: 1,
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    summaryValue: {
-      flex: 1.4,
-      fontFamily: font("body", "bold"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurface,
-      textAlign: "right",
-    },
-    feeDivider: {
-      height: 1,
-      backgroundColor: colors.outlineVariant,
-      marginVertical: theme.spacing.xs,
-    },
-    feeTotalRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    feeTotalLabel: {
-      fontFamily: font("display", "bold"),
-      fontSize: theme.typography.size.base,
-      color: colors.onSurface,
-    },
-    feeTotalValue: {
-      fontFamily: font("display", "bold"),
-      fontSize: theme.typography.size.lg,
-      color: colors.primaryBright,
-    },
-    feeNote: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      lineHeight: theme.typography.size.xs * 1.6,
-    },
-    termsRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: theme.spacing.base,
-      paddingVertical: theme.spacing.sm,
-    },
-    termsText: {
-      flex: 1,
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-      lineHeight: theme.typography.size.sm * 1.5,
-    },
-    errorContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.errorContainer,
-      borderRadius: theme.borderRadius.lg,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.base,
-      marginTop: theme.spacing.lg,
-    },
-    errorText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.error,
-      flex: 1,
-    },
-    buttonContainer: {
-      flexDirection: "row",
-      gap: theme.spacing.base,
-      marginTop: theme.spacing.xl,
-      width: "100%",
-      overflow: "hidden",
-    },
-    buttonContainerSingle: {
-      flexDirection: "column",
-    },
-    buttonWrapper: {
-      flex: 1,
-      minWidth: 0,
-    },
-    buttonWrapperFull: {
-      width: "100%",
-    },
-    buttonFlex: {
-      width: "100%",
-    },
-    footer: {
-      alignItems: "center",
-      marginTop: theme.spacing.lg,
-    },
-    footerText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    footerLink: {
-      color: colors.primaryBright,
-      fontFamily: font("body", "bold"),
-    },
-  });
+const FieldError: React.FC<{ message: string }> = ({ message }) => (
+  <Text variant="caption" weight="semibold" color="terracottaText" accessibilityLiveRegion="polite">
+    {message}
+  </Text>
+);
+
+const FeeRow: React.FC<{ label: string; amount: number }> = ({ label, amount }) => (
+  <View style={styles.feeRow}>
+    <Text variant="body" color="onNightMuted" style={styles.feeLabel}>
+      {label}
+    </Text>
+    <Text variant="body" color="onNight">
+      {formatMoney(amount)}
+    </Text>
+  </View>
+);
+
+const styles = StyleSheet.create({
+  content: { paddingTop: spacing[2] },
+  fields: { gap: spacing[4] },
+  field: { gap: spacing[2] },
+  photo: { alignItems: "center", gap: spacing[3], paddingHorizontal: spacing[4] },
+  fees: { padding: 18, gap: 10 },
+  feeRow: { flexDirection: "row", alignItems: "baseline", gap: spacing[3] },
+  feeLabel: { flex: 1 },
+  rule: { height: 1, marginVertical: spacing[1], opacity: 0.25 },
+  buttons: { flexDirection: "row", gap: 10 },
+  back: { flex: 1 },
+  next: { flex: 2 },
+  spacer: { flex: 1 },
+  signIn: { minHeight: 44, justifyContent: "center" },
+});

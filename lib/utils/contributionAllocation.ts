@@ -15,17 +15,6 @@ export interface ContributionAllocation {
   deposit: number;
 }
 
-export interface ContributionAllocationSummary {
-  total: number;
-  allocation: ContributionAllocation;
-  percentages: {
-    shares: number;
-    social: number;
-    savings: number;
-    deposit: number;
-  };
-}
-
 /**
  * A preview of how the server will split a payment. Shares, social and the
  * savings limit are taken once per month, so `already` is what this month's
@@ -67,21 +56,3 @@ export const sumAllocations = (
     }),
     { shares: 0, social: 0, savings: 0, deposit: 0 },
   );
-
-/** An allocation with each part's share of the total, for display. */
-export function summarize(allocation: ContributionAllocation): ContributionAllocationSummary {
-  const total =
-    allocation.shares + allocation.social + allocation.savings + allocation.deposit;
-  const percent = (part: number) => (total > 0 ? (part / total) * 100 : 0);
-
-  return {
-    total,
-    allocation,
-    percentages: {
-      shares: percent(allocation.shares),
-      social: percent(allocation.social),
-      savings: percent(allocation.savings),
-      deposit: percent(allocation.deposit),
-    },
-  };
-}

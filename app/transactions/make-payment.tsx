@@ -1,99 +1,62 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  TextInput,
-  Alert,
-} from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
-import Animated, { FadeInUp } from "react-native-reanimated";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font, createElevation } from "@/constants/theme";
-import { typography } from "@/constants/typography";
-import { ScreenHeader } from "@/components/common/ScreenHeader";
-import { SuccessModal } from "@/components/modals/SuccessModal";
-import { Money } from "@/components/common/Money";
-import { formatCurrency } from "@/lib/utils/format";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
+import { Badge } from "@/components/common/Badge";
+import { Button } from "@/components/common/Button";
+import { Card } from "@/components/common/Card";
+import { EmptyState } from "@/components/common/EmptyState";
+import { Icon } from "@/components/common/Icon";
+import { RadioCard } from "@/components/common/RadioCard";
+import { Screen } from "@/components/common/Screen";
+import { SectionHeader } from "@/components/common/SectionHeader";
+import { Skeleton } from "@/components/common/Skeleton";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
+import { AmountInput } from "@/components/forms/AmountInput";
+import { getLoanTypeConfig } from "@/constants/loans";
 import { usePaystackPayment } from "@/hooks/usePaystackPayment";
 import { useLoans } from "@/hooks/useLoans";
 import { loansApi, RepaymentLoanNotFoundError } from "@/lib/api/loans.api";
 import { paymentsApi } from "@/lib/api/payments.api";
 import { beingChecked, couldNotStart, verifyWithRetry } from "@/lib/payments";
+import type { Loan } from "@/lib/types/loans";
 import type { Checkout } from "@/lib/types/payments";
+import { formatMoney } from "@/lib/utils/format";
 
-interface Loan {
-  id: string;
-  title: string;
-  remainingBalance: number;
-  nextPayment: {
-    date: string;
-    amount: number;
-    daysLeft: number;
-  };
-}
+const QUICK_AMOUNTS = [1000, 5000, 10000, 50000].map((value) => ({
+  label: formatMoney(value),
+  value: String(value),
+}));
 
 export default function MakePaymentScreen() {
   const router = useRouter();
-  const { colors, isDarkMode } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors, insets.bottom);
-  const elevations = createElevation(colors);
   const { pay } = usePaystackPayment();
 
   // State
-  const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [paymentType, setPaymentType] = useState<"full" | "partial">("full");
-  const [amount, setAmount] = useState("");
-  const [showSuccess, setShowSuccess] = useState(false);
+  const [partAmount, setPartAmount] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const { loans } = useLoans();
-  const outstandingLoans: Loan[] = loans
-    .filter((loan) => loan.remainingBalance > 0)
-    .map((loan) => ({
-      id: loan.id,
-      title: loan.title,
-      remainingBalance: loan.remainingBalance,
-      nextPayment: loan.nextPayment,
-    }));
+  const { loans, isLoading } = useLoans();
+  const outstandingLoans = loans.filter((loan) => loan.remainingBalance > 0);
+  // With one loan there is nothing to choose.
+  const selectedLoan =
+    outstandingLoans.find((loan) => loan.id === selectedId) ??
+    (outstandingLoans.length === 1 ? outstandingLoans[0] : null);
 
-  const quickAmounts = ["1,000", "5,000", "10,000", "50,000"];
+  const amount =
+    paymentType === "partial" ? partAmount : (selectedLoan?.remainingBalance.toString() ?? "");
 
   const handleBack = () => {
     router.back();
   };
 
-  const handleLoanSelect = (loan: Loan) => {
-    setSelectedLoan(loan);
-    if (paymentType === "full") {
-      setAmount(loan.remainingBalance.toString());
-    }
-  };
-
-  const handlePaymentTypeChange = (type: "full" | "partial") => {
-    setPaymentType(type);
-    if (type === "full" && selectedLoan) {
-      setAmount(selectedLoan.remainingBalance.toString());
-    } else {
-      setAmount("");
-    }
-  };
-
-  const handleQuickAmount = (amt: string) => {
-    setAmount(amt.replace(/,/g, ""));
-  };
-
-  const handleAmountChange = (text: string) => {
-    // Remove non-numeric characters
-    const numericValue = text.replace(/[^0-9]/g, "");
-    setAmount(numericValue);
+  const handlePartAmount = (text: string) => {
+    setPaymentType("partial");
+    setPartAmount(text);
   };
 
   const handleConfirmPayment = async () => {
@@ -129,7 +92,7 @@ export default function MakePaymentScreen() {
       details: {
         Loan: selectedLoan.title,
         "Payment type": paymentType === "full" ? "Full payment" : "Part payment",
-        "Balance before": `₦${formatCurrency(selectedLoan.remainingBalance)}`,
+        "Balance before": formatMoney(selectedLoan.remainingBalance),
       },
       onSuccess: async ({ reference }) => {
         // The server verifies the reference with Paystack and applies the
@@ -150,7 +113,15 @@ export default function MakePaymentScreen() {
 
         setIsProcessing(false);
         if (recorded) {
-          setShowSuccess(true);
+          router.replace({
+            pathname: "/success",
+            params: {
+              title: "Repayment received",
+              message: "Your loan repayment was received. Your balance will update shortly.",
+              reference,
+              next: "loans",
+            },
+          });
         } else if (checking) {
           Alert.alert("Payment Being Checked", beingChecked(reference));
         } else if (loanNotFound) {
@@ -185,503 +156,202 @@ export default function MakePaymentScreen() {
     });
   };
 
-  const handleSuccessClose = () => {
-    setShowSuccess(false);
-    router.replace("/(tabs)/loans");
-  };
+  const payAmount = parseFloat(amount) || 0;
+  const balanceAfter = selectedLoan ? Math.max(0, selectedLoan.remainingBalance - payAmount) : 0;
+  const header = <TopBar title="Loan repayment" onBack={handleBack} />;
 
-  const formatAmount = (value: string) => {
-    if (!value) return "";
-    const num = parseFloat(value);
-    if (isNaN(num)) return "";
-    return num.toLocaleString("en-NG");
-  };
+  if (outstandingLoans.length === 0) {
+    return (
+      <Screen header={header}>
+        {isLoading ? (
+          <Skeleton height={76} borderRadius={radius.card} />
+        ) : (
+          <EmptyState
+            icon="circle-check"
+            tone="kola"
+            title="Nothing to repay"
+            message="You have no loan with a balance."
+            action={{ label: "Go back", onPress: handleBack }}
+          />
+        )}
+      </Screen>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <StatusBar style={isDarkMode ? "light" : "dark"} />
-
-      <ScreenHeader title="Make a Payment" onBack={handleBack} />
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Payment Type Selection */}
-        <Animated.View
-          entering={FadeInUp.delay(100).duration(400)}
-          style={styles.section}
-        >
-          <Text style={styles.sectionTitle}>Payment Type</Text>
-          <View style={styles.paymentTypeContainer}>
-            <TouchableOpacity
-              style={[
-                styles.paymentTypeCard,
-                elevations.flat,
-                paymentType === "full" && styles.paymentTypeCardActive,
-              ]}
-              onPress={() => handlePaymentTypeChange("full")}
-            >
-              <View style={styles.radioContainer}>
-                <View
-                  style={[
-                    styles.radioButton,
-                    paymentType === "full" && styles.radioButtonActive,
-                  ]}
-                >
-                  {paymentType === "full" && <View style={styles.radioInner} />}
-                </View>
-              </View>
-              <View style={styles.paymentTypeContent}>
-                <Text
-                  style={[
-                    styles.paymentTypeTitle,
-                    paymentType === "full" && styles.paymentTypeTitleActive,
-                  ]}
-                >
-                  Full Payment
-                </Text>
-                <Text style={styles.paymentTypeSubtitle}>
-                  Pay off the entire remaining balance
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.paymentTypeCard,
-                elevations.flat,
-                paymentType === "partial" && styles.paymentTypeCardActive,
-              ]}
-              onPress={() => handlePaymentTypeChange("partial")}
-            >
-              <View style={styles.radioContainer}>
-                <View
-                  style={[
-                    styles.radioButton,
-                    paymentType === "partial" && styles.radioButtonActive,
-                  ]}
-                >
-                  {paymentType === "partial" && <View style={styles.radioInner} />}
-                </View>
-              </View>
-              <View style={styles.paymentTypeContent}>
-                <Text
-                  style={[
-                    styles.paymentTypeTitle,
-                    paymentType === "partial" && styles.paymentTypeTitleActive,
-                  ]}
-                >
-                  Partial Payment
-                </Text>
-                <Text style={styles.paymentTypeSubtitle}>Pay a custom amount</Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-        </Animated.View>
-
-        {/* Loan Selection */}
-        <Animated.View
-          entering={FadeInUp.delay(200).duration(400)}
-          style={styles.section}
-        >
-          <Text style={styles.sectionTitle}>Select Loan</Text>
-          {outstandingLoans.map((loan) => (
-            <TouchableOpacity
-              key={loan.id}
-              style={[
-                styles.loanCard,
-                elevations.flat,
-                selectedLoan?.id === loan.id && styles.loanCardActive,
-              ]}
-              onPress={() => handleLoanSelect(loan)}
-            >
-              <View style={styles.loanInfo}>
-                <Text style={styles.loanTitle}>{loan.title}</Text>
-                <Text style={styles.loanSubtitle}>
-                  Next payment: {loan.nextPayment.date}
-                </Text>
-              </View>
-              <View style={styles.loanAmount}>
-                <Text style={styles.loanBalanceLabel}>Remaining</Text>
-                <Money amount={loan.remainingBalance} size="sm" />
-              </View>
-              {selectedLoan?.id === loan.id && (
-                <MaterialIcons
-                  name="check-circle"
-                  size={24}
-                  color={colors.primary}
-                  style={styles.checkIcon}
-                />
-              )}
-            </TouchableOpacity>
-          ))}
-        </Animated.View>
-
-        {/* Amount Input */}
-        <Animated.View
-          entering={FadeInUp.delay(300).duration(400)}
-          style={styles.section}
-        >
-          <Text style={styles.sectionTitle}>Payment Amount</Text>
-          <View style={[styles.amountContainer, elevations.flat]}>
-            <View style={styles.amountInputWrapper}>
-              <Text style={styles.currencySymbol}>₦</Text>
-              <TextInput
-                style={[styles.amountInput, { fontVariant: ["tabular-nums"] }]}
-                value={formatAmount(amount)}
-                onChangeText={handleAmountChange}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor={colors.onSurfaceVariant}
-              />
-            </View>
-            <View style={styles.quickAmounts}>
-              {quickAmounts.map((amt) => (
-                <TouchableOpacity
-                  key={amt}
-                  style={styles.quickAmountButton}
-                  onPress={() => handleQuickAmount(amt)}
-                >
-                  <Text style={styles.quickAmountText}>+₦{amt}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        </Animated.View>
-
-        {/* Payment Info */}
-        <Animated.View
-          entering={FadeInUp.delay(400).duration(400)}
-          style={styles.section}
-        >
-          <Text style={styles.sectionTitle}>Payment Method</Text>
-          <View style={[styles.methodCard, elevations.flat, styles.methodCardActive]}>
-            <View
-              style={[styles.methodIcon, { backgroundColor: `${colors.primary}10` }]}
-            >
-              <MaterialIcons
-                name="credit-card"
-                size={20}
-                color={colors.primary}
-              />
-            </View>
-            <View style={styles.methodInfo}>
-              <Text style={styles.methodName}>Paystack Secure Checkout</Text>
-              <Text style={styles.methodDetails}>Card, Bank Transfer, USSD, QR</Text>
-            </View>
-            <MaterialIcons name="verified" size={20} color={colors.success} />
-          </View>
-        </Animated.View>
-
-        {/* Transaction Summary */}
-        <Animated.View
-          entering={FadeInUp.delay(500).duration(400)}
-          style={[styles.summaryCard, elevations.flat]}
-        >
-          <Text style={styles.summaryTitle}>Transaction Summary</Text>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Payment Amount</Text>
-            <Money amount={parseFloat(amount) || 0} size="sm" />
-          </View>
-          <View style={[styles.summaryRow, styles.totalRow]}>
-            <Text style={styles.totalLabel}>Total Amount</Text>
-            <Money amount={parseFloat(amount) || 0} size="md" decimals style={{ color: colors.primaryBright }} />
-          </View>
-        </Animated.View>
-
-        {/* Bottom Padding */}
-        <View style={styles.bottomPadding} />
-      </ScrollView>
-
-      {/* Sticky Footer */}
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[
-            styles.confirmButton,
-            !selectedLoan || !amount || isProcessing
-              ? styles.confirmButtonDisabled
-              : elevations.glowMd,
-          ]}
+    <Screen
+      keyboard
+      header={header}
+      footer={
+        <Button
+          title={isProcessing ? "Opening secure payment..." : "Proceed to payment"}
+          icon="lock"
           onPress={handleConfirmPayment}
           disabled={!selectedLoan || !amount || isProcessing}
-        >
-          {isProcessing ? (
-            <>
-              <MaterialIcons name="lock" size={20} color={colors.onPrimary} />
-              <Text style={styles.confirmButtonText}>Opening Secure Payment...</Text>
-            </>
-          ) : (
-            <>
-              <MaterialIcons name="credit-card" size={20} color={colors.onPrimary} />
-              <Text style={styles.confirmButtonText}>Proceed to Payment</Text>
-            </>
-          )}
-        </TouchableOpacity>
+          fullWidth
+        />
+      }
+      contentStyle={styles.content}
+    >
+      <View style={styles.section}>
+        <SectionHeader title={outstandingLoans.length > 1 ? "Select loan" : "Loan"} />
+        {outstandingLoans.map((loan) => (
+          <LoanOption
+            key={loan.id}
+            loan={loan}
+            selected={loan.id === selectedLoan?.id}
+            onSelect={() => setSelectedId(loan.id)}
+          />
+        ))}
       </View>
 
-      {/* Success Modal */}
-      <SuccessModal
-        visible={showSuccess}
-        onClose={handleSuccessClose}
-        title="Repayment Received"
-        message="Your loan repayment was received. Your balance will update shortly."
-      />
-    </SafeAreaView>
+      <View style={styles.section}>
+        <SectionHeader title="Payment type" />
+        <RadioCard
+          title="Full payment"
+          subtitle="Clear the whole balance"
+          selected={paymentType === "full"}
+          onSelect={() => setPaymentType("full")}
+          trailing={
+            selectedLoan && (
+              <Text variant="body" weight="semibold">
+                {formatMoney(selectedLoan.remainingBalance)}
+              </Text>
+            )
+          }
+        />
+        <RadioCard
+          title="Partial payment"
+          subtitle="Pay a custom amount"
+          selected={paymentType === "partial"}
+          onSelect={() => setPaymentType("partial")}
+        />
+      </View>
+
+      <Card style={styles.amount}>
+        <AmountInput
+          label="Amount"
+          value={amount}
+          onChangeText={handlePartAmount}
+          presets={paymentType === "partial" ? QUICK_AMOUNTS : undefined}
+        />
+        {selectedLoan && payAmount > 0 && payAmount === selectedLoan.nextPayment.amount && (
+          <View style={styles.badge}>
+            <Badge label="1 installment" status="success" />
+          </View>
+        )}
+      </Card>
+
+      <Card style={styles.summary}>
+        <Text variant="titleSm" accessibilityRole="header">
+          Summary
+        </Text>
+        <SummaryRow label="Repayment" value={formatMoney(payAmount)} />
+        {selectedLoan && <SummaryRow label="Balance after" value={formatMoney(balanceAfter)} />}
+        <SummaryRow label="Method" value="Paystack · card, transfer, USSD, QR" />
+        <View style={styles.row}>
+          <Text variant="bodyLg" weight="semibold" style={styles.label}>
+            Total
+          </Text>
+          <Text variant="titleLg" color="primaryText">
+            {formatMoney(payAmount)}
+          </Text>
+        </View>
+      </Card>
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors, bottomInset: number) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      padding: theme.spacing.lg,
-    },
-    section: {
-      marginBottom: theme.spacing.lg,
-    },
-    sectionTitle: {
-      ...typography.styles.cardTitle,
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-      marginBottom: theme.spacing.base,
-    },
-    paymentTypeContainer: {
-      gap: theme.spacing.base,
-    },
-    paymentTypeCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-    },
-    paymentTypeCardActive: {
-      borderColor: colors.primary,
-      backgroundColor: `${colors.primary}05`,
-    },
-    radioContainer: {
-      marginRight: theme.spacing.base,
-    },
-    radioButton: {
-      width: 20,
-      height: 20,
-      borderRadius: 10,
-      borderWidth: 2,
-      borderColor: colors.outline,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    radioButtonActive: {
-      borderColor: colors.primary,
-    },
-    radioInner: {
-      width: 10,
-      height: 10,
-      borderRadius: 5,
-      backgroundColor: colors.primary,
-    },
-    paymentTypeContent: {
-      flex: 1,
-    },
-    paymentTypeTitle: {
-      ...typography.styles.bodyMedium,
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-      marginBottom: 2,
-    },
-    paymentTypeTitleActive: {
-      color: colors.primary,
-    },
-    paymentTypeSubtitle: {
-      ...typography.styles.bodyText,
-      fontSize: typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    loanCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      marginBottom: theme.spacing.base,
-    },
-    loanCardActive: {
-      borderColor: colors.primary,
-      backgroundColor: `${colors.primary}05`,
-    },
-    loanInfo: {
-      flex: 1,
-    },
-    loanTitle: {
-      ...typography.styles.bodyMedium,
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-      marginBottom: 2,
-    },
-    loanSubtitle: {
-      ...typography.styles.bodyText,
-      fontSize: typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    loanAmount: {
-      alignItems: "flex-end",
-      marginRight: theme.spacing.base,
-    },
-    loanBalanceLabel: {
-      ...typography.styles.caption,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-      textTransform: "uppercase",
-    },
-    checkIcon: {
-      marginLeft: theme.spacing.sm,
-    },
-    amountContainer: {
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-    },
-    amountInputWrapper: {
-      flexDirection: "row",
-      alignItems: "center",
-      borderBottomWidth: 2,
-      borderBottomColor: colors.outlineVariant,
-      paddingBottom: theme.spacing.base,
-      marginBottom: theme.spacing.base,
-    },
-    currencySymbol: {
-      ...typography.styles.cardTitle,
-      fontSize: theme.spacing["2xl"],
-      color: colors.onSurface,
-      marginRight: theme.spacing.sm,
-    },
-    amountInput: {
-      flex: 1,
-      fontFamily: font("display", "bold"),
-      fontSize: theme.spacing["2xl"],
-      color: colors.onSurface,
-      padding: 0,
-    },
-    quickAmounts: {
-      flexDirection: "row",
-      gap: theme.spacing.base,
-    },
-    quickAmountButton: {
-      backgroundColor: colors.surfaceContainerHigh,
-      borderRadius: theme.borderRadius.full,
-      paddingVertical: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.base,
-    },
-    quickAmountText: {
-      ...typography.styles.label,
-      fontSize: typography.size.xs,
-      color: colors.onSurface,
-    },
-    methodCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      marginBottom: theme.spacing.base,
-    },
-    methodCardActive: {
-      borderColor: colors.primary,
-      backgroundColor: `${colors.primary}05`,
-    },
-    methodIcon: {
-      width: 40,
-      height: 28,
-      borderRadius: 4,
-      alignItems: "center",
-      justifyContent: "center",
-      marginRight: theme.spacing.base,
-    },
-    methodInfo: {
-      flex: 1,
-    },
-    methodName: {
-      ...typography.styles.bodyMedium,
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-      marginBottom: 2,
-    },
-    methodDetails: {
-      ...typography.styles.bodyText,
-      fontSize: typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    summaryCard: {
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      marginBottom: theme.spacing.lg,
-    },
-    summaryTitle: {
-      ...typography.styles.cardTitle,
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-      marginBottom: theme.spacing.base,
-    },
-    summaryRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: theme.spacing.sm,
-    },
-    summaryLabel: {
-      ...typography.styles.bodyText,
-      color: colors.onSurfaceVariant,
-    },
-    totalRow: {
-      marginTop: theme.spacing.base,
-      paddingTop: theme.spacing.base,
-      borderTopWidth: 1,
-      borderTopColor: colors.outlineVariant,
-    },
-    totalLabel: {
-      ...typography.styles.cardTitle,
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-    },
-    bottomPadding: {
-      height: 100,
-    },
-    footer: {
-      position: "absolute",
-      bottom: 0,
-      left: 0,
-      right: 0,
-      backgroundColor: colors.surface,
-      borderTopWidth: 1,
-      borderTopColor: colors.outlineVariant,
-      padding: theme.spacing.lg,
-      paddingBottom: Math.max(bottomInset, theme.spacing.lg) + theme.spacing.lg,
-    },
-    confirmButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.primary,
-      borderRadius: theme.borderRadius.xl,
-      paddingVertical: theme.spacing.lg,
-      gap: theme.spacing.sm,
-    },
-    confirmButtonDisabled: {
-      backgroundColor: colors.surfaceContainerHigh,
-    },
-    confirmButtonText: {
-      ...typography.styles.cardTitle,
-      fontSize: typography.size.base,
-      color: colors.onPrimary,
-    },
-  });
+interface LoanOptionProps {
+  loan: Loan;
+  selected: boolean;
+  onSelect: () => void;
+}
+
+/** A loan to pay. The chosen one is cobalt. */
+const LoanOption: React.FC<LoanOptionProps> = ({ loan, selected, onSelect }) => {
+  const { colors } = useTheme();
+  const main = selected ? "onPrimary" : "ink";
+  const soft = selected ? "onPrimaryMuted" : "muted";
+
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onSelect}
+      style={({ pressed }) => [
+        styles.loan,
+        selected
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { backgroundColor: colors.surface, borderColor: colors.line },
+        pressed && styles.pressed,
+      ]}
+    >
+      <View
+        style={[
+          styles.loanIcon,
+          { backgroundColor: selected ? colors.primaryDeep : colors.primaryTint },
+        ]}
+      >
+        <Icon
+          name={getLoanTypeConfig(loan.type).icon}
+          size={22}
+          color={selected ? "onPrimary" : "primaryText"}
+        />
+      </View>
+      <View style={styles.label}>
+        <Text variant="bodyLg" weight="semibold" color={main}>
+          {loan.title}
+        </Text>
+        <Text variant="caption" color={soft}>
+          {[
+            loan.nextPayment.date && `Next due ${loan.nextPayment.date}`,
+            loan.nextPayment.amount > 0 && formatMoney(loan.nextPayment.amount),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      </View>
+      <View style={styles.balance}>
+        <Text variant="caption" color={soft}>
+          Remaining
+        </Text>
+        <Text variant="bodyLg" weight="bold" color={main}>
+          {formatMoney(loan.remainingBalance)}
+        </Text>
+      </View>
+    </Pressable>
+  );
+};
+
+const SummaryRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+  <View style={styles.row}>
+    <Text variant="body" color="muted">
+      {label}
+    </Text>
+    <Text variant="body" align="right" style={styles.label}>
+      {value}
+    </Text>
+  </View>
+);
+
+const styles = StyleSheet.create({
+  content: { gap: spacing[5] },
+  section: { gap: 10 },
+  loan: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    padding: spacing[4],
+    borderRadius: radius.card,
+    borderWidth: 1,
+  },
+  loanIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  balance: { alignItems: "flex-end", gap: 2 },
+  amount: { gap: spacing[3] },
+  badge: { alignItems: "flex-start" },
+  summary: { gap: 10 },
+  row: { flexDirection: "row", alignItems: "baseline", gap: spacing[4] },
+  label: { flex: 1 },
+  pressed: { opacity: 0.8 },
+});

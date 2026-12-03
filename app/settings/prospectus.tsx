@@ -1,40 +1,50 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import React, { useRef, useState } from "react";
+import { Pressable, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { MaterialIcons } from "@expo/vector-icons";
-import { BackButton } from "@/components/auth/BackButton";
-import { Button } from "@/components/common/Button";
 import { useTheme } from "@/contexts/ThemeContext";
-import type { lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { typography } from "@/constants/typography";
+import { radius, size, spacing } from "@/constants/theme";
+import { DetailRows } from "@/components/common/DetailRows";
+import { Icon } from "@/components/common/Icon";
+import { KenteStripe } from "@/components/common/KenteStripe";
+import { OptionSheet } from "@/components/common/OptionSheet";
+import { ProgressBar } from "@/components/common/ProgressBar";
+import { Screen } from "@/components/common/Screen";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
+import { AgreeFooter } from "@/components/settings/AgreeFooter";
+import { ProspectusBlocks } from "@/components/settings/ProspectusBlocks";
 import {
   PROSPECTUS_MOTTO,
   PROSPECTUS_OVERVIEW,
   PROSPECTUS_SECTIONS,
   PROSPECTUS_TAGLINE,
   PROSPECTUS_TITLE,
-  type ProspectusBlock,
 } from "@/constants/prospectus";
 import { onboarding } from "@/lib/onboarding";
 import { session } from "@/lib/session";
+
+// Page 0 is the cover. The sections follow it, one to a page.
+const PAGES = [
+  "Cover",
+  ...PROSPECTUS_SECTIONS.map((section) => `${section.id}. ${section.title}`),
+];
+const CONTENTS = PAGES.map((label, index) => ({ value: String(index), label }));
 
 export default function ProspectusScreen() {
   const router = useRouter();
   const { context } = useLocalSearchParams<{ context?: string }>();
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors);
 
   const isOnboarding = context === "onboarding";
   const [agreed, setAgreed] = useState(false);
+  const [page, setPage] = useState(0);
+  const [showContents, setShowContents] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  const goTo = (next: number) => {
+    setPage(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
 
   const handleContinue = () => {
     // Last step of first-run onboarding (guidelines → prospectus → welcome).
@@ -45,322 +55,141 @@ export default function ProspectusScreen() {
     router.push("/welcome");
   };
 
-  const renderBlock = (block: ProspectusBlock, key: string) => {
-    switch (block.type) {
-      case "paragraph":
-        return (
-          <Text key={key} style={styles.paragraph}>
-            {block.text}
-          </Text>
-        );
-      case "bullets":
-        return (
-          <View key={key} style={styles.blockGroup}>
-            {block.heading && (
-              <Text style={styles.blockHeading}>{block.heading}</Text>
-            )}
-            {block.items.map((item, i) => (
-              <View key={i} style={styles.bulletRow}>
-                <View style={styles.bullet} />
-                <Text style={styles.bulletText}>{item}</Text>
-              </View>
-            ))}
-          </View>
-        );
-      case "definitions":
-        return (
-          <View key={key} style={styles.blockGroup}>
-            {block.items.map((item) => (
-              <View key={item.term} style={styles.definition}>
-                <Text style={styles.definitionTerm}>{item.term}</Text>
-                <Text style={styles.definitionText}>{item.text}</Text>
-              </View>
-            ))}
-          </View>
-        );
-      case "table":
-        return (
-          <View key={key} style={styles.table}>
-            <View style={[styles.tableRow, styles.tableHeaderRow]}>
-              {block.columns.map((column) => (
-                <Text key={column} style={[styles.tableCell, styles.tableHeader]}>
-                  {column}
-                </Text>
-              ))}
-            </View>
-            {block.rows.map((row, r) => (
-              <View
-                key={r}
-                style={[
-                  styles.tableRow,
-                  r < block.rows.length - 1 && styles.tableRowDivider,
+  return (
+    <>
+      <Screen
+        scrollRef={scrollRef}
+        header={
+          <>
+            <TopBar title="Prospectus" onBack={() => router.back()} />
+            <View style={styles.head}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Contents. ${PAGES[page]}`}
+                onPress={() => setShowContents(true)}
+                style={({ pressed }) => [
+                  styles.contents,
+                  { backgroundColor: colors.surface, borderColor: colors.line },
+                  pressed && styles.pressed,
                 ]}
               >
-                {row.map((cell, c) => (
-                  <Text
-                    key={c}
-                    style={[styles.tableCell, c === 0 && styles.tableCellLead]}
-                  >
-                    {cell}
+                <Icon name="list" color="primaryText" />
+                <View style={styles.flex}>
+                  <Text variant="caption" color="muted">
+                    {page === 0 ? "Start here" : `Section ${page} of ${PAGES.length - 1}`}
                   </Text>
-                ))}
-              </View>
-            ))}
-          </View>
-        );
-    }
-  };
-
-  return (
-    <View style={styles.container}>
-      <View style={[styles.topHeader, { top: insets.top + theme.spacing.lg }]}>
-        <BackButton onPress={() => router.back()} />
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingTop: insets.top + 72 },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.headerSection}>
-          <Text style={styles.screenTitle}>{PROSPECTUS_TITLE}</Text>
-          <Text style={styles.tagline}>{PROSPECTUS_TAGLINE}</Text>
-          <View style={styles.overviewCard}>
-            {PROSPECTUS_OVERVIEW.map((row) => (
-              <View key={row.label} style={styles.overviewRow}>
-                <Text style={styles.overviewLabel}>{row.label}</Text>
-                <Text style={styles.overviewValue}>{row.value}</Text>
-              </View>
-            ))}
-          </View>
-          <Text style={styles.motto}>“{PROSPECTUS_MOTTO}”</Text>
-        </View>
-
-        {PROSPECTUS_SECTIONS.map((section) => (
-          <View key={section.id} style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              {section.id}. {section.title}
-            </Text>
-            {section.blocks.map((block, i) =>
-              renderBlock(block, `${section.id}-${i}`),
-            )}
-          </View>
-        ))}
-      </ScrollView>
-
-      {isOnboarding && (
-        <View
-          style={[
-            styles.footer,
-            { paddingBottom: insets.bottom + theme.spacing["2xl"] },
-          ]}
-        >
-          <TouchableOpacity
-            style={styles.checkboxRow}
-            onPress={() => setAgreed(!agreed)}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.checkbox, agreed && styles.checkboxChecked]}>
-              {agreed && (
-                <MaterialIcons name="check" size={16} color={colors.onPrimary} />
-              )}
+                  <Text variant="bodyLg" weight="semibold" numberOfLines={1}>
+                    {PAGES[page]}
+                  </Text>
+                </View>
+                <Text variant="label" color="primaryText">
+                  Contents
+                </Text>
+              </Pressable>
+              <ProgressBar
+                progress={page / (PAGES.length - 1)}
+                color="ochre"
+                accessibilityLabel="How far you have read"
+              />
             </View>
-            <Text style={styles.checkboxLabel}>
-              I have read and understood the cooperative prospectus
+          </>
+        }
+        footer={
+          isOnboarding ? (
+            <AgreeFooter
+              label="I have read and understood the cooperative prospectus"
+              agreed={agreed}
+              onChange={setAgreed}
+              onContinue={handleContinue}
+            />
+          ) : undefined
+        }
+        contentStyle={styles.content}
+      >
+        {page === 0 ? (
+          <>
+            <View style={styles.cover}>
+              <Text variant="titleXl" accessibilityRole="header">
+                {PROSPECTUS_TITLE}
+              </Text>
+              <Text variant="bodyLg" color="muted">
+                {PROSPECTUS_TAGLINE}
+              </Text>
+            </View>
+            <View style={styles.stripe}>
+              <KenteStripe height={6} />
+            </View>
+            <DetailRows rows={PROSPECTUS_OVERVIEW} />
+            <Text variant="titleSm" color="terracottaText" align="center">
+              “{PROSPECTUS_MOTTO}”
             </Text>
-          </TouchableOpacity>
+          </>
+        ) : (
+          <ProspectusBlocks blocks={PROSPECTUS_SECTIONS[page - 1].blocks} />
+        )}
 
-          <Button
-            title="Continue"
-            onPress={handleContinue}
-            variant="primary"
-            size="lg"
-            fullWidth
-            disabled={!agreed}
-            icon="arrow-forward"
-          />
+        <View style={styles.pager}>
+          {page > 0 ? (
+            <PageLink label="Back" icon="chevron-left" onPress={() => goTo(page - 1)} />
+          ) : (
+            <View />
+          )}
+          {page < PAGES.length - 1 && (
+            <PageLink label="Next" icon="chevron-right" onPress={() => goTo(page + 1)} />
+          )}
         </View>
-      )}
-    </View>
+      </Screen>
+
+      <OptionSheet
+        visible={showContents}
+        title="Contents"
+        options={CONTENTS}
+        value={String(page)}
+        onSelect={(value) => goTo(Number(value))}
+        onClose={() => setShowContents(false)}
+      />
+    </>
   );
 }
 
-const createStyles = (colors: typeof lightColors) => {
-  const bodySm = {
-    ...typography.styles.bodyText,
-    fontSize: theme.typography.size.sm,
-    lineHeight: theme.typography.size.sm * theme.typography.lineHeight.relaxed,
-  };
+interface PageLinkProps {
+  label: string;
+  icon: "chevron-left" | "chevron-right";
+  onPress: () => void;
+}
 
-  return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    topHeader: {
-      position: "absolute",
-      left: theme.spacing.lg,
-      right: theme.spacing.lg,
-      zIndex: 10,
-    },
-    listContent: {
-      paddingHorizontal: theme.spacing["2xl"],
-      paddingBottom: theme.spacing.xl,
-    },
-    headerSection: {
-      marginBottom: theme.spacing.lg,
-    },
-    screenTitle: {
-      ...typography.styles.screenTitle,
-      color: colors.onSurface,
-      marginBottom: theme.spacing.sm,
-    },
-    tagline: {
-      ...typography.styles.bodyMedium,
-      fontSize: theme.typography.size.sm,
-      color: colors.primary,
-      marginBottom: theme.spacing.lg,
-    },
-    overviewCard: {
-      backgroundColor: colors.surfaceContainer,
-      borderRadius: theme.borderRadius.lg,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.base,
-      marginBottom: theme.spacing.lg,
-    },
-    overviewRow: {
-      gap: theme.spacing.xs,
-    },
-    overviewLabel: {
-      ...typography.styles.caption,
-      color: colors.onSurfaceVariant,
-    },
-    overviewValue: {
-      ...bodySm,
-      color: colors.onSurface,
-    },
-    motto: {
-      ...bodySm,
-      fontStyle: "italic",
-      textAlign: "center",
-      color: colors.onSurfaceVariant,
-    },
-    section: {
-      marginBottom: theme.spacing.xl,
-      gap: theme.spacing.base,
-    },
-    sectionTitle: {
-      ...typography.styles.cardTitle,
-      color: colors.onSurface,
-    },
-    paragraph: {
-      ...bodySm,
-      color: colors.onSurfaceVariant,
-    },
-    blockGroup: {
-      gap: theme.spacing.sm,
-    },
-    blockHeading: {
-      ...typography.styles.bodyMedium,
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurface,
-    },
-    bulletRow: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: theme.spacing.sm,
-    },
-    bullet: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      marginTop: 8,
-      backgroundColor: colors.primary,
-    },
-    bulletText: {
-      ...bodySm,
-      flex: 1,
-      color: colors.onSurfaceVariant,
-    },
-    definition: {
-      backgroundColor: colors.surfaceContainer,
-      borderRadius: theme.borderRadius.lg,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.xs,
-    },
-    definitionTerm: {
-      ...typography.styles.bodyMedium,
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurface,
-    },
-    definitionText: {
-      ...bodySm,
-      color: colors.onSurfaceVariant,
-    },
-    table: {
-      borderRadius: theme.borderRadius.lg,
-      borderWidth: 1,
-      borderColor: colors.outlineVariant,
-      overflow: "hidden",
-    },
-    tableRow: {
-      flexDirection: "row",
-    },
-    tableHeaderRow: {
-      backgroundColor: colors.surfaceContainer,
-    },
-    tableRowDivider: {
-      borderBottomWidth: 1,
-      borderBottomColor: colors.outlineVariant,
-    },
-    tableCell: {
-      ...bodySm,
-      flex: 1,
-      paddingVertical: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.sm,
-      color: colors.onSurfaceVariant,
-    },
-    tableCellLead: {
-      color: colors.onSurface,
-    },
-    tableHeader: {
-      ...typography.styles.caption,
-      color: colors.onSurface,
-    },
-    footer: {
-      paddingHorizontal: theme.spacing["2xl"],
-      paddingTop: theme.spacing.lg,
-      backgroundColor: colors.background,
-      borderTopWidth: 1,
-      borderTopColor: colors.outlineVariant,
-    },
-    checkboxRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginBottom: theme.spacing.lg,
-      gap: theme.spacing.base,
-    },
-    checkbox: {
-      width: 22,
-      height: 22,
-      borderRadius: theme.borderRadius.sm,
-      borderWidth: 2,
-      borderColor: colors.outline,
-      justifyContent: "center",
-      alignItems: "center",
-      backgroundColor: colors.surfaceContainerLowest,
-    },
-    checkboxChecked: {
-      backgroundColor: colors.primary,
-      borderColor: colors.primary,
-    },
-    checkboxLabel: {
-      flex: 1,
-      ...typography.styles.bodyMedium,
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-  });
-};
+const PageLink: React.FC<PageLinkProps> = ({ label, icon, onPress }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={`${label} section`}
+    onPress={onPress}
+    hitSlop={spacing[2]}
+    style={({ pressed }) => [styles.link, pressed && styles.pressed]}
+  >
+    {icon === "chevron-left" && <Icon name={icon} size={16} color="primaryText" />}
+    <Text variant="body" weight="semibold" color="primaryText">
+      {label}
+    </Text>
+    {icon === "chevron-right" && <Icon name={icon} size={16} color="primaryText" />}
+  </Pressable>
+);
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  head: { paddingHorizontal: spacing[4], gap: 10, paddingBottom: spacing[4] },
+  contents: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[4],
+    borderRadius: radius.card,
+    borderWidth: 1,
+  },
+  content: { paddingHorizontal: spacing[5] },
+  cover: { gap: spacing[2] },
+  stripe: { borderRadius: 3, overflow: "hidden" },
+  pager: { flexDirection: "row", justifyContent: "space-between" },
+  link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: size.touchMin },
+  pressed: { opacity: 0.6 },
+});

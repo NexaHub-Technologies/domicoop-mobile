@@ -1,3 +1,6 @@
+import type { IconName } from "@/components/common/Icon";
+import type { Tone } from "@/components/common/IconTile";
+
 // Loan category, per the /loans API contract (drives icon/colour in the UI).
 export type LoanType =
   | "emergency"
@@ -39,9 +42,8 @@ export interface Loan {
 export interface LoanTypeConfig {
   id: LoanType;
   label: string;
-  icon: string;
-  color: string;
-  bgColor: string;
+  icon: IconName;
+  tone: Tone;
 }
 
 // Wire shape of the /loans endpoints (see LOANS_API_CONTRACT.md). Amounts are
@@ -215,7 +217,7 @@ export function transformLoan(api: ApiLoan): Loan {
     id: api.id,
     type,
     purpose: api.purpose || "",
-    title: `${TYPE_LABELS[type]} Loan`,
+    title: `${TYPE_LABELS[type]} loan`,
     loanId: api.id.slice(0, 8).toUpperCase(),
     totalAmount,
     remainingBalance,

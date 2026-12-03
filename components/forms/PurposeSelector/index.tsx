@@ -1,146 +1,62 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
-import Animated, {
-  useAnimatedStyle,
-  withSpring,
-  useSharedValue,
-} from "react-native-reanimated";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
-import { typography } from "@/constants/typography";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useTheme } from "@/contexts/ThemeContext";
+import { spacing } from "@/constants/theme";
+import { IconTile } from "@/components/common/IconTile";
+import { Text } from "@/components/common/Text";
 import { loanTypes } from "@/constants/loans";
-import type { LoanType, LoanTypeConfig } from "@/lib/types/loans";
-
-type PurposeColors = typeof lightColors;
-
-const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
-
-interface PurposeItemProps {
-  purpose: LoanTypeConfig;
-  isSelected: boolean;
-  onPress: () => void;
-  colors: PurposeColors;
-}
-
-const PurposeItem: React.FC<PurposeItemProps> = ({
-  purpose,
-  isSelected,
-  onPress,
-  colors,
-}) => {
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const handlePressIn = () => {
-    scale.set(withSpring(0.95, { damping: 15, stiffness: 300 }));
-  };
-
-  const handlePressOut = () => {
-    scale.set(withSpring(1, { damping: 15, stiffness: 300 }));
-  };
-
-  const styles = createStyles(colors);
-
-  return (
-    <AnimatedTouchable
-      onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      style={[
-        styles.item,
-        {
-          backgroundColor: isSelected ? purpose.bgColor : colors.surface,
-          borderColor: isSelected ? purpose.color : colors.outlineVariant,
-        },
-        animatedStyle,
-      ]}
-      activeOpacity={0.8}
-    >
-      <MaterialIcons
-        name={purpose.icon as any}
-        size={28}
-        color={isSelected ? purpose.color : colors.onSurfaceVariant}
-      />
-      <Text
-        style={[
-          styles.itemLabel,
-          { color: isSelected ? purpose.color : colors.onSurface },
-        ]}
-      >
-        {purpose.label}
-      </Text>
-    </AnimatedTouchable>
-  );
-};
+import type { LoanType } from "@/lib/types/loans";
 
 interface PurposeSelectorProps {
   selectedType: LoanType | null;
   onSelectType: (type: LoanType) => void;
 }
 
-export const PurposeSelector: React.FC<PurposeSelectorProps> = ({
-  selectedType,
-  onSelectType,
-}) => {
+/** The loan categories, three to a row. */
+export const PurposeSelector: React.FC<PurposeSelectorProps> = ({ selectedType, onSelectType }) => {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
-
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>Loan Type</Text>
-      <View style={styles.grid}>
-        {loanTypes.map((type) => (
-          <PurposeItem
-            key={type.id}
-            purpose={type}
-            isSelected={selectedType === type.id}
-            onPress={() => onSelectType(type.id)}
-            colors={colors}
-          />
-        ))}
-      </View>
+    <View style={styles.grid}>
+      {loanTypes.map((type) => {
+        const selected = type.id === selectedType;
+        return (
+          <View key={type.id} style={styles.cell}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              onPress={() => onSelectType(type.id)}
+              style={({ pressed }) => [
+                styles.option,
+                selected
+                  ? { backgroundColor: colors.primaryTint, borderColor: colors.primary, borderWidth: 1.5 }
+                  : { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
+                pressed && styles.pressed,
+              ]}
+            >
+              <IconTile icon={type.icon} tone={type.tone} />
+              <Text variant="label" align="center">
+                {type.label}
+              </Text>
+            </Pressable>
+          </View>
+        );
+      })}
     </View>
   );
 };
 
-const createStyles = (colors: PurposeColors) =>
-  StyleSheet.create({
-    container: {
-      marginBottom: theme.spacing.lg,
-    },
-    label: {
-      fontFamily: font("body", "bold"),
-      fontSize: typography.size.sm,
-      color: colors.onSurface,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      marginBottom: theme.spacing.sm,
-    },
-    grid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: theme.spacing.sm,
-    },
-    item: {
-      width: "18%",
-      aspectRatio: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      borderRadius: theme.borderRadius.lg,
-      borderWidth: 2,
-      padding: theme.spacing.xs,
-    },
-    itemLabel: {
-      fontFamily: font("body", "bold"),
-      fontSize: typography.size.xs - 2,
-      marginTop: 4,
-      textAlign: "center",
-    },
-  });
-
-export default PurposeSelector;
+const styles = StyleSheet.create({
+  // Half the gap sits on each side of a cell, so three always fit in a row.
+  grid: { flexDirection: "row", flexWrap: "wrap", margin: -spacing[1] },
+  cell: { width: `${100 / 3}%`, padding: spacing[1] },
+  option: {
+    minHeight: 92,
+    paddingVertical: spacing[3],
+    paddingHorizontal: 6,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing[2],
+  },
+  pressed: { opacity: 0.7 },
+});

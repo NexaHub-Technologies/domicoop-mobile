@@ -1,23 +1,16 @@
 // Shared display formatters (extracted from the retired data/mockData.ts).
 
-export const formatCurrency = (amount: number): string => {
-  const absAmount = Math.abs(amount);
-  const formatted = absAmount.toLocaleString("en-NG", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return amount < 0 ? `-₦${formatted}` : `+₦${formatted}`;
-};
-
-export const formatCurrencyNoSign = (amount: number): string => {
-  return amount.toLocaleString("en-NG", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+/** "₦612,500". Kobo show only when there are any. `signed` adds "+" to money coming in. */
+export const formatMoney = (amount: number, options: { signed?: boolean } = {}): string => {
+  const abs = Math.abs(amount);
+  const [whole, fraction] = abs.toFixed(Number.isInteger(abs) ? 0 : 2).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const sign = amount < 0 ? "−" : options.signed && amount > 0 ? "+" : "";
+  return `${sign}₦${grouped}${fraction ? `.${fraction}` : ""}`;
 };
 
 export const getInitials = (name: string): string => {
-  const parts = name.split(" ");
+  const parts = name.trim().split(/\s+/);
   if (parts.length >= 2) {
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
   }

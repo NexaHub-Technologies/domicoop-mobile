@@ -1,101 +1,82 @@
-// Profile settings menu structure (extracted from the retired data/mockData.ts).
+// The rows on the Profile tab.
+
+import type { Href } from "expo-router";
+import type { IconName } from "@/components/common/Icon";
+import type { Tone } from "@/components/common/IconTile";
 
 export interface SettingsItem {
-  id: string;
-  icon: string;
   title: string;
-  subtitle?: string;
-  route: string;
-  destructive?: boolean;
+  subtitle: string;
+  icon: IconName;
+  tone: Tone;
+  route: Href;
 }
 
-export interface SettingsSection {
-  id: string;
-  title: string;
-  items: SettingsItem[];
-}
-
-
-export const profileSettings: SettingsSection[] = [
+export const profileSettings: { title: string; items: SettingsItem[] }[] = [
   {
-    id: "account-settings",
-    title: "Account Settings",
+    title: "Account",
     items: [
       {
-        id: "edit-details",
-        icon: "person",
-        title: "Edit Account Details",
-        subtitle: "Update name, email, and phone",
+        title: "Edit account details",
+        subtitle: "Name, phone, address and bank",
+        icon: "user",
+        tone: "primary",
         route: "/settings/edit-profile",
       },
       {
-        id: "security",
-        icon: "security",
-        title: "Security Settings",
-        subtitle: "Password management",
+        title: "Security",
+        subtitle: "Your password",
+        icon: "shield",
+        tone: "kola",
         route: "/settings/security",
       },
       {
-        id: "notifications",
-        icon: "notifications",
-        title: "Notification Preferences",
-        subtitle: "Email and push alerts",
+        title: "Notifications",
+        subtitle: "What we tell you about",
+        icon: "bell",
+        tone: "ochre",
         route: "/settings/notification-preferences",
       },
       {
-        id: "theme",
-        icon: "palette",
-        title: "Theme Preference",
-        subtitle: "Light, dark or system default",
+        title: "Theme",
+        subtitle: "Light, dark or system",
+        icon: "moon",
+        tone: "terracotta",
         route: "/settings/theme-preference",
       },
     ],
   },
   {
-    id: "more-options",
-    title: "More Options",
+    title: "More",
     items: [
       {
-        id: "support",
-        icon: "help",
-        title: "Support & FAQ",
+        title: "Help & FAQ",
+        subtitle: "Answers and contact",
+        icon: "circle-help",
+        tone: "primary",
         route: "/support",
       },
       {
-        id: "guidelines",
-        icon: "rule",
-        title: "Cooperative Guidelines",
-        subtitle: "Rules and regulations",
+        title: "Cooperative guidelines",
+        subtitle: "Rules and payment terms",
+        icon: "list-checks",
+        tone: "ochre",
         route: "/settings/guidelines",
       },
       {
-        id: "prospectus",
-        icon: "menu-book",
-        title: "Cooperative Prospectus",
+        title: "Prospectus",
         subtitle: "About us, funds, loans and governance",
+        icon: "book-open",
+        tone: "kola",
         route: "/settings/prospectus",
       },
       {
-        id: "privacy",
-        icon: "description",
-        title: "Privacy Policy",
+        title: "Privacy policy",
+        subtitle: "How your data is used",
+        icon: "file-text",
+        tone: "terracotta",
         route: "/settings/privacy-policy",
-      },
-      {
-        id: "logout",
-        icon: "logout",
-        title: "Log Out",
-        route: "/logout",
-        destructive: true,
-      },
-      {
-        id: "delete-account",
-        icon: "delete-forever",
-        title: "Delete Account",
-        route: "/delete-account",
-        destructive: true,
       },
     ],
   },
 ];
-

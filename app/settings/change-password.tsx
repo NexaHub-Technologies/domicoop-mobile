@@ -1,32 +1,18 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInUp } from 'react-native-reanimated';
-import { useTheme, lightColors } from '@/contexts/ThemeContext';
-import { theme } from '@/styles/theme';
-import { typography } from '@/constants/typography';
-import { createElevation } from '@/constants/theme';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { useTheme } from '@/contexts/ThemeContext';
+import { radius, spacing } from '@/constants/theme';
 import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { Icon } from '@/components/common/Icon';
 import { Input } from '@/components/common/Input';
+import { Screen } from '@/components/common/Screen';
+import { Text } from '@/components/common/Text';
+import { TopBar } from '@/components/common/TopBar';
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
-  const { colors, isDarkMode } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors, insets.bottom);
-  const elevations = createElevation(colors);
   const [isSaving, setIsSaving] = useState(false);
 
   const [passwords, setPasswords] = useState({
@@ -50,8 +36,8 @@ export default function ChangePasswordScreen() {
 
     if (!passwords.new) {
       newErrors.new = 'New password is required';
-    } else if (passwords.new.length < 6) {
-      newErrors.new = 'Password must be at least 6 characters';
+    } else if (passwords.new.length < 8) {
+      newErrors.new = 'Password must be at least 8 characters';
     }
 
     if (!passwords.confirm) {
@@ -82,142 +68,85 @@ export default function ChangePasswordScreen() {
     router.back();
   };
 
+  const checks = [
+    { label: 'At least 8 characters', done: passwords.new.length >= 8 },
+    { label: 'Letters and numbers', done: /[a-z]/i.test(passwords.new) && /[0-9]/.test(passwords.new) },
+    { label: 'A symbol such as ! or #', done: /[^a-zA-Z0-9]/.test(passwords.new) },
+  ];
+
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-
-      <ScreenHeader title="Change Password" onBack={handleBack} />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Instructions */}
-          <Animated.View entering={FadeInUp.delay(100).duration(400)} style={styles.instructions}>
-            <Text style={styles.instructionsText}>
-              Create a strong password to keep your account secure. Your new
-              password must be at least 6 characters long.
-            </Text>
-          </Animated.View>
-
-          {/* Form Fields */}
-          <View style={styles.formContainer}>
-            <Animated.View entering={FadeInUp.delay(200).duration(400)}>
-              <Input
-                label="Current Password"
-                placeholder="Enter current password"
-                value={passwords.current}
-                onChangeText={(text) => setPasswords({ ...passwords, current: text })}
-                secureTextEntry
-                error={errors.current}
-              />
-            </Animated.View>
-
-            <Animated.View entering={FadeInUp.delay(300).duration(400)}>
-              <Input
-                label="New Password"
-                placeholder="Enter new password"
-                value={passwords.new}
-                onChangeText={(text) => setPasswords({ ...passwords, new: text })}
-                secureTextEntry
-                error={errors.new}
-              />
-            </Animated.View>
-
-            <Animated.View entering={FadeInUp.delay(400).duration(400)}>
-              <Input
-                label="Confirm New Password"
-                placeholder="Confirm new password"
-                value={passwords.confirm}
-                onChangeText={(text) => setPasswords({ ...passwords, confirm: text })}
-                secureTextEntry
-                error={errors.confirm}
-              />
-            </Animated.View>
-          </View>
-
-          {/* Bottom padding */}
-          <View style={styles.bottomPadding} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      {/* Save Button */}
-      <Animated.View
-        entering={FadeInUp.delay(500).duration(400)}
-        style={[styles.buttonContainer, elevations.raised]}
-      >
-        {isSaving ? (
-          <View style={[styles.submitButton, styles.submitButtonDisabled]}>
-            <ActivityIndicator color={colors.onPrimary} />
-          </View>
-        ) : (
-          <Button
-            title="Update Password"
-            onPress={handleSave}
-            variant="primary"
-            size="lg"
-            icon="check-circle"
-            iconPosition="right"
-            fullWidth
-          />
-        )}
-      </Animated.View>
-    </SafeAreaView>
+    <Screen
+      keyboard
+      header={<TopBar title="Change password" onBack={handleBack} />}
+      footer={<Button title="Update password" onPress={handleSave} loading={isSaving} fullWidth />}
+      contentStyle={styles.content}
+    >
+      <Text variant="body" color="muted" style={styles.lead}>
+        Choose a strong password to keep your passbook safe. Use at least 8 characters.
+      </Text>
+      <Input
+        label="Current password"
+        placeholder="Enter current password"
+        value={passwords.current}
+        onChangeText={(text) => setPasswords({ ...passwords, current: text })}
+        secureTextEntry
+        textContentType="password"
+        autoComplete="current-password"
+        error={errors.current}
+      />
+      <Input
+        label="New password"
+        placeholder="Enter new password"
+        value={passwords.new}
+        onChangeText={(text) => setPasswords({ ...passwords, new: text })}
+        secureTextEntry
+        textContentType="newPassword"
+        autoComplete="new-password"
+        error={errors.new}
+      />
+      <Input
+        label="Confirm new password"
+        placeholder="Re-enter new password"
+        value={passwords.confirm}
+        onChangeText={(text) => setPasswords({ ...passwords, confirm: text })}
+        secureTextEntry
+        textContentType="newPassword"
+        autoComplete="new-password"
+        error={errors.confirm}
+      />
+      <Card style={styles.checks}>
+        {checks.map((check) => (
+          <CheckLine key={check.label} {...check} />
+        ))}
+      </Card>
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors, bottomInset: number) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: theme.spacing.lg,
-  },
-  instructions: {
-    marginBottom: theme.spacing.lg,
-  },
-  instructionsText: {
-    ...typography.styles.bodyText,
-    color: colors.onSurfaceVariant,
-  },
-  formContainer: {
-    gap: theme.spacing.lg,
-  },
-  bottomPadding: {
-    height: 100,
-  },
-  buttonContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: theme.spacing.lg,
-    paddingBottom: Math.max(bottomInset, theme.spacing.lg) + theme.spacing.lg,
-    backgroundColor: colors.background,
-  },
-  submitButton: {
-    backgroundColor: colors.primary,
-    borderRadius: theme.borderRadius.xl,
-    paddingVertical: theme.spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.sm,
-  },
-  submitButtonDisabled: {
-    opacity: 0.7,
-  },
+const CheckLine: React.FC<{ label: string; done: boolean }> = ({ label, done }) => {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${label}: ${done ? 'done' : 'not yet'}`}
+      style={styles.check}
+    >
+      {done ? (
+        <Icon name="check" size={16} color="kolaText" strokeWidth={2.6} />
+      ) : (
+        <View style={[styles.circle, { borderColor: colors.controlLine }]} />
+      )}
+      <Text variant="label" weight="regular" color={done ? 'kolaText' : 'muted'}>
+        {label}
+      </Text>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  content: { gap: 14 },
+  lead: { paddingHorizontal: spacing[2] },
+  checks: { gap: spacing[2] },
+  check: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  circle: { width: 16, height: 16, borderRadius: radius.pill, borderWidth: 2 },
 });

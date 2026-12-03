@@ -1,10 +1,10 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/common/Button";
+import { Text } from "@/components/common/Text";
 import { DialogShell } from "@/components/modals/DialogShell";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { typography } from "@/constants/typography";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
 import { GUIDELINE_HIGHLIGHTS } from "@/constants/guidelines";
 
 interface GuidelinesGateProps {
@@ -27,14 +27,13 @@ export const GuidelinesGate: React.FC<GuidelinesGateProps> = ({
   onViewFull,
 }) => {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
 
   return (
     <DialogShell
       visible={visible}
       onRequestClose={() => {}}
       dismissible={false}
-      icon="gavel"
+      icon="book-open"
       tone="primary"
       title="Cooperative Guidelines"
       message="Before you continue, a quick reminder of a few key rules:"
@@ -42,55 +41,24 @@ export const GuidelinesGate: React.FC<GuidelinesGateProps> = ({
         <View style={styles.list}>
           {GUIDELINE_HIGHLIGHTS.map((item) => (
             <View key={item.id} style={styles.row}>
-              <View style={styles.bullet} />
-              <Text style={styles.rowText}>{item.text}</Text>
+              <View style={[styles.bullet, { backgroundColor: colors.ochre }]} />
+              <Text variant="body" color="inkSoft" style={styles.rowText}>
+                {item.text}
+              </Text>
             </View>
           ))}
         </View>
       }
     >
-      <Button
-        title="I Acknowledge"
-        onPress={onAcknowledge}
-        variant="primary"
-        size="lg"
-        fullWidth
-      />
-      <Button
-        title="View Full Guidelines"
-        onPress={onViewFull}
-        variant="ghost"
-        size="md"
-        fullWidth
-      />
+      <Button title="I Acknowledge" onPress={onAcknowledge} fullWidth />
+      <Button title="View Full Guidelines" onPress={onViewFull} variant="ghost" fullWidth />
     </DialogShell>
   );
 };
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    list: {
-      marginTop: theme.spacing.lg,
-      gap: theme.spacing.base,
-    },
-    row: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: theme.spacing.sm,
-    },
-    bullet: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      marginTop: 7,
-      backgroundColor: colors.primary,
-    },
-    rowText: {
-      flex: 1,
-      ...typography.styles.bodyText,
-      fontSize: typography.size.sm,
-      color: colors.onSurface,
-    },
-  });
-
-export default GuidelinesGate;
+const styles = StyleSheet.create({
+  list: { gap: spacing[3] },
+  row: { flexDirection: "row", gap: spacing[3] },
+  bullet: { width: 8, height: 8, marginTop: 7, borderRadius: radius.pill },
+  rowText: { flex: 1 },
+});

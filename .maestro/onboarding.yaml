@@ -37,15 +37,16 @@ name: First-run onboarding
 - takeScreenshot: onboarding-03-prospectus
 - tapOn: "Continue"
 - assertVisible: "Dominion Cooperative Prospectus"
-- scrollUntilVisible:
-    element: "7. Monthly Contribution Plan"
-    direction: DOWN
-    timeout: 60000
+- tapOn: "Contents.*"
+- tapOn: "7. Monthly Contribution Plan"
 - assertVisible: "Monthly Subscription"
+- tapOn: "Contents.*"
 - scrollUntilVisible:
     element: "17. Contact & Administration"
     direction: DOWN
     timeout: 60000
+- tapOn: "17. Contact & Administration"
+- assertVisible: "domicorp14@gmail.com"
 - takeScreenshot: onboarding-04-prospectus-end
 - tapOn: "I have read and understood the cooperative prospectus"
 - tapOn: "Continue"
