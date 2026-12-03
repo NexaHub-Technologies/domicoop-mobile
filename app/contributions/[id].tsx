@@ -1,56 +1,44 @@
 import React, { useState, useEffect, useCallback } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
-} from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Clipboard from "expo-clipboard";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
-import Animated, { FadeInUp } from "react-native-reanimated";
 import { useTheme } from "@/contexts/ThemeContext";
-import type { lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
-import { typography } from "@/constants/typography";
-import { ScreenHeader } from "@/components/common/ScreenHeader";
-import { TransactionDetailCard } from "@/components/savings/TransactionDetailCard";
-import { Badge, BadgeStatus } from "@/components/common/Badge";
-import { Money } from "@/components/common/Money";
+import { radius, spacing } from "@/constants/theme";
+import { Badge } from "@/components/common/Badge";
+import { Button } from "@/components/common/Button";
+import { Card } from "@/components/common/Card";
+import { EmptyState } from "@/components/common/EmptyState";
+import { IconButton } from "@/components/common/IconButton";
+import { IconTile, TONES, type Tone } from "@/components/common/IconTile";
+import { KenteStripe } from "@/components/common/KenteStripe";
+import { LoadError } from "@/components/common/LoadError";
+import { Screen } from "@/components/common/Screen";
+import { Skeleton } from "@/components/common/Skeleton";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
+import { CONTRIBUTION_STATUS } from "@/components/savings/ContributionRow";
+import { FUNDS } from "@/components/savings/FundSplit";
+import { useProfile } from "@/hooks/useProfile";
 import { contributionsApi } from "@/lib/api/contributions.api";
 import { Contribution } from "@/lib/types/contributions";
-import { summarize } from "@/lib/utils/contributionAllocation";
-import { AllocationBreakdown } from "@/components/savings/AllocationBreakdown";
+import { formatMoney, formatMonth } from "@/lib/utils/format";
 import { downloadReceipt, shareReceipt } from "@/utils/receiptGenerator";
-
-const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
 const CACHE_KEY_PREFIX = "cached_contribution_v2_";
 
-const getStatusBadge = (status: string): BadgeStatus => {
-  switch (status) {
-    case "verified":
-      return "success";
-    case "pending":
-      return "warning";
-    case "rejected":
-      return "error";
-    default:
-      return "neutral";
-  }
+const FUND_TONES: Record<(typeof FUNDS)[number]["key"], Tone> = {
+  shares: "primary",
+  social: "terracotta",
+  savings: "kola",
+  deposit: "ochre",
 };
 
 export default function TransactionDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors, isDarkMode } = useTheme();
-  const styles = createStyles(colors);
+  const { colors } = useTheme();
+  const { data: profile } = useProfile();
   const [contribution, setContribution] = useState<Contribution | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -99,53 +87,38 @@ export default function TransactionDetailScreen() {
     fetchContribution();
   };
 
+  const header = <TopBar title="Receipt" onBack={handleBack} />;
+
   if (isLoading && !contribution) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar style={isDarkMode ? "light" : "dark"} />
-        <ScreenHeader title="Transaction Details" onBack={handleBack} />
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading transaction details...</Text>
-        </View>
-      </SafeAreaView>
+      <Screen header={header}>
+        <Skeleton height={480} borderRadius={radius.hero} />
+      </Screen>
     );
   }
 
   if (error && !contribution) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar style={isDarkMode ? "light" : "dark"} />
-        <ScreenHeader title="Transaction Details" onBack={handleBack} />
-        <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={48} color={colors.error} />
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={handleRetry}>
-            <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <Screen header={header}>
+        <LoadError message={error} onRetry={handleRetry} />
+      </Screen>
     );
   }
 
   if (!contribution) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar style={isDarkMode ? "light" : "dark"} />
-        <ScreenHeader title="Transaction Details" onBack={handleBack} />
-        <View style={styles.errorContainer}>
-          <MaterialIcons name="search-off" size={48} color={colors.outlineVariant} />
-          <Text style={styles.notFoundText}>Transaction not found</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={handleBack}>
-            <Text style={styles.retryButtonText}>Go Back</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <Screen header={header}>
+        <EmptyState
+          icon="search-x"
+          title="Receipt not found"
+          message="We could not find this contribution on your account."
+          action={{ label: "Go back", onPress: handleBack }}
+        />
+      </Screen>
     );
   }
 
-  const amount = contribution.amount;
-  const statusBadge = getStatusBadge(contribution.status);
+  const status = CONTRIBUTION_STATUS[contribution.status];
   const formattedDate = new Date(contribution.created_at).toLocaleDateString("en-NG", {
     day: "numeric",
     month: "long",
@@ -155,31 +128,27 @@ export default function TransactionDetailScreen() {
     hour: "2-digit",
     minute: "2-digit",
   });
-  const formattedMonth = (() => {
-    const [year, month] = contribution.month.split("-");
-    const date = new Date(parseInt(year), parseInt(month) - 1);
-    return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  })();
-  const allocationSummary = summarize(contribution.allocation);
+  const formattedMonth = formatMonth(contribution.month);
+  const funds = FUNDS.filter((fund) => contribution.allocation[fund.key] > 0);
+
+  const receipt = {
+    id: contribution.id,
+    title: formattedMonth,
+    date: `${formattedDate}, ${formattedTime}`,
+    amount: contribution.amount,
+    allocation: contribution.allocation,
+    status: status.label,
+  };
+
+  const handleCopyId = async () => {
+    await Clipboard.setStringAsync(contribution.id);
+    Alert.alert("Copied", "The transaction ID was copied.");
+  };
 
   const handleDownloadReceipt = async () => {
     try {
       setIsDownloading(true);
-      const receiptData = {
-        id: contribution.id,
-        type: "contribution" as const,
-        category: "savings" as const,
-        title: formattedMonth,
-        date: formattedDate,
-        time: formattedTime,
-        amount: contribution.amount,
-        allocation: contribution.allocation,
-        status:
-          contribution.status === "verified"
-            ? ("completed" as const)
-            : (contribution.status as any),
-      };
-      await downloadReceipt(receiptData);
+      await downloadReceipt(receipt);
       setIsDownloading(false);
       Alert.alert("Receipt Downloaded", "Your receipt has been saved successfully.", [
         { text: "OK" },
@@ -193,21 +162,7 @@ export default function TransactionDetailScreen() {
   const handleShareReceipt = async () => {
     try {
       setIsSharing(true);
-      const receiptData = {
-        id: contribution.id,
-        type: "contribution" as const,
-        category: "savings" as const,
-        title: formattedMonth,
-        date: formattedDate,
-        time: formattedTime,
-        amount: contribution.amount,
-        allocation: contribution.allocation,
-        status:
-          contribution.status === "verified"
-            ? ("completed" as const)
-            : (contribution.status as any),
-      };
-      const receiptUri = await downloadReceipt(receiptData);
+      const receiptUri = await downloadReceipt(receipt);
       await shareReceipt(receiptUri);
       setIsSharing(false);
     } catch (error) {
@@ -216,262 +171,139 @@ export default function TransactionDetailScreen() {
     }
   };
 
+  const member = [profile?.full_name, profile?.member_no].filter(Boolean).join(" · ");
+  const rows = [
+    {
+      label: "Transaction ID",
+      value: contribution.id,
+      action: <IconButton icon="copy" label="Copy transaction ID" onPress={handleCopyId} />,
+    },
+    { label: "Date & time", value: `${formattedDate}, ${formattedTime}` },
+    ...(member ? [{ label: "Member", value: member }] : []),
+    ...(contribution.notes ? [{ label: "Notes", value: contribution.notes }] : []),
+  ];
+
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style={isDarkMode ? "light" : "dark"} />
-      <ScreenHeader title="Transaction Details" onBack={handleBack} />
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View
-          entering={FadeInUp.delay(100).duration(400)}
-          style={styles.amountSection}
-        >
-          <View style={styles.watermarkContainer}>
-            <MaterialIcons
-              name="account-balance"
-              size={140}
-              color={`${colors.primary}08`}
-            />
-          </View>
-          <View style={styles.iconContainer}>
-            <MaterialIcons name="savings" size={28} color={colors.primary} />
-          </View>
-          <Text style={styles.amountLabel}>Contribution Amount</Text>
-          <Money amount={amount} size="xl" style={styles.amountValue} />
-          <Badge status={statusBadge} label={contribution.status.toUpperCase()} />
-        </Animated.View>
-
-        {/* Allocation Breakdown */}
-        <Animated.View entering={FadeInUp.delay(200).duration(400)}>
-          <AllocationBreakdown
-            amount={allocationSummary.total}
-            allocation={allocationSummary.allocation}
-            percentages={allocationSummary.percentages}
-          />
-        </Animated.View>
-
-        <Animated.View
-          entering={FadeInUp.delay(300).duration(400)}
-          style={[styles.sectionCard, { marginTop: theme.spacing.base }]}
-        >
-          <Text style={styles.sectionTitle}>General Information</Text>
-          <View style={styles.detailsContainer}>
-            <TransactionDetailCard
-              icon="fingerprint"
-              label="Transaction ID"
-              value={contribution.id}
-              showCopy
-            />
-            <TransactionDetailCard
-              icon="calendar-today"
-              label="Date & Time"
-              value={`${formattedDate} • ${formattedTime}`}
-            />
-            <TransactionDetailCard
-              icon="savings"
-              label="Contribution Month"
-              value={formattedMonth}
-            />
-            <TransactionDetailCard icon="category" label="Type" value="CONTRIBUTION" />
-            <TransactionDetailCard
-              icon="info"
-              label="Status"
-              value={contribution.status.toUpperCase()}
-            />
-            {contribution.notes && (
-              <TransactionDetailCard
-                icon="notes"
-                label="Notes"
-                value={contribution.notes}
-              />
-            )}
-          </View>
-        </Animated.View>
-
-        <Animated.View
-          entering={FadeInUp.delay(400).duration(400)}
-          style={styles.actionsContainer}
-        >
-          <AnimatedTouchable
-            onPress={handleDownloadReceipt}
-            disabled={isDownloading}
-            style={styles.actionButton}
-            activeOpacity={0.8}
-          >
-            {isDownloading ? (
-              <ActivityIndicator size="small" color={colors.onSurface} />
-            ) : (
-              <>
-                <MaterialIcons name="download" size={20} color={colors.onSurface} />
-                <Text style={styles.actionButtonText}>Download Receipt</Text>
-              </>
-            )}
-          </AnimatedTouchable>
-
-          <AnimatedTouchable
+    <Screen
+      header={header}
+      footer={
+        <View style={styles.actions}>
+          <Button
+            title="Share"
+            icon="share"
+            variant="secondary"
             onPress={handleShareReceipt}
-            disabled={isSharing}
-            style={styles.actionButton}
-            activeOpacity={0.8}
-          >
-            {isSharing ? (
-              <ActivityIndicator size="small" color={colors.onSurface} />
-            ) : (
-              <>
-                <MaterialIcons name="share" size={20} color={colors.onSurface} />
-                <Text style={styles.actionButtonText}>Share</Text>
-              </>
-            )}
-          </AnimatedTouchable>
-        </Animated.View>
+            loading={isSharing}
+            style={styles.action}
+          />
+          <Button
+            title="Download"
+            icon="download"
+            onPress={handleDownloadReceipt}
+            loading={isDownloading}
+            style={styles.action}
+          />
+        </View>
+      }
+    >
+      <Card padded={false} style={styles.receipt}>
+        <KenteStripe height={10} />
+        <View style={styles.top}>
+          <IconTile
+            icon={contribution.status === "verified" ? "check" : contribution.status === "pending" ? "clock" : "x"}
+            tone={contribution.status === "verified" ? "kola" : contribution.status === "pending" ? "ochre" : "terracotta"}
+            size={52}
+            iconSize={26}
+          />
+          <Text variant="label" weight="regular" color="muted" align="center">
+            {formattedMonth} contribution
+          </Text>
+          <Text variant="amountXl" align="center" adjustsFontSizeToFit numberOfLines={1}>
+            {formatMoney(contribution.amount)}
+          </Text>
+          <View style={styles.badge}>
+            <Badge status={status.badge} label={status.label.toUpperCase()} />
+          </View>
+        </View>
 
-        <View style={styles.bottomPadding} />
-      </ScrollView>
-    </SafeAreaView>
+        {/* The tear line of a paper receipt */}
+        <View style={styles.tear}>
+          <View
+            style={[
+              styles.notch,
+              styles.notchLeft,
+              { backgroundColor: colors.sand, borderColor: colors.line },
+            ]}
+          />
+          <View style={styles.dashes}>
+            <View style={[styles.dashLine, { borderColor: colors.line }]} />
+          </View>
+          <View
+            style={[
+              styles.notch,
+              styles.notchRight,
+              { backgroundColor: colors.sand, borderColor: colors.line },
+            ]}
+          />
+        </View>
+
+        <View style={styles.details}>
+          {rows.map((row) => (
+            <View key={row.label} style={[styles.row, { borderBottomColor: colors.divider }]}>
+              <Text variant="body" color="muted">
+                {row.label}
+              </Text>
+              <Text variant="body" weight="semibold" align="right" selectable style={styles.value}>
+                {row.value}
+              </Text>
+              {"action" in row && row.action}
+            </View>
+          ))}
+          {funds.length > 0 && (
+            <View style={styles.shared}>
+              <Text variant="eyebrow" color="muted">
+                Shared into
+              </Text>
+              <View style={styles.funds}>
+                {funds.map((fund) => {
+                  const tone = TONES[FUND_TONES[fund.key]];
+                  return (
+                    <View key={fund.key} style={[styles.fund, { backgroundColor: colors[tone.fill] }]}>
+                      <Text variant="caption" color={tone.text}>
+                        {fund.label}
+                      </Text>
+                      <Text variant="body" weight="bold" color={tone.text}>
+                        {formatMoney(contribution.allocation[fund.key])}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+        </View>
+      </Card>
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      padding: theme.spacing.lg,
-    },
-    loadingContainer: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: theme.spacing["3xl"],
-    },
-    loadingText: {
-      fontFamily: font("body", "regular"),
-      fontSize: typography.size.base,
-      color: colors.onSurfaceVariant,
-      marginTop: theme.spacing.base,
-    },
-    errorContainer: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: theme.spacing["3xl"],
-      gap: theme.spacing.base,
-    },
-    errorText: {
-      fontFamily: font("body", "regular"),
-      fontSize: typography.size.base,
-      color: colors.error,
-      textAlign: "center",
-      marginTop: theme.spacing.base,
-    },
-    notFoundText: {
-      fontFamily: font("display", "bold"),
-      fontSize: typography.size.lg,
-      color: colors.onSurface,
-      marginTop: theme.spacing.base,
-    },
-    retryButton: {
-      backgroundColor: colors.primary,
-      paddingVertical: theme.spacing.base,
-      paddingHorizontal: theme.spacing.xl,
-      borderRadius: theme.borderRadius.lg,
-      marginTop: theme.spacing.base,
-    },
-    retryButtonText: {
-      fontFamily: font("body", "bold"),
-      fontSize: typography.size.base,
-      color: colors.onPrimary,
-    },
-    amountSection: {
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius["2xl"],
-      padding: theme.spacing["2xl"],
-      alignItems: "center",
-      marginBottom: theme.spacing.lg,
-      shadowColor: colors.ambientShadow,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 1,
-      shadowRadius: 8,
-      elevation: 2,
-      borderWidth: 1,
-      borderColor: `${colors.outline}30`,
-      overflow: "hidden",
-      position: "relative",
-    },
-    watermarkContainer: {
-      position: "absolute",
-      bottom: -20,
-      right: -20,
-    },
-    iconContainer: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: `${colors.primary}10`,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: theme.spacing.base,
-    },
-    amountLabel: {
-      ...typography.styles.sectionLabel,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-      letterSpacing: 2,
-      marginBottom: theme.spacing.xs,
-    },
-    amountValue: {
-      marginBottom: theme.spacing.base,
-    },
-    sectionCard: {
-      backgroundColor: colors.surfaceContainerLow,
-      borderWidth: 1,
-      borderColor: `${colors.outline}30`,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      gap: theme.spacing.base,
-    },
-    sectionTitle: {
-      ...typography.styles.sectionLabel,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-    },
-    detailsContainer: {
-      gap: theme.spacing.base,
-    },
-    actionsContainer: {
-      flexDirection: "row",
-      gap: theme.spacing.base,
-      marginTop: theme.spacing.lg,
-    },
-    actionButton: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: theme.spacing.sm,
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.xl,
-      paddingVertical: theme.spacing.lg,
-      borderWidth: 1,
-      borderColor: colors.outline,
-    },
-    actionButtonText: {
-      fontFamily: font("body", "bold"),
-      fontSize: typography.size.xs,
-      color: colors.onSurface,
-      textTransform: "uppercase",
-      letterSpacing: 1,
-    },
-    bottomPadding: {
-      height: 40,
-    },
-  });
+const styles = StyleSheet.create({
+  actions: { flexDirection: "row", gap: 10 },
+  action: { flex: 1 },
+  receipt: { borderRadius: radius.hero },
+  top: { alignItems: "center", gap: spacing[2], paddingTop: spacing[6], paddingHorizontal: spacing[5], paddingBottom: spacing[5] },
+  badge: { alignSelf: "center" },
+  tear: { flexDirection: "row", alignItems: "center" },
+  notch: { width: 14, height: 28, borderWidth: 1 },
+  notchLeft: { marginLeft: -1, borderLeftWidth: 0, borderTopRightRadius: 14, borderBottomRightRadius: 14 },
+  notchRight: { marginRight: -1, borderRightWidth: 0, borderTopLeftRadius: 14, borderBottomLeftRadius: 14 },
+  // Android only dashes a border that goes all the way round, so three sides are hidden.
+  dashes: { flex: 1, height: 2, overflow: "hidden" },
+  dashLine: { height: 8, borderWidth: 2, borderStyle: "dashed" },
+  details: { paddingHorizontal: spacing[5], paddingTop: spacing[2], paddingBottom: spacing[4] },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing[3], minHeight: 44, paddingVertical: 10, borderBottomWidth: 1 },
+  value: { flex: 1 },
+  shared: { paddingTop: 14, gap: 10 },
+  funds: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
+  fund: { flexGrow: 1, flexBasis: "30%", padding: 10, gap: 2, borderRadius: radius.md },
+});

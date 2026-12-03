@@ -3,7 +3,7 @@
 appId: com.nexahub.domicoop
 ---
 - extendedWaitUntil:
-    visible: "(Let's Get Started|Welcome Back!.*|Loans|Runtime version:.*|This is the developer menu.*)"
+    visible: "(Let's Get Started|Welcome back|Loans|Runtime version:.*|This is the developer menu.*)"
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 3000

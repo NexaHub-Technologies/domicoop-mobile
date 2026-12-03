@@ -11,9 +11,9 @@ env:
 - tapOn:
     id: "tab-contributions"
 - extendedWaitUntil:
-    visible: "Add Contribution"
+    visible: "Add"
     timeout: 15000
-- tapOn: "Add Contribution"
+- tapOn: "Add"
 - extendedWaitUntil:
     visible: "Pay with Paystack"
     timeout: 10000

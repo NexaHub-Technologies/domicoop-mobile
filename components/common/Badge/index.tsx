@@ -1,58 +1,48 @@
 import React from "react";
-import { View, Text, StyleSheet, ViewStyle } from "react-native";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
+import { StyleSheet, View } from "react-native";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius } from "@/constants/theme";
+import { Icon, type IconName } from "@/components/common/Icon";
+import { TONES, type Tone } from "@/components/common/IconTile";
+import { Text } from "@/components/common/Text";
 
-export type BadgeStatus = "success" | "warning" | "error" | "info" | "neutral";
+export type BadgeStatus = "success" | "pending" | "info" | "neutral" | "loan";
+
+const STATUS_TONE: Record<BadgeStatus, Tone> = {
+  success: "kola",
+  pending: "ochre",
+  info: "primary",
+  neutral: "neutral",
+  loan: "terracotta",
+};
 
 interface BadgeProps {
-  status: BadgeStatus;
   label: string;
-  /** Show the small status dot before the label */
-  dot?: boolean;
-  style?: ViewStyle;
+  status?: BadgeStatus;
+  icon?: IconName;
 }
 
-export const Badge: React.FC<BadgeProps> = ({ status, label, dot = true, style }) => {
+export const Badge: React.FC<BadgeProps> = ({ label, status = "neutral", icon }) => {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
-
-  const palette: Record<BadgeStatus, { bg: string; fg: string; dot: string }> = {
-    success: { bg: colors.successContainer, fg: colors.onSuccessContainer, dot: colors.success },
-    warning: { bg: colors.warningContainer, fg: colors.onWarningContainer, dot: colors.warning },
-    error: { bg: colors.errorContainer, fg: colors.onErrorContainer, dot: colors.error },
-    info: { bg: colors.infoContainer, fg: colors.onInfoContainer, dot: colors.info },
-    neutral: { bg: colors.surfaceContainerHigh, fg: colors.onSurfaceVariant, dot: colors.outline },
-  };
-  const tone = palette[status];
-
+  const tone = TONES[STATUS_TONE[status]];
   return (
-    <View style={[styles.container, { backgroundColor: tone.bg }, style]}>
-      {dot && <View style={[styles.dot, { backgroundColor: tone.dot }]} />}
-      <Text style={[styles.label, { color: tone.fg }]}>{label}</Text>
+    <View style={[styles.badge, { backgroundColor: colors[tone.fill] }]}>
+      {icon && <Icon name={icon} size={12} color={tone.text} strokeWidth={2.5} />}
+      <Text variant="micro" color={tone.text}>
+        {label}
+      </Text>
     </View>
   );
 };
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "flex-start",
-      paddingVertical: theme.spacing.xs,
-      paddingHorizontal: theme.spacing.base,
-      borderRadius: theme.borderRadius.full,
-      gap: theme.spacing.sm,
-    },
-    dot: {
-      width: 6,
-      height: 6,
-      borderRadius: theme.borderRadius.full,
-    },
-    label: {
-      ...theme.typography.styles.label,
-      fontSize: theme.typography.size.sm,
-      lineHeight: 16,
-    },
-  });
+const styles = StyleSheet.create({
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+  },
+});

@@ -8,29 +8,29 @@ env:
 - runScript:
     file: support/reset.js
 - runFlow: subflows/onboard.yaml
-- tapOn: "Sign in"
+- tapOn: "Already a member\\? Sign in"
 - extendedWaitUntil:
-    visible: "Welcome Back!.*"
+    visible: "Welcome back"
     timeout: 10000
 
-# Wrong password: the server's message, plus the set-password hint
-- tapOn: "name@institution.com"
+# Wrong password: the server's message. The set-password hint is always there.
+- tapOn: "name@email.com"
 - inputText: ${EMAIL}
-- tapOn: "••••••••"
+- tapOn: "Your password"
 - inputText: "not-the-right-password"
 - hideKeyboard
 - tapOn: "Sign In"
 - extendedWaitUntil:
     visible: "Invalid email or password"
     timeout: 15000
-- assertVisible: "First sign-in since the app update\\?.*"
+- assertVisible: "First time on the new app\\?.*"
 - assertNotVisible: "Loans"
 - takeScreenshot: login-01-wrong-password
 
 # The hint opens forgot-password with the email carried over
-- tapOn: "First sign-in since the app update\\?.*"
+- tapOn: "First time on the new app\\?.*"
 - extendedWaitUntil:
-    visible: "Forgot Password\\?"
+    visible: "Send reset code"
     timeout: 10000
 - assertVisible: ${EMAIL}
 - takeScreenshot: login-02-hint-opens-reset
@@ -38,13 +38,13 @@ env:
 # Back to welcome, then a clean sign-in form with the right password
 - back
 - back
-- tapOn: "Sign in"
+- tapOn: "Already a member\\? Sign in"
 - extendedWaitUntil:
-    visible: "Welcome Back!.*"
+    visible: "Welcome back"
     timeout: 10000
-- tapOn: "name@institution.com"
+- tapOn: "name@email.com"
 - inputText: ${EMAIL}
-- tapOn: "••••••••"
+- tapOn: "Your password"
 - inputText: ${MAESTRO_E2E_PASSWORD}
 - hideKeyboard
 - tapOn: "Sign In"
@@ -52,7 +52,7 @@ env:
     visible: "Loans"
     timeout: 30000
 - assertVisible: "Home"
-- assertVisible: "Contributions"
+- assertVisible: "Savings"
 - takeScreenshot: login-03-home
 
 # Log out from Profile
@@ -71,14 +71,14 @@ env:
     text: "Log Out"
     below: "Are you sure you want to log out.*"
 - extendedWaitUntil:
-    visible: "Welcome Back!.*"
+    visible: "Welcome back"
     timeout: 15000
 - takeScreenshot: login-04-signed-out
 
 # Relaunching keeps the member signed out
 - runFlow: subflows/relaunch.yaml
 - extendedWaitUntil:
-    visible: "(Let's Get Started|Welcome Back!.*)"
+    visible: "(Let's Get Started|Welcome back)"
     timeout: 60000
 - assertNotVisible: "Loans"
 - takeScreenshot: login-05-relaunch-signed-out

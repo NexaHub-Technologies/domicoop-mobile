@@ -1,40 +1,26 @@
-import React, { useState, useCallback } from "react";
-import { ScrollView, StyleSheet, RefreshControl } from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { ProfileHeader } from "@/components/profile/ProfileHeader";
-import { SettingsSection } from "@/components/profile/SettingsSection";
+import { spacing } from "@/constants/theme";
+import { profileSettings } from "@/constants/profile";
+import { Button } from "@/components/common/Button";
+import { ListCard } from "@/components/common/ListCard";
+import { ListRow } from "@/components/common/ListRow";
+import { Screen } from "@/components/common/Screen";
+import { SectionHeader } from "@/components/common/SectionHeader";
+import { TabTitle } from "@/components/common/TabTitle";
+import { Text } from "@/components/common/Text";
 import { ConfirmationModal } from "@/components/modals/ConfirmationModal";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { useProfile } from "@/hooks/useProfile";
+import { ProfileCard } from "@/components/profile/ProfileCard";
 import { useLogout } from "@/hooks/useLogout";
+import { useProfile } from "@/hooks/useProfile";
 
 export default function ProfileScreen() {
   const router = useRouter();
   const logout = useLogout();
-  const { data, isPending, isRefetching, refetch } = useProfile();
-  const profile = data ?? null;
-  const isLoading = isPending;
-  const refreshing = isRefetching;
-  const { colors, isDarkMode } = useTheme();
-  const dynamicStyles = React.useMemo(() => createStyles(colors), [colors]);
-
-  // Modal states
+  const { data: profile, isRefetching, refetch } = useProfile();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-
-  const onRefresh = useCallback(async () => {
-    await refetch();
-  }, [refetch]);
-
-  const handleLogout = () => {
-    setShowLogoutModal(true);
-  };
-
-  const handleDeleteAccount = () => {
-    setShowDeleteModal(true);
-  };
 
   const confirmLogout = async () => {
     setShowLogoutModal(false);
@@ -49,73 +35,78 @@ export default function ProfileScreen() {
   };
 
   return (
-    <SafeAreaView style={dynamicStyles.container} edges={["top"]}>
-      <StatusBar style={isDarkMode ? "light" : "dark"} />
-
-      {/* Fixed Header */}
-      <ProfileHeader profile={profile} isLoading={isLoading} />
-
-      {/* Scrollable Content */}
-      <ScrollView
-        style={dynamicStyles.scrollView}
-        contentContainerStyle={dynamicStyles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-          />
-        }
+    <>
+      <Screen
+        tab
+        refreshing={isRefetching}
+        onRefresh={() => void refetch()}
+        header={<TabTitle title="Profile" />}
       >
-        {/* Settings Sections */}
-        <SettingsSection onLogout={handleLogout} onDeleteAccount={handleDeleteAccount} />
+        <ProfileCard profile={profile ?? null} />
 
-        {/* Bottom padding for tab bar */}
-        <SafeAreaView edges={["bottom"]} style={dynamicStyles.bottomPadding} />
-      </ScrollView>
+        {profileSettings.map((section) => (
+          <View key={section.title} style={styles.section}>
+            <SectionHeader title={section.title} />
+            <ListCard>
+              {section.items.map((item) => (
+                <ListRow
+                  key={item.title}
+                  title={item.title}
+                  subtitle={item.subtitle}
+                  icon={item.icon}
+                  iconTone={item.tone}
+                  onPress={() => router.push(item.route)}
+                />
+              ))}
+            </ListCard>
+          </View>
+        ))}
 
-      {/* Logout Confirmation Modal */}
+        <View style={styles.actions}>
+          <Button
+            title="Log out"
+            variant="secondary"
+            onPress={() => setShowLogoutModal(true)}
+            style={styles.action}
+          />
+          <Button
+            title="Delete account"
+            variant="danger"
+            onPress={() => setShowDeleteModal(true)}
+            style={styles.action}
+          />
+        </View>
+        <Text variant="caption" color="muted" align="center">
+          DOMICOOP · Born to Dominate
+        </Text>
+      </Screen>
+
       <ConfirmationModal
         visible={showLogoutModal}
-        title="Log Out"
+        title="Log out"
         message="Are you sure you want to log out? You'll need to sign in again to access your account."
         confirmText="Log Out"
         cancelText="Cancel"
         onConfirm={confirmLogout}
         onCancel={() => setShowLogoutModal(false)}
-        isDestructive={false}
       />
 
-      {/* Delete Account Confirmation Modal */}
       <ConfirmationModal
         visible={showDeleteModal}
-        title="Delete Account"
+        title="Delete account"
         message="This action cannot be undone. All your data, including loans, savings, and transaction history will be permanently deleted."
         confirmText="Delete"
         cancelText="Cancel"
         onConfirm={confirmDeleteAccount}
         onCancel={() => setShowDeleteModal(false)}
-        isDestructive={true}
+        isDestructive
       />
-    </SafeAreaView>
+    </>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      paddingTop: 0,
-    },
-    bottomPadding: {
-      height: 100, // Extra space for tab bar
-    },
-  });
+const styles = StyleSheet.create({
+  section: { gap: spacing[3] },
+  actions: { flexDirection: "row", gap: 10 },
+  action: { flex: 1, paddingHorizontal: spacing[2] },
+});

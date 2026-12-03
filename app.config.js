@@ -67,9 +67,10 @@ export default {
           image: "./assets/images/splash-icon.png",
           imageWidth: 200,
           resizeMode: "contain",
-          backgroundColor: "#003cad",
+          // Cobalt, the same as the first screen (constants/theme/colors.ts).
+          backgroundColor: "#0B50DA",
           dark: {
-            backgroundColor: "#000000",
+            backgroundColor: "#2558C8",
           },
         },
       ],
@@ -78,7 +79,7 @@ export default {
         "expo-notifications",
         {
           icon: "./assets/images/android-icon-monochrome.png",
-          color: "#003cad",
+          color: "#0B50DA",
           defaultChannel: "default",
         },
       ],

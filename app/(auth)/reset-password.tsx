@@ -1,21 +1,19 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Input } from "@/components/common/Input";
-import { Button } from "@/components/common/Button";
-import { HeroSection } from "@/components/auth/HeroSection";
-import { BackButton } from "@/components/auth/BackButton";
-import { SecurityBadge } from "@/components/auth/SecurityBadge";
-import { FormCard } from "@/components/auth/FormCard";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { spacing } from "@/constants/theme";
+import { AuthHeading } from "@/components/auth/AuthHeading";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
-import { KeyboardAwareWrapper } from "@/components/auth/KeyboardAwareWrapper";
-import { useTheme } from "@/contexts/ThemeContext";
-import type { lightColors } from "@/contexts/ThemeContext";
+import { Button } from "@/components/common/Button";
+import { Input } from "@/components/common/Input";
+import { Notice } from "@/components/common/Notice";
+import { Screen } from "@/components/common/Screen";
+import { Text } from "@/components/common/Text";
+import { TextLink } from "@/components/common/TextLink";
+import { TopBar } from "@/components/common/TopBar";
+import { CodeInput } from "@/components/forms/CodeInput";
 import { auth } from "@/lib/api/auth.api";
 import { ApiError } from "@/lib/http";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
 
 const CODE_LENGTH = 6;
 
@@ -37,9 +35,6 @@ const describeResetError = (err: unknown): string => {
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors);
   const params = useLocalSearchParams<{ email?: string }>();
   const email = params.email ?? "";
   const [code, setCode] = useState("");
@@ -99,189 +94,93 @@ export default function ResetPasswordScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.backButtonContainer, { top: insets.top + theme.spacing.lg }]}>
-        <BackButton onPress={() => router.back()} />
+    <Screen
+      keyboard
+      header={<TopBar title="" onBack={() => router.back()} />}
+      contentStyle={styles.content}
+    >
+      <AuthHeading title="Reset password">
+        Enter the code we emailed to{" "}
+        <Text variant="bodyLg" weight="semibold">
+          {email || "you"}
+        </Text>{" "}
+        and choose a new password.
+      </AuthHeading>
+
+      <View style={styles.code}>
+        <CodeInput
+          label="Reset code"
+          value={code}
+          onChangeText={handleCodeChange}
+          length={CODE_LENGTH}
+          error={error}
+        />
+        <View style={styles.resend}>
+          <Text variant="label" weight="regular" color="muted">
+            Expires in 5 minutes
+          </Text>
+          <TextLink
+            title={isResending ? "Sending…" : "Send a new code"}
+            variant="label"
+            onPress={handleSendNewCode}
+            disabled={isResending}
+          />
+        </View>
+        <Notice
+          tone={notice ? "success" : "info"}
+          message={notice ?? "Can’t find the email? Check your spam folder."}
+        />
       </View>
 
-      <SecurityBadge
-        style={[styles.securityBadge, { top: insets.top + theme.spacing.lg }]}
+      <View style={styles.field}>
+        <Input
+          label="New password"
+          placeholder="Enter new password"
+          value={newPassword}
+          onChangeText={setNewPassword}
+          secureTextEntry
+          textContentType="newPassword"
+          autoComplete="new-password"
+          helper="Use 8+ characters with a mix of letters, numbers & symbols."
+        />
+        <PasswordStrength password={newPassword} />
+      </View>
+      <Input
+        label="Confirm password"
+        placeholder="Re-enter new password"
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        secureTextEntry
+        textContentType="newPassword"
+        autoComplete="new-password"
+        error={confirmPassword && !passwordsMatch ? "Passwords do not match" : undefined}
       />
 
-      <KeyboardAwareWrapper style={styles.wrapper}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <HeroSection
-            title="Reset Password"
-            subtitle="Enter the code we emailed you and choose a new password"
-            showLogo={false}
-            height={260}
-            imageSource={require("../../assets/images/auth/hero-password.jpg")}
-          />
-
-          <View style={styles.content}>
-            <FormCard overlap>
-              <Input
-                label="Email Address"
-                value={email}
-                onChangeText={() => {}}
-                editable={false}
-              />
-
-              <View>
-                <Input
-                  label="Reset Code"
-                  placeholder="6-digit code"
-                  value={code}
-                  onChangeText={handleCodeChange}
-                  keyboardType="number-pad"
-                  textContentType="oneTimeCode"
-                  autoComplete="one-time-code"
-                  maxLength={CODE_LENGTH}
-                  error={error}
-                />
-                <Text style={styles.requirementsText}>
-                  The code expires in 5 minutes. Check your spam folder if you
-                  don&apos;t see the email.
-                </Text>
-                <TouchableOpacity
-                  onPress={handleSendNewCode}
-                  disabled={isResending}
-                  style={styles.resendLink}
-                >
-                  <Text style={styles.signInLinkText}>
-                    {isResending ? "Sending…" : "Send a new code"}
-                  </Text>
-                </TouchableOpacity>
-                {notice && <Text style={styles.noticeText}>{notice}</Text>}
-              </View>
-
-              <View>
-                <Input
-                  label="New Password"
-                  placeholder="Enter new password"
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  secureTextEntry
-                />
-                <PasswordStrength password={newPassword} />
-                <Text style={styles.requirementsText}>
-                  Use 8+ characters with a mix of letters, numbers & symbols.
-                </Text>
-              </View>
-
-              <Input
-                label="Confirm Password"
-                placeholder="Re-enter new password"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
-                error={
-                  confirmPassword && !passwordsMatch
-                    ? "Passwords do not match"
-                    : undefined
-                }
-              />
-
-              <Button
-                title="Update Password"
-                onPress={handleUpdatePassword}
-                variant="primary"
-                size="lg"
-                fullWidth
-                icon="arrow-forward"
-                loading={isSubmitting}
-                disabled={!canSubmit}
-              />
-
-              <TouchableOpacity onPress={handleSignIn} style={styles.signInLink}>
-                <Text style={styles.signInText}>
-                  Remembered your password?{" "}
-                  <Text style={styles.signInLinkText}>Sign In</Text>
-                </Text>
-              </TouchableOpacity>
-            </FormCard>
-          </View>
-        </ScrollView>
-      </KeyboardAwareWrapper>
-    </View>
+      <View style={styles.spacer} />
+      <Button
+        title="Update password"
+        onPress={handleUpdatePassword}
+        loading={isSubmitting}
+        disabled={!canSubmit}
+        fullWidth
+      />
+      <Pressable accessibilityRole="button" onPress={handleSignIn} style={styles.link}>
+        <Text variant="body" color="muted" align="center">
+          Remembered it?{" "}
+          <Text variant="body" weight="bold" color="primaryText">
+            Back to sign in
+          </Text>
+        </Text>
+      </Pressable>
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    wrapper: {
-      flex: 1,
-    },
-    backButtonContainer: {
-      position: "absolute",
-      left: theme.spacing.lg,
-      zIndex: 20,
-    },
-    securityBadge: {
-      position: "absolute",
-      right: theme.spacing.lg,
-      zIndex: 10,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
-    },
-    content: {
-      paddingHorizontal: theme.spacing["2xl"],
-      paddingTop: -32,
-      paddingBottom: theme.spacing["3xl"],
-      maxWidth: 400,
-      alignSelf: "center",
-      width: "100%",
-    },
-    strengthContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: theme.spacing.sm,
-      marginLeft: theme.spacing.base,
-    },
-    requirementsText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      marginTop: theme.spacing.sm,
-      marginLeft: theme.spacing.base,
-    },
-    signInLink: {
-      alignItems: "center",
-      marginTop: theme.spacing.sm,
-    },
-    resendLink: {
-      alignSelf: "flex-start",
-      marginTop: theme.spacing.md,
-      marginLeft: theme.spacing.base,
-      paddingVertical: theme.spacing.xs,
-    },
-    noticeText: {
-      fontFamily: font("body", "medium"),
-      fontSize: theme.typography.size.xs,
-      color: colors.primaryBright,
-      marginTop: theme.spacing.xs,
-      marginLeft: theme.spacing.base,
-    },
-    signInText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    signInLinkText: {
-      color: colors.primaryBright,
-      fontFamily: font("body", "bold"),
-    },
-  });
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: spacing[6], paddingTop: spacing[4], gap: spacing[5] },
+  code: { gap: spacing[2] },
+  resend: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  field: { gap: spacing[2] },
+  spacer: { flex: 1 },
+  link: { minHeight: 44, justifyContent: "center" },
+});

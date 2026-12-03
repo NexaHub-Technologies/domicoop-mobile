@@ -44,7 +44,7 @@ export default function Index() {
       {target ? (
         <Redirect href={target} />
       ) : (
-        <View style={{ flex: 1, backgroundColor: colors.background }} />
+        <View style={{ flex: 1, backgroundColor: colors.sand }} />
       )}
     </>
   );

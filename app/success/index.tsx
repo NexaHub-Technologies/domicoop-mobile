@@ -1,113 +1,109 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
-import { MaterialIcons } from "@expo/vector-icons";
-import Animated, { FadeInUp, ZoomIn } from "react-native-reanimated";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { typography } from "@/constants/typography";
+import Svg, { Circle, Path } from "react-native-svg";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
 import { Button } from "@/components/common/Button";
-import { Money } from "@/components/common/Money";
+import { Screen } from "@/components/common/Screen";
+import { Text } from "@/components/common/Text";
 
+const NEXT = {
+  contributions: { label: "View my savings", route: "/(tabs)/contributions" },
+  loans: { label: "View my loans", route: "/(tabs)/loans" },
+} as const;
+
+/** The last screen of a payment. */
 export default function SuccessScreen() {
   const router = useRouter();
-  const { colors, isDarkMode } = useTheme();
-  const styles = createStyles(colors);
   const params = useLocalSearchParams<{
     title?: string;
     message?: string;
-    amount?: string;
+    /** The Paystack reference. */
+    reference?: string;
+    /** The tab that shows the result. */
+    next?: keyof typeof NEXT;
   }>();
+  const next = params.next && NEXT[params.next];
 
-  const amount = params.amount ? Number(params.amount) : null;
-
-  const handleDone = () => {
-    router.dismissAll();
-    router.replace("/(tabs)");
+  const goTo = (route: "/(tabs)" | (typeof NEXT)[keyof typeof NEXT]["route"]) => {
+    if (router.canDismiss()) router.dismissAll();
+    router.replace(route);
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style={isDarkMode ? "light" : "dark"} />
-      <View style={styles.content}>
-        <Animated.View entering={ZoomIn.delay(100).duration(400)}>
-          <LinearGradient
-            colors={colors.brandGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.iconCircle}
-          >
-            <MaterialIcons name="check" size={44} color={colors.onPrimary} />
-          </LinearGradient>
-        </Animated.View>
-
-        <Animated.Text entering={FadeInUp.delay(250).duration(400)} style={styles.title}>
+    <Screen
+      contentStyle={styles.content}
+      footer={
+        <>
+          <Button title="Back to home" onPress={() => goTo("/(tabs)")} fullWidth />
+          {next && (
+            <Button title={next.label} onPress={() => goTo(next.route)} variant="secondary" fullWidth />
+          )}
+        </>
+      }
+    >
+      <DoneMark />
+      <View style={styles.text}>
+        <Text variant="titleXl" align="center" accessibilityRole="header">
           {params.title || "All done"}
-        </Animated.Text>
-
-        {amount !== null && !Number.isNaN(amount) && (
-          <Animated.View entering={FadeInUp.delay(320).duration(400)}>
-            <Money amount={amount} size="xl" style={styles.amount} />
-          </Animated.View>
-        )}
-
-        <Animated.Text entering={FadeInUp.delay(400).duration(400)} style={styles.message}>
-          {params.message || "Your transaction was completed successfully."}
-        </Animated.Text>
+        </Text>
+        <Text variant="bodyLg" color="muted" align="center">
+          {params.message || "Your payment went through."}
+        </Text>
       </View>
-
-      <Animated.View entering={FadeInUp.delay(500).duration(400)} style={styles.footer}>
-        <Button title="Back to Home" onPress={handleDone} variant="primary" size="lg" fullWidth />
-      </Animated.View>
-    </SafeAreaView>
+      {!!params.reference && <Reference value={params.reference} />}
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    content: {
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-      paddingHorizontal: theme.spacing["2xl"],
-    },
-    iconCircle: {
-      width: 96,
-      height: 96,
-      borderRadius: theme.borderRadius.full,
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: theme.spacing["2xl"],
-      shadowColor: colors.primary,
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.35,
-      shadowRadius: 20,
-      elevation: 10,
-    },
-    title: {
-      ...typography.styles.screenTitle,
-      color: colors.onSurface,
-      textAlign: "center",
-      marginBottom: theme.spacing.base,
-    },
-    amount: {
-      marginBottom: theme.spacing.base,
-    },
-    message: {
-      ...typography.styles.bodyText,
-      color: colors.onSurfaceVariant,
-      textAlign: "center",
-      maxWidth: 280,
-    },
-    footer: {
-      paddingHorizontal: theme.spacing["2xl"],
-      paddingBottom: theme.spacing["2xl"],
-    },
-  });
+/** A tick inside rings, like a stamp in a passbook. */
+const DoneMark: React.FC = () => {
+  const { colors } = useTheme();
+  return (
+    <Svg width={180} height={180} viewBox="0 0 180 180">
+      <Circle cx={90} cy={90} r={86} fill="none" stroke={colors.ochre} strokeWidth={2} strokeDasharray="4 8" />
+      <Circle cx={90} cy={90} r={70} fill={colors.kolaTint} />
+      <Circle cx={90} cy={90} r={70} fill="none" stroke={colors.ochre} strokeWidth={4} strokeDasharray="18 10" />
+      <Circle cx={90} cy={90} r={48} fill={colors.kola} />
+      <Path
+        d="M70 91l13 13 27-28"
+        fill="none"
+        stroke={colors.onPrimary}
+        strokeWidth={8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+};
+
+const Reference: React.FC<{ value: string }> = ({ value }) => {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.reference, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+      <Text variant="body" color="muted">
+        Reference
+      </Text>
+      <Text variant="body" weight="semibold" align="right" selectable style={styles.value}>
+        {value}
+      </Text>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  content: { justifyContent: "center", alignItems: "center", paddingHorizontal: 28, paddingVertical: spacing[6] },
+  text: { gap: 10 },
+  reference: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[4],
+    alignSelf: "stretch",
+    paddingVertical: 14,
+    paddingHorizontal: spacing[4],
+    borderRadius: radius.button,
+    borderWidth: 1,
+  },
+  value: { flex: 1 },
+});

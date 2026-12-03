@@ -3,13 +3,13 @@
 appId: com.nexahub.domicoop
 ---
 - runFlow: onboard.yaml
-- tapOn: "Sign in"
+- tapOn: "Already a member\\? Sign in"
 - extendedWaitUntil:
-    visible: "Welcome Back!.*"
+    visible: "Welcome back"
     timeout: 10000
-- tapOn: "name@institution.com"
+- tapOn: "name@email.com"
 - inputText: ${EMAIL}
-- tapOn: "••••••••"
+- tapOn: "Your password"
 - inputText: ${MAESTRO_E2E_PASSWORD}
 - hideKeyboard
 - tapOn: "Sign In"

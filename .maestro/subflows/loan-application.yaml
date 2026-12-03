@@ -85,13 +85,13 @@ appId: com.nexahub.domicoop
 
 # Step 5: review shows the totals; the borrower signs
 - scrollUntilVisible:
-    element: "Loan Principal Requested"
+    element: "Loan principal"
     direction: UP
 - scrollUntilVisible:
     element: "Total Repayable"
     direction: DOWN
 - assertVisible: "Total Interest"
-- assertVisible: "Guarantors Confirmed \\(3/3\\)"
+- assertVisible: "3 of 3 signed"
 - runFlow:
     file: sign-pad.yaml
     env:

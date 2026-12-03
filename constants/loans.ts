@@ -1,6 +1,6 @@
 // Loan product configuration and helpers (extracted from the retired data/mockData.ts).
 
-import type { LoanType, LoanTypeConfig } from "@/lib/types/loans";
+import type { Loan, LoanType, LoanTypeConfig } from "@/lib/types/loans";
 
 // Shown until GET /loans/terms answers, and when it can't be reached. The
 // server's terms are the real ones: it checks every application and sets the
@@ -24,43 +24,13 @@ export const loanConfig = {
 export const installmentCount = (term: number): number =>
   Math.max(term - loanConfig.graceMonths, 0);
 
-// Loan types with styling — the 5 categories accepted by the API.
+// The 5 loan types the API accepts.
 export const loanTypes: LoanTypeConfig[] = [
-  {
-    id: "business",
-    label: "Business",
-    icon: "storefront",
-    color: "#0b50da",
-    bgColor: "#eff6ff",
-  },
-  {
-    id: "education",
-    label: "Education",
-    icon: "school",
-    color: "#7c3aed",
-    bgColor: "#f3e8ff",
-  },
-  {
-    id: "emergency",
-    label: "Emergency",
-    icon: "emergency",
-    color: "#ea580c",
-    bgColor: "#fff7ed",
-  },
-  {
-    id: "housing",
-    label: "Housing",
-    icon: "home-repair-service",
-    color: "#16a34a",
-    bgColor: "#f0fdf4",
-  },
-  {
-    id: "personal",
-    label: "Personal",
-    icon: "account-circle",
-    color: "#4f46e5",
-    bgColor: "#eef2ff",
-  },
+  { id: "business", label: "Business", icon: "store", tone: "primary" },
+  { id: "education", label: "Education", icon: "graduation-cap", tone: "neutral" },
+  { id: "emergency", label: "Emergency", icon: "triangle-alert", tone: "terracotta" },
+  { id: "housing", label: "Housing", icon: "house", tone: "kola" },
+  { id: "personal", label: "Personal", icon: "user", tone: "ochre" },
 ];
 
 export const getLoanTypeConfig = (type: LoanType): LoanTypeConfig => {
@@ -123,10 +93,13 @@ export const buildSchedulePreview = (
 };
 
 
-export const loanInsights = [
-  "Paying just ₦5,000 extra per month on your loans can save you significant interest over time.",
-  "Consider consolidating multiple loans to get a lower overall interest rate.",
-  "Setting up automatic payments ensures you never miss a due date.",
-  "Making bi-weekly payments instead of monthly can help you pay off loans faster.",
-  "Review your loan terms regularly - refinancing might save you money.",
-];
+/**
+ * What a loan costs in total and how much of it is paid. A loan's balance starts
+ * at the amount plus its interest, so progress is measured against that, not
+ * against the amount borrowed.
+ */
+export const getRepayment = (loan: Pick<Loan, "totalAmount" | "termMonths" | "interestRate" | "remainingBalance">) => {
+  const { totalRepayment } = calculateLoan(loan.totalAmount, loan.termMonths, loan.interestRate);
+  const paid = Math.max(0, totalRepayment - loan.remainingBalance);
+  return { total: totalRepayment, paid, progress: totalRepayment > 0 ? paid / totalRepayment : 0 };
+};

@@ -1,72 +1,45 @@
 import React, { useEffect } from "react";
-import { StyleSheet, ViewStyle, DimensionValue } from "react-native";
+import { type DimensionValue, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
-  useSharedValue,
   useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
   withRepeat,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-
-type SkeletonVariant = "text" | "card" | "row" | "circle";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius } from "@/constants/theme";
 
 interface SkeletonProps {
-  variant?: SkeletonVariant;
   width?: DimensionValue;
   height?: DimensionValue;
-  style?: ViewStyle;
+  borderRadius?: number;
+  style?: StyleProp<ViewStyle>;
 }
 
-const VARIANT_DEFAULTS: Record<SkeletonVariant, ViewStyle> = {
-  text: { width: "60%", height: 14, borderRadius: theme.borderRadius.sm },
-  card: { width: "100%", height: 120, borderRadius: theme.borderRadius["2xl"] },
-  row: { width: "100%", height: 56, borderRadius: theme.borderRadius.lg },
-  circle: { width: 40, height: 40, borderRadius: theme.borderRadius.full },
-};
-
+/** A soft block that holds the place of content while it loads. */
 export const Skeleton: React.FC<SkeletonProps> = ({
-  variant = "text",
-  width,
-  height,
+  width = "100%",
+  height = 16,
+  borderRadius = radius.sm,
   style,
 }) => {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
-  const opacity = useSharedValue(0.5);
+  const reducedMotion = useReducedMotion();
+  const opacity = useSharedValue(1);
 
   useEffect(() => {
+    if (reducedMotion) return;
     opacity.value = withRepeat(
-      withSequence(
-        withTiming(1, { duration: 600 }),
-        withTiming(0.5, { duration: 600 }),
-      ),
+      withSequence(withTiming(0.5, { duration: 700 }), withTiming(1, { duration: 700 })),
       -1,
     );
-  }, [opacity]);
+  }, [opacity, reducedMotion]);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
+  const pulse = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <Animated.View
-      style={[
-        styles.base,
-        VARIANT_DEFAULTS[variant],
-        width !== undefined && { width },
-        height !== undefined && { height },
-        animatedStyle,
-        style,
-      ]}
-    />
+    <Animated.View style={[{ width, height, borderRadius, backgroundColor: colors.surfaceSunken }, pulse, style]} />
   );
 };
-
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    base: {
-      backgroundColor: colors.surfaceContainerHigh,
-    },
-  });

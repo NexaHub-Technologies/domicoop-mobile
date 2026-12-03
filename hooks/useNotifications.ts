@@ -158,6 +158,7 @@ export function useNotifications() {
 
   return {
     notifications,
+    total: page1?.total ?? 0,
     unreadCount,
     isLoading: query.isLoading,
     isRefreshing: query.isRefreshing,

@@ -1,32 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInUp } from 'react-native-reanimated';
-import { useTheme, lightColors } from '@/contexts/ThemeContext';
-import { theme } from '@/styles/theme';
-import { typography } from '@/constants/typography';
-import { createElevation } from '@/constants/theme';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
+import { useQueryClient } from '@tanstack/react-query';
+import { radius, spacing } from '@/constants/theme';
+import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/common/Button';
+import { Card } from '@/components/common/Card';
+import { Icon } from '@/components/common/Icon';
 import { Input } from '@/components/common/Input';
+import { Screen } from '@/components/common/Screen';
+import { Skeleton } from '@/components/common/Skeleton';
+import { Text } from '@/components/common/Text';
+import { TopBar } from '@/components/common/TopBar';
 import { DropdownSelect } from '@/components/forms/DropdownSelect';
-import { auth } from "@/lib/api/auth.api";
-import { members } from "@/lib/api/members.api";
-import { refusalReason } from "@/lib/payments";
-import { useQueryClient } from "@tanstack/react-query";
-import { PROFILE_QUERY_KEY } from "@/hooks/useProfile";
 import { InfoModal } from '@/components/modals/InfoModal';
 import { PasswordModal } from '@/components/modals/PasswordModal';
+import { PROFILE_QUERY_KEY } from '@/hooks/useProfile';
+import { auth } from '@/lib/api/auth.api';
+import { members } from '@/lib/api/members.api';
+import { refusalReason } from '@/lib/payments';
+import { session } from '@/lib/session';
+import type { Profile } from '@/lib/types/sign-up';
 
 const NIGERIAN_BANKS = [
   { value: '044', label: 'Access Bank' },
@@ -57,10 +51,8 @@ const NIGERIAN_BANKS = [
 export default function EditProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { colors, isDarkMode } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors, insets.bottom);
-  const elevations = createElevation(colors);
+  const [member, setMember] = useState<Profile | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -80,11 +72,13 @@ export default function EditProfileScreen() {
 
   useEffect(() => {
     loadProfile();
+    session.getEmail().then(setEmail, () => {});
   }, []);
 
   const loadProfile = async () => {
     try {
       const profile = await members.getProfile();
+      setMember(profile);
       setFormData({
         full_name: profile.full_name || '',
         phone: profile.phone || '',
@@ -151,137 +145,100 @@ export default function EditProfileScreen() {
     }));
   };
 
+  const header = <TopBar title="Edit profile" onBack={handleBack} />;
+
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
-      </SafeAreaView>
+      <Screen header={header}>
+        <Skeleton height={360} borderRadius={radius.card} />
+        <Skeleton height={240} borderRadius={radius.card} />
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-
-      <ScreenHeader title="Edit Profile" onBack={handleBack} />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
+    <>
+      <Screen
+        keyboard
+        header={header}
+        footer={
+          <Button title="Save changes" onPress={() => handleSave()} loading={isSaving} fullWidth />
+        }
+        contentStyle={styles.content}
       >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Personal Information Section */}
-          <Animated.View entering={FadeInUp.delay(100).duration(400)} style={styles.section}>
-            <Text style={styles.sectionTitle}>Personal Information</Text>
-
-            <View style={styles.fieldGroup}>
-              <Input
-                label="Full Name"
-                placeholder="Enter your full name"
-                value={formData.full_name}
-                onChangeText={(text) => setFormData((prev) => ({ ...prev, full_name: text }))}
-                leftIcon="person"
-              />
-
-              <Input
-                label="Phone Number"
-                placeholder="+234 801 234 5678"
-                value={formData.phone}
-                onChangeText={(text) => setFormData((prev) => ({ ...prev, phone: text }))}
-                keyboardType="phone-pad"
-                leftIcon="phone-iphone"
-              />
-
-              <Input
-                label="Address"
-                placeholder="Enter your address"
-                value={formData.address}
-                onChangeText={(text) => setFormData((prev) => ({ ...prev, address: text }))}
-                multiline
-                leftIcon="location-on"
-              />
-
-              <View>
-                <Input
-                  label="Next of Kin"
-                  placeholder="Name - Phone Number"
-                  value={formData.next_of_kin}
-                  onChangeText={(text) =>
-                    setFormData((prev) => ({ ...prev, next_of_kin: text }))
-                  }
-                  leftIcon="people"
-                  helper="Emergency contact person"
-                />
-              </View>
-            </View>
-          </Animated.View>
-
-          {/* Bank Details Section */}
-          <Animated.View entering={FadeInUp.delay(200).duration(400)} style={styles.section}>
-            <Text style={styles.sectionTitle}>Bank Details</Text>
-
-            <View style={styles.fieldGroup}>
-              <DropdownSelect
-                label="Bank"
-                value={formData.bank_code}
-                options={NIGERIAN_BANKS}
-                onSelect={handleBankSelect}
-                placeholder="Select your bank"
-                icon="account-balance"
-              />
-
-              <View>
-                <Input
-                  label="Account Number"
-                  placeholder="1234567890"
-                  value={formData.bank_account}
-                  onChangeText={(text) =>
-                    setFormData((prev) => ({ ...prev, bank_account: text }))
-                  }
-                  keyboardType="numeric"
-                  leftIcon="account-balance"
-                  helper="10-digit bank account number"
-                />
-              </View>
-            </View>
-          </Animated.View>
-
-          {/* Bottom padding */}
-          <View style={styles.bottomPadding} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      {/* Save Button */}
-      <Animated.View
-        entering={FadeInUp.delay(300).duration(400)}
-        style={[styles.buttonContainer, elevations.raised]}
-      >
-        {isSaving ? (
-          <View style={[styles.submitButton, styles.submitButtonDisabled]}>
-            <ActivityIndicator size="small" color={colors.onPrimary} />
+        {member && (
+          <View style={styles.who}>
+            <Avatar name={member.full_name} image={member.avatar_url} size={82} ring />
+            <Text variant="label" weight="regular" color="muted" align="center">
+              {[email, member.member_no].filter(Boolean).join(' · ')}
+            </Text>
           </View>
-        ) : (
-          <Button
-            title="Save Changes"
-            onPress={() => handleSave()}
-            variant="primary"
-            size="lg"
-            icon="check-circle"
-            iconPosition="right"
-            fullWidth
-          />
         )}
-      </Animated.View>
 
-      {/* Success Modal */}
+        <Card style={styles.card}>
+          <Text variant="titleSm" accessibilityRole="header">
+            Personal information
+          </Text>
+          <Input
+            label="Full name"
+            placeholder="Enter your full name"
+            value={formData.full_name}
+            onChangeText={(text) => setFormData((prev) => ({ ...prev, full_name: text }))}
+            autoCapitalize="words"
+          />
+          <Input
+            label="Phone number"
+            placeholder="+234 801 234 5678"
+            value={formData.phone}
+            onChangeText={(text) => setFormData((prev) => ({ ...prev, phone: text }))}
+            keyboardType="phone-pad"
+          />
+          <Input
+            label="Address"
+            placeholder="Enter your address"
+            value={formData.address}
+            onChangeText={(text) => setFormData((prev) => ({ ...prev, address: text }))}
+            autoCapitalize="sentences"
+            multiline
+          />
+          <Input
+            label="Next of kin"
+            placeholder="Name – phone number"
+            value={formData.next_of_kin}
+            onChangeText={(text) => setFormData((prev) => ({ ...prev, next_of_kin: text }))}
+            autoCapitalize="words"
+            helper="We call this person in an emergency"
+          />
+        </Card>
+
+        <Card style={styles.card}>
+          <Text variant="titleSm" accessibilityRole="header">
+            Bank details
+          </Text>
+          <DropdownSelect
+            label="Bank"
+            value={formData.bank_code}
+            options={NIGERIAN_BANKS}
+            onSelect={handleBankSelect}
+            placeholder="Select your bank"
+          />
+          <Input
+            label="Account number"
+            placeholder="1234567890"
+            value={formData.bank_account}
+            onChangeText={(text) => setFormData((prev) => ({ ...prev, bank_account: text }))}
+            keyboardType="numeric"
+            helper="10 digits"
+          />
+          <View style={styles.note}>
+            <Icon name="lock" size={16} color="muted" />
+            <Text variant="caption" color="muted" style={styles.noteText}>
+              Changing your bank asks for your password. Loans and dividends are paid to this account.
+            </Text>
+          </View>
+        </Card>
+      </Screen>
+
       <InfoModal
         visible={savedMessage !== null}
         onClose={() => {
@@ -289,8 +246,7 @@ export default function EditProfileScreen() {
           router.back();
         }}
         icon="check-circle"
-        iconColor={colors.success || colors.primary}
-        title="Profile Updated"
+        title="Profile updated"
         message={savedMessage ?? ''}
         primaryButtonText="Done"
         showCloseButton={false}
@@ -300,8 +256,8 @@ export default function EditProfileScreen() {
         visible={saveError !== null}
         onClose={() => setSaveError(null)}
         icon="info"
-        iconColor={colors.error}
-        title="Not Saved"
+        tone="terracotta"
+        title="Not saved"
         message={saveError ?? ''}
         showCloseButton={false}
       />
@@ -312,63 +268,14 @@ export default function EditProfileScreen() {
         onSubmit={handlePassword}
         onCancel={() => setAskPassword(false)}
       />
-    </SafeAreaView>
+    </>
   );
 }
 
-const createStyles = (colors: typeof lightColors, bottomInset: number) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    loadingContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      padding: theme.spacing.lg,
-    },
-    section: {
-      marginBottom: theme.spacing.xl,
-    },
-    sectionTitle: {
-      ...typography.styles.sectionLabel,
-      color: colors.onSurfaceVariant,
-      marginBottom: theme.spacing.lg,
-    },
-    fieldGroup: {
-      gap: theme.spacing.lg,
-    },
-    bottomPadding: {
-      height: 100,
-    },
-    buttonContainer: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      padding: theme.spacing.lg,
-      paddingBottom: Math.max(bottomInset, theme.spacing.lg) + theme.spacing.lg,
-      backgroundColor: colors.background,
-    },
-    submitButton: {
-      backgroundColor: colors.primary,
-      borderRadius: theme.borderRadius.xl,
-      paddingVertical: theme.spacing.lg,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: theme.spacing.sm,
-    },
-    submitButtonDisabled: {
-      opacity: 0.7,
-    },
-  });
+const styles = StyleSheet.create({
+  content: { gap: spacing[5], paddingTop: spacing[2] },
+  who: { alignItems: 'center', gap: 10 },
+  card: { gap: 14 },
+  note: { flexDirection: 'row', gap: spacing[2] },
+  noteText: { flex: 1 },
+});
