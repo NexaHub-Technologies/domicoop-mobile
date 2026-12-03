@@ -24,10 +24,17 @@ import { Input } from "@/components/common/Input";
 import { getContributionMonths, MIN_CONTRIBUTION_AMOUNT } from "@/constants/contributions";
 import { SuccessModal } from "@/components/modals/SuccessModal";
 import { usePaystackPayment } from "@/hooks/usePaystackPayment";
+import { useContributions } from "@/hooks/useContributions";
 import { contributionsApi } from "@/lib/api/contributions.api";
-import { ApiError } from "@/lib/http";
+import { paymentsApi } from "@/lib/api/payments.api";
+import { beingChecked, couldNotStart, refusalReason, verifyWithRetry } from "@/lib/payments";
+import type { Checkout } from "@/lib/types/payments";
 import { InfoModal } from "@/components/modals/InfoModal";
-import { getAllocationSummary } from "@/lib/utils/contributionAllocation";
+import {
+  calculateAllocation,
+  sumAllocations,
+  summarize,
+} from "@/lib/utils/contributionAllocation";
 import { AllocationBreakdown } from "@/components/savings/AllocationBreakdown";
 import { parseNairaInput } from "@/lib/utils/currency";
 
@@ -36,7 +43,8 @@ export default function AddContributionScreen() {
   const { colors, isDarkMode } = useTheme();
   const styles = getStyles(colors);
   const elevations = createElevation(colors);
-  const { initiateContributionPayment } = usePaystackPayment();
+  const { pay } = usePaystackPayment();
+  const { contributions } = useContributions();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -86,80 +94,52 @@ export default function AddContributionScreen() {
     const selectedMonthLabel =
       contributionMonths.find((m) => m.value === month)?.label || month;
 
-    initiateContributionPayment({
-      amount: numericAmount,
-      metadata: {
-        custom_fields: [
-          {
-            display_name: "Contribution Month",
-            variable_name: "contribution_month",
-            value: selectedMonthLabel,
-          },
-          // The verify endpoint takes no notes; keep them on the Paystack
-          // transaction so they aren't lost.
-          ...(notes.trim()
-            ? [
-                {
-                  display_name: "Notes",
-                  variable_name: "notes",
-                  value: notes.trim(),
-                },
-              ]
-            : []),
-        ],
-      },
-      onSuccess: async (response) => {
-        // The server verifies the reference with Paystack and derives the
-        // amount, member, and status from the verified transaction.
+    let checkout: Checkout;
+    try {
+      checkout = await paymentsApi.startContribution({
+        amount: numericAmount,
+        month,
+        ...(notes.trim() && { notes: notes.trim() }),
+      });
+    } catch (error) {
+      setIsSubmitting(false);
+      setErrorModal({
+        visible: true,
+        title: "Payment Not Started",
+        message: couldNotStart(error),
+      });
+      return;
+    }
+
+    pay({
+      checkout,
+      title: "Contribution",
+      details: { Month: selectedMonthLabel },
+      onSuccess: async ({ reference }) => {
+        // The server checks the reference with Paystack and credits the
+        // amount and month it wrote down when the payment was started.
         let stored = false;
-        // A verified charge under ₦5,000 is rejected with 422
-        // { reason: "below_minimum" } — deterministic, so don't retry it and
-        // tell the member exactly why (currency-contract.md).
-        let belowMinimum = false;
+        let checking = false;
         let suspended = false;
         try {
-          const [yearStr] = month.split("-");
-          const input = {
-            reference: response.reference,
-            month,
-            year: parseInt(yearStr, 10),
-          };
-          // The charge can take a moment to settle after checkout;
-          // verified: false is safe to retry.
-          for (let attempt = 0; attempt < 3; attempt++) {
-            if (attempt > 0) await new Promise((r) => setTimeout(r, 2500));
-            const result = await contributionsApi.verifyContribution(input);
-            if (result.verified) {
-              stored = true;
-              break;
-            }
-          }
-        } catch (storeError) {
-          const reason =
-            storeError instanceof ApiError &&
-            storeError.body &&
-            typeof storeError.body === "object"
-              ? (storeError.body as { reason?: string }).reason
-              : undefined;
-          belowMinimum = reason === "below_minimum";
-          suspended = storeError instanceof ApiError && storeError.status === 403;
-          console.error(
-            "Failed to verify contribution:",
-            storeError,
-            storeError instanceof ApiError ? storeError.body : "",
+          const result = await verifyWithRetry(() =>
+            contributionsApi.verifyContribution({ reference }),
           );
+          stored = result.verified;
+          checking = result.beingChecked;
+        } catch (storeError) {
+          suspended = refusalReason(storeError) === "suspended";
+          console.error("Failed to verify contribution:", storeError);
         }
 
         setIsSubmitting(false);
         if (stored) {
           setShowSuccess(true);
-        } else if (belowMinimum) {
+        } else if (checking) {
           setErrorModal({
             visible: true,
-            title: "Below Minimum Contribution",
-            message:
-              `Contributions must be at least ₦${MIN_CONTRIBUTION_AMOUNT.toLocaleString()}, but the payment came through for less, so it couldn't be recorded. ` +
-              `Please contact support with this reference for a refund or top-up: ${response.reference}`,
+            title: "Payment Being Checked",
+            message: beingChecked(reference),
           });
         } else if (suspended) {
           setErrorModal({
@@ -167,17 +147,18 @@ export default function AddContributionScreen() {
             title: "Account Suspended",
             message:
               `Your account is suspended, so this contribution couldn't be recorded. ` +
-              `Please contact support for assistance and share this transaction reference: ${response.reference}`,
+              `Please contact support for assistance and share this transaction reference: ${reference}`,
           });
         } else {
           // Money left the member's account but the contribution wasn't
-          // recorded — never present this as a plain success.
+          // recorded — never present this as a plain success. The server also
+          // checks every open payment itself, so it is not lost.
           setErrorModal({
             visible: true,
-            title: "Payment Received, Not Yet Recorded",
+            title: "Payment Not Yet Recorded",
             message:
-              `Your payment was successful, but we couldn't record the contribution on your account right now. ` +
-              `Please contact support and share this transaction reference so it can be applied: ${response.reference}`,
+              "Paystack has not confirmed your payment to us yet. We will add it once it does, so you do not need to pay again. " +
+              `If it is not on your account tomorrow, contact support with this reference: ${reference}`,
           });
         }
       },
@@ -215,8 +196,16 @@ export default function AddContributionScreen() {
   const isBelowMinimum =
     hasTypedAmount && numericAmount > 0 && numericAmount < MIN_CONTRIBUTION_AMOUNT;
   const isAmountValid = !hasTypedAmount || numericAmount >= MIN_CONTRIBUTION_AMOUNT;
+  // What this month's earlier payments already put in each pot.
+  const alreadyThisMonth = sumAllocations(
+    contributions
+      .filter((c) => c.month === month && c.status === "verified")
+      .map((c) => c.allocation ?? { shares: 0, social: 0, savings: 0, deposit: 0 }),
+  );
   const allocationSummary =
-    numericAmount > 0 && !isBelowMinimum ? getAllocationSummary(numericAmount) : null;
+    numericAmount > 0 && !isBelowMinimum
+      ? summarize(calculateAllocation(numericAmount, alreadyThisMonth))
+      : null;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>

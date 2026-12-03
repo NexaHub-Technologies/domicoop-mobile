@@ -29,6 +29,8 @@ import { auth } from "@/lib/api/auth.api";
 import { registration } from "@/lib/api/registration.api";
 import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
 import { usePaystackPayment } from "@/hooks/usePaystackPayment";
+import { couldNotStart } from "@/lib/payments";
+import type { Checkout } from "@/lib/types/payments";
 import { formatNaira } from "@/lib/utils/currency";
 import { ApiError } from "@/lib/http";
 import { theme } from "@/styles/theme";
@@ -117,7 +119,7 @@ export default function SignUpScreen() {
   const styles = createStyles(colors);
 
   const { isOpen, window: win, isLoading: windowLoading } = useRegistrationWindow();
-  const { initiateRegistrationPayment } = usePaystackPayment();
+  const { pay } = usePaystackPayment();
 
   // Form state
   const [currentStep, setCurrentStep] = useState<SignUpStep>(1);
@@ -125,6 +127,9 @@ export default function SignUpScreen() {
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  // A payment that went through, kept so that trying again after an error
+  // sends the form again instead of charging a second time.
+  const [paid, setPaid] = useState<{ email: string; reference: string } | null>(null);
 
   // Lock ScrollView while signing so the signature box stays firmly in place
   const [scrollEnabled, setScrollEnabled] = useState(true);
@@ -386,7 +391,7 @@ export default function SignUpScreen() {
           ? error.message
           : "Registration failed. Please try again.";
       setErrors({
-        general: `${message}\n\nYour payment reference is ${paymentReference} — quote it if you need to contact support.`,
+        general: `${message}\n\nYour payment went through. You can try again and you will not be charged twice. Your payment reference is ${paymentReference} — quote it if you need to contact support.`,
       });
     } finally {
       setIsLoading(false);
@@ -403,57 +408,42 @@ export default function SignUpScreen() {
     setIsLoading(true);
     setErrors({});
 
+    if (paid?.email === formData.email) {
+      await submitApplication(paid.reference);
+      return;
+    }
+
+    let checkout: Checkout;
     try {
-      // Free rejections first. Without this, an email that is already
-      // registered would be discovered only after ₦21,000 had changed hands.
-      await registration.precheck({
+      // Also runs the free rejections. Without them, an email that is already
+      // registered would be discovered only after the fee had changed hands.
+      checkout = await registration.startPayment({
         email: formData.email,
         monthly_subscription: Number(formData.monthly_subscription),
       });
     } catch (error) {
       setIsLoading(false);
-      setErrors({
-        general:
-          error instanceof ApiError || error instanceof Error
-            ? error.message
-            : "We could not verify your details. Please try again.",
-      });
+      setErrors({ general: couldNotStart(error) });
       return;
     }
 
-    try {
-      await initiateRegistrationPayment({
-        // Whole Naira — react-native-paystack-webview multiplies by 100 itself
-        // (see PaymentParams.amount and docs/currency-contract.md §3).
-        amount: totalDue,
-        email: formData.email,
-        fullName: formData.full_name,
-        onSuccess: (response) => {
-          void submitApplication(response.reference);
-        },
-        onCancel: () => {
-          setIsLoading(false);
-          setErrors({ general: "Payment was cancelled. Your details are still here." });
-        },
-        onError: (error) => {
-          setIsLoading(false);
-          setErrors({
-            general:
-              error instanceof Error
-                ? error.message
-                : "We could not start the payment. Please try again.",
-          });
-        },
-      });
-    } catch (error) {
-      setIsLoading(false);
-      setErrors({
-        general:
-          error instanceof Error
-            ? error.message
-            : "We could not start the payment. Please try again.",
-      });
-    }
+    pay({
+      checkout,
+      title: "Membership registration",
+      details: { Applicant: formData.full_name },
+      onSuccess: ({ reference }) => {
+        setPaid({ email: formData.email, reference });
+        void submitApplication(reference);
+      },
+      onCancel: () => {
+        setIsLoading(false);
+        setErrors({ general: "Payment was cancelled. Your details are still here." });
+      },
+      onError: () => {
+        setIsLoading(false);
+        setErrors({ general: "We could not start the payment. Please try again." });
+      },
+    });
   };
 
   // Handle success modal close

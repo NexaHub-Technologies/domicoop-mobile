@@ -12,7 +12,6 @@ import { useContributions } from '@/hooks/useContributions';
 import { useLoans } from '@/hooks/useLoans';
 import { useExitConfirmation } from '@/hooks/useExitConfirmation';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
-import { computeAllocationTotals } from '@/lib/utils/contributionAllocation';
 import { formatMonth } from '@/lib/utils/format';
 
 export default function DashboardScreen() {
@@ -21,6 +20,7 @@ export default function DashboardScreen() {
     contributions,
     totalBalance,
     yearBalance,
+    allocationTotals,
     isLoading: isContributionsLoading,
     isRefreshing,
     error,
@@ -31,8 +31,6 @@ export default function DashboardScreen() {
   const { totalDebt, isLoading: isLoansLoading } = useLoans();
 
   const exitConfirmation = useExitConfirmation();
-
-  const allocationTotals = computeAllocationTotals(contributions);
 
   const recentTransactions: RecentTransaction[] = contributions.slice(0, 5).map((c) => ({
     id: c.id,

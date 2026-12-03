@@ -103,6 +103,18 @@ export interface ApiLoansResponse {
   loans?: ApiLoan[];
 }
 
+/** GET /loans/terms: what the cooperative lends at right now. Amounts in naira. */
+export interface LoanTerms {
+  interest_rate: number;
+  min_amount: number;
+  max_amount: number;
+  /** A loan may be at most this many times the member's savings; null is off. */
+  savings_multiple: number | null;
+  min_contribution_months: number;
+  min_tenure_months: number;
+  max_tenure_months: number;
+}
+
 // --- Loan application error responses ---
 
 export interface InsufficientContributionsError {
@@ -125,9 +137,7 @@ export type LoanApplicationError =
   | InsufficientContributionsError
   | ActiveLoanExistsError;
 
-export type LoanApplicationReason =
-  | "insufficient_contributions"
-  | "active_loan_exists";
+export type LoanApplicationReason = LoanApplicationError["reason"];
 
 const VALID_TYPES: LoanType[] = [
   "emergency",

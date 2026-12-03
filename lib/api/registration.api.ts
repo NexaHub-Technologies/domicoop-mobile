@@ -1,4 +1,5 @@
 import { request } from "../http";
+import type { Checkout } from "../types/payments";
 import type {
   RegistrationWindowResponse,
   MembershipApplicationRequest,
@@ -8,7 +9,7 @@ import type {
 /**
  * Registration portal endpoints.
  *
- * Both are unauthenticated by necessity — the caller has no account yet — so
+ * These are unauthenticated by necessity — the caller has no account yet — so
  * they use `request`, not `authedRequest`.
  */
 export const registration = {
@@ -18,19 +19,17 @@ export const registration = {
   },
 
   /**
-   * Check an application before paying for it.
+   * Start paying the registration fee.
    *
-   * `apply` takes payment first, so a rejection there lands after the
-   * applicant has been charged. This catches the ordinary reasons — the window
-   * closed, the email is already registered, the subscription is out of range
-   * — while it is still free to fix them. Passing is not a reservation; apply
-   * re-checks everything.
+   * The server checks the application first (window open, email free,
+   * subscription in range), fixes the price, and keeps the applicant's place
+   * for an hour. Open Paystack with exactly what comes back.
    */
-  precheck: async (input: {
+  startPayment: async (input: {
     email: string;
     monthly_subscription?: number;
-  }): Promise<{ ok: true }> => {
-    return await request<{ ok: true }>("/registration/precheck", {
+  }): Promise<Checkout> => {
+    return await request<Checkout>("/registration/intent", {
       method: "POST",
       body: input,
     });

@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Modal, Pressable } from "react-native";
+import {
+  KeyboardAvoidingView,
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  Pressable,
+} from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated, {
   useSharedValue,
@@ -135,37 +142,44 @@ export const DialogShell: React.FC<DialogShellProps> = ({
           />
         </Animated.View>
 
-        <View
+        {/* Keeps the card above the keyboard when bodyContent has an input. */}
+        <KeyboardAvoidingView
+          behavior="padding"
           pointerEvents="box-none"
-          style={[styles.dock, { paddingBottom: insets.bottom + theme.spacing.lg }]}
+          style={styles.keyboard}
         >
-          <Animated.View
-            style={[styles.panel, panelStyle]}
-            accessibilityViewIsModal
-            accessibilityRole="alert"
+          <View
+            pointerEvents="box-none"
+            style={[styles.dock, { paddingBottom: insets.bottom + theme.spacing.lg }]}
           >
             <Animated.View
-              style={[styles.chip, { backgroundColor: `${accent}1F` }, stampStyle]}
+              style={[styles.panel, panelStyle]}
+              accessibilityViewIsModal
+              accessibilityRole="alert"
             >
-              <MaterialIcons name={icon} size={22} color={accent} />
+              <Animated.View
+                style={[styles.chip, { backgroundColor: `${accent}1F` }, stampStyle]}
+              >
+                <MaterialIcons name={icon} size={22} color={accent} />
+              </Animated.View>
+
+              <Text style={styles.title}>{title}</Text>
+              {!!message && <Text style={styles.message}>{message}</Text>}
+              {bodyContent}
+
+              {children ? (
+                <>
+                  <View style={styles.perforation}>
+                    {Array.from({ length: DASH_COUNT }, (_, i) => (
+                      <View key={i} style={styles.dash} />
+                    ))}
+                  </View>
+                  <View style={styles.actions}>{children}</View>
+                </>
+              ) : null}
             </Animated.View>
-
-            <Text style={styles.title}>{title}</Text>
-            {!!message && <Text style={styles.message}>{message}</Text>}
-            {bodyContent}
-
-            {children ? (
-              <>
-                <View style={styles.perforation}>
-                  {Array.from({ length: DASH_COUNT }, (_, i) => (
-                    <View key={i} style={styles.dash} />
-                  ))}
-                </View>
-                <View style={styles.actions}>{children}</View>
-              </>
-            ) : null}
-          </Animated.View>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -179,6 +193,9 @@ const createStyles = (colors: typeof lightColors, isDarkMode: boolean) =>
     backdrop: {
       ...StyleSheet.absoluteFill,
       backgroundColor: colors.scrim,
+    },
+    keyboard: {
+      flex: 1,
     },
     dock: {
       flex: 1,

@@ -8,6 +8,8 @@ export interface Contribution {
   status: ContributionStatus;
   proof_url?: string;
   notes?: string;
+  /** How the server split this payment. */
+  allocation: ContributionAllocation;
   created_at: string;
   updated_at: string;
 }
@@ -15,6 +17,10 @@ export interface Contribution {
 export interface ApiContribution {
   id: string;
   amount: number;
+  shares: number | null;
+  social: number | null;
+  savings: number | null;
+  deposit: number | null;
   year: number;
   month: string;
   transaction_ref: string;
@@ -31,6 +37,10 @@ export interface ApiContribution {
 export interface ApiContributionsResponse {
   contributions: ApiContribution[];
   total_balance: number;
+  total_shares?: number;
+  total_social?: number;
+  total_savings?: number;
+  total_deposit?: number;
   year_balance: number;
   monthly_breakdown: Record<string, number>;
 }
@@ -56,6 +66,8 @@ export interface ContributionListResponse {
   limit: number;
   totalBalance: number;
   yearBalance: number;
+  /** What the member has in each pot, from the server. */
+  allocationTotals: ContributionAllocation;
 }
 
 export interface ContributionAllocation {
@@ -65,14 +77,11 @@ export interface ContributionAllocation {
   deposit: number;
 }
 
-// Sent to POST /contributions/verify. The server verifies the reference with
-// Paystack using the secret key, derives amount/member/status from the
-// verified transaction, and creates the contribution — the client never
-// reports amounts or payment status itself.
+// Sent to POST /contributions/verify. The month and amount were fixed when the
+// payment was started (POST /payments/intents); the server checks the
+// reference with Paystack and creates the contribution.
 export interface VerifyContributionInput {
   reference: string;
-  month: string;
-  year: number;
 }
 
 // Envelope returned by POST /contributions/verify.
@@ -81,8 +90,10 @@ export interface VerifyContributionResponse {
   contribution?: ApiContribution;
   // Paystack charge status when verified is false — safe to retry.
   status?: string;
-  // True when this reference was already recorded (replay) — treat as success.
+  // True when the server had already handled this reference (a repeat call).
   already_processed?: boolean;
+  // "being_checked": the money arrived but the office must look at it first.
+  reason?: string;
 }
 
 export function mapPaymentStatusToContributionStatus(
@@ -111,6 +122,12 @@ export function transformContribution(apiContribution: ApiContribution): Contrib
     amount: apiContribution.amount,
     month: apiContribution.month,
     status: mapPaymentStatusToContributionStatus(apiContribution.payment_status),
+    allocation: {
+      shares: Number(apiContribution.shares ?? 0),
+      social: Number(apiContribution.social ?? 0),
+      savings: Number(apiContribution.savings ?? 0),
+      deposit: Number(apiContribution.deposit ?? 0),
+    },
     created_at: createdAt,
     updated_at: updatedAt,
   };
@@ -128,5 +145,11 @@ export function transformContributionsResponse(
     limit: 0,
     totalBalance: apiResponse.total_balance || 0,
     yearBalance: apiResponse.year_balance || 0,
+    allocationTotals: {
+      shares: apiResponse.total_shares || 0,
+      social: apiResponse.total_social || 0,
+      savings: apiResponse.total_savings || 0,
+      deposit: apiResponse.total_deposit || 0,
+    },
   };
 }

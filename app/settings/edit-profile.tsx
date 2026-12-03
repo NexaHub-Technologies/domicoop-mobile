@@ -20,10 +20,13 @@ import { ScreenHeader } from '@/components/common/ScreenHeader';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { DropdownSelect } from '@/components/forms/DropdownSelect';
+import { auth } from "@/lib/api/auth.api";
 import { members } from "@/lib/api/members.api";
+import { refusalReason } from "@/lib/payments";
 import { useQueryClient } from "@tanstack/react-query";
 import { PROFILE_QUERY_KEY } from "@/hooks/useProfile";
 import { InfoModal } from '@/components/modals/InfoModal';
+import { PasswordModal } from '@/components/modals/PasswordModal';
 
 const NIGERIAN_BANKS = [
   { value: '044', label: 'Access Bank' },
@@ -61,7 +64,9 @@ export default function EditProfileScreen() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [askPassword, setAskPassword] = useState(false);
 
   const [formData, setFormData] = useState({
     full_name: '',
@@ -96,18 +101,41 @@ export default function EditProfileScreen() {
     }
   };
 
-  const handleSave = async () => {
+  const save = async (confirmToken?: string) => {
+    const updated = await members.updateProfile(formData, confirmToken);
+    queryClient.setQueryData(PROFILE_QUERY_KEY, updated);
+    const usableFrom = updated.bank_usable_from;
+    setSavedMessage(
+      usableFrom
+        ? `Your profile has been updated. To keep your money safe, nothing is paid to the new bank account until ${new Date(usableFrom).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}.`
+        : 'Your profile has been updated successfully.',
+    );
+  };
+
+  const handleSave = async (confirmToken?: string) => {
     setIsSaving(true);
 
     try {
-      const updated = await members.updateProfile(formData);
-      queryClient.setQueryData(PROFILE_QUERY_KEY, updated);
-      setShowSuccessModal(true);
+      await save(confirmToken);
     } catch (error) {
-      console.error('Failed to save profile:', error);
+      if (refusalReason(error) === 'confirm_password') {
+        setAskPassword(true);
+      } else {
+        console.error('Failed to save profile:', error);
+        setSaveError(
+          error instanceof Error ? error.message : 'Your changes were not saved. Please try again.',
+        );
+      }
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handlePassword = async (password: string) => {
+    const proof = await auth.confirmPassword(password);
+    // iOS cannot open the result dialog while this one is still up.
+    setAskPassword(false);
+    await handleSave(proof);
   };
 
   const handleBack = () => {
@@ -243,7 +271,7 @@ export default function EditProfileScreen() {
         ) : (
           <Button
             title="Save Changes"
-            onPress={handleSave}
+            onPress={() => handleSave()}
             variant="primary"
             size="lg"
             icon="check-circle"
@@ -255,17 +283,34 @@ export default function EditProfileScreen() {
 
       {/* Success Modal */}
       <InfoModal
-        visible={showSuccessModal}
+        visible={savedMessage !== null}
         onClose={() => {
-          setShowSuccessModal(false);
+          setSavedMessage(null);
           router.back();
         }}
         icon="check-circle"
         iconColor={colors.success || colors.primary}
         title="Profile Updated"
-        message="Your profile has been updated successfully."
+        message={savedMessage ?? ''}
         primaryButtonText="Done"
         showCloseButton={false}
+      />
+
+      <InfoModal
+        visible={saveError !== null}
+        onClose={() => setSaveError(null)}
+        icon="info"
+        iconColor={colors.error}
+        title="Not Saved"
+        message={saveError ?? ''}
+        showCloseButton={false}
+      />
+
+      <PasswordModal
+        visible={askPassword}
+        message="You changed your bank account. Enter your password so we know it is you."
+        onSubmit={handlePassword}
+        onCancel={() => setAskPassword(false)}
       />
     </SafeAreaView>
   );

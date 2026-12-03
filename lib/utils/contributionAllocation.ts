@@ -1,5 +1,3 @@
-import type { Contribution } from "@/lib/types/contributions";
-
 export const SHARES_FIXED = 4000;
 export const SOCIAL_FIXED = 1000;
 export const MAX_SAVINGS = 46000;
@@ -28,52 +26,62 @@ export interface ContributionAllocationSummary {
   };
 }
 
-export function calculateAllocation(amount: number): ContributionAllocation {
-  // Tier 0 — the least payment tier. Everything goes to Shares until the
-  // member has built up to the shares benchmark; nothing else is credited.
-  if (amount < SHARES_BENCHMARK) {
+/**
+ * A preview of how the server will split a payment. Shares, social and the
+ * savings limit are taken once per month, so `already` is what this month's
+ * earlier payments put in each pot. The server's split is the one that counts
+ * (domicoop-server src/services/contributionAllocation.ts).
+ */
+export function calculateAllocation(
+  amount: number,
+  already: Omit<ContributionAllocation, "deposit"> = { shares: 0, social: 0, savings: 0 },
+): ContributionAllocation {
+  // Tier 0 — the least payment tier. The month's first payment goes to Shares.
+  const first = already.shares === 0 && already.social === 0 && already.savings === 0;
+  if (first && amount < SHARES_BENCHMARK) {
     return { shares: amount, social: 0, savings: 0, deposit: 0 };
   }
 
-  const shares = SHARES_FIXED;
-  const social = SOCIAL_FIXED;
-
-  if (amount <= STANDARD_MAX) {
-    const savings = amount - SHARES_FIXED - SOCIAL_FIXED;
-    return { shares, social, savings: Math.max(0, savings), deposit: 0 };
-  }
-
-  const savings = MAX_SAVINGS;
-  const deposit = amount - STANDARD_MAX;
-  return { shares, social, savings, deposit };
-}
-
-export function getAllocationSummary(amount: number): ContributionAllocationSummary {
-  const allocation = calculateAllocation(amount);
-  const total = amount;
-
-  const percentages = {
-    shares: total > 0 ? (allocation.shares / total) * 100 : 0,
-    social: total > 0 ? (allocation.social / total) * 100 : 0,
-    savings: total > 0 ? (allocation.savings / total) * 100 : 0,
-    deposit: total > 0 ? (allocation.deposit / total) * 100 : 0,
+  let left = amount;
+  const take = (limit: number, had: number) => {
+    const part = Math.min(left, Math.max(0, limit - had));
+    left -= part;
+    return part;
   };
-
-  return { total, allocation, percentages };
+  const shares = take(SHARES_FIXED, already.shares);
+  const social = take(SOCIAL_FIXED, already.social);
+  const savings = take(MAX_SAVINGS, already.savings);
+  return { shares, social, savings, deposit: left };
 }
 
-export function computeAllocationTotals(
-  contributions: Pick<Contribution, "amount">[],
-): ContributionAllocation {
-  return contributions.reduce(
-    (acc, c) => {
-      const alloc = calculateAllocation(c.amount);
-      acc.shares += alloc.shares;
-      acc.social += alloc.social;
-      acc.savings += alloc.savings;
-      acc.deposit += alloc.deposit;
-      return acc;
-    },
+/** Add up what several payments put in each pot. */
+export const sumAllocations = (
+  allocations: ContributionAllocation[],
+): ContributionAllocation =>
+  allocations.reduce(
+    (sum, a) => ({
+      shares: sum.shares + a.shares,
+      social: sum.social + a.social,
+      savings: sum.savings + a.savings,
+      deposit: sum.deposit + a.deposit,
+    }),
     { shares: 0, social: 0, savings: 0, deposit: 0 },
   );
+
+/** An allocation with each part's share of the total, for display. */
+export function summarize(allocation: ContributionAllocation): ContributionAllocationSummary {
+  const total =
+    allocation.shares + allocation.social + allocation.savings + allocation.deposit;
+  const percent = (part: number) => (total > 0 ? (part / total) * 100 : 0);
+
+  return {
+    total,
+    allocation,
+    percentages: {
+      shares: percent(allocation.shares),
+      social: percent(allocation.social),
+      savings: percent(allocation.savings),
+      deposit: percent(allocation.deposit),
+    },
+  };
 }

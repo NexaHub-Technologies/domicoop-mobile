@@ -24,7 +24,9 @@ import { formatCurrency } from "@/lib/utils/format";
 import { usePaystackPayment } from "@/hooks/usePaystackPayment";
 import { useLoans } from "@/hooks/useLoans";
 import { loansApi, RepaymentLoanNotFoundError } from "@/lib/api/loans.api";
-import { ApiError } from "@/lib/http";
+import { paymentsApi } from "@/lib/api/payments.api";
+import { beingChecked, couldNotStart, verifyWithRetry } from "@/lib/payments";
+import type { Checkout } from "@/lib/types/payments";
 
 interface Loan {
   id: string;
@@ -43,7 +45,7 @@ export default function MakePaymentScreen() {
   const insets = useSafeAreaInsets();
   const styles = createStyles(colors, insets.bottom);
   const elevations = createElevation(colors);
-  const { initiateLoanPayment } = usePaystackPayment();
+  const { pay } = usePaystackPayment();
 
   // State
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
@@ -94,16 +96,6 @@ export default function MakePaymentScreen() {
     setAmount(numericValue);
   };
 
-  const getTransactionFee = () => {
-    const numericAmount = parseFloat(amount) || 0;
-    return numericAmount * 0.015; // 1.5% fee
-  };
-
-  const getTotalAmount = () => {
-    const numericAmount = parseFloat(amount) || 0;
-    return numericAmount + getTransactionFee();
-  };
-
   const handleConfirmPayment = async () => {
     if (!selectedLoan || !amount) {
       Alert.alert(
@@ -117,71 +109,61 @@ export default function MakePaymentScreen() {
 
     const numericAmount = parseFloat(amount) || 0;
 
-    // Initiate Paystack payment for loan repayment
-    initiateLoanPayment({
-      amount: numericAmount,
-      loanId: selectedLoan.id,
-      metadata: {
-        custom_fields: [
-          {
-            display_name: "Loan Title",
-            variable_name: "loan_title",
-            value: selectedLoan.title,
-          },
-          {
-            display_name: "Payment Type",
-            variable_name: "payment_type",
-            value: paymentType === "full" ? "Full Payment" : "Partial Payment",
-          },
-          {
-            display_name: "Remaining Balance",
-            variable_name: "remaining_balance",
-            value: `₦${formatCurrency(selectedLoan.remainingBalance)}`,
-          },
-        ],
+    // The server checks the amount against what is owed and writes down the
+    // expected payment before any money moves.
+    let checkout: Checkout;
+    try {
+      checkout = await paymentsApi.startRepayment({
+        amount: numericAmount,
+        loan_id: selectedLoan.id,
+      });
+    } catch (error) {
+      setIsProcessing(false);
+      Alert.alert("Payment Not Started", couldNotStart(error));
+      return;
+    }
+
+    pay({
+      checkout,
+      title: "Loan repayment",
+      details: {
+        Loan: selectedLoan.title,
+        "Payment type": paymentType === "full" ? "Full payment" : "Part payment",
+        "Balance before": `₦${formatCurrency(selectedLoan.remainingBalance)}`,
       },
-      onSuccess: async (response) => {
+      onSuccess: async ({ reference }) => {
         // The server verifies the reference with Paystack and applies the
         // repayment; the client never reports amounts.
         let recorded = false;
+        let checking = false;
         let loanNotFound = false;
         try {
-          // The charge can take a moment to settle after checkout;
-          // an unverified result is safe to retry.
-          for (let attempt = 0; attempt < 3; attempt++) {
-            if (attempt > 0) await new Promise((r) => setTimeout(r, 2500));
-            const result = await loansApi.verifyRepayment(
-              selectedLoan.id,
-              response.reference,
-            );
-            if (result.verified) {
-              recorded = true;
-              break;
-            }
-          }
+          const result = await verifyWithRetry(() =>
+            loansApi.verifyRepayment(selectedLoan.id, reference),
+          );
+          recorded = result.verified;
+          checking = result.beingChecked;
         } catch (recordError) {
           loanNotFound = recordError instanceof RepaymentLoanNotFoundError;
-          console.error(
-            "Failed to record repayment:",
-            recordError,
-            recordError instanceof ApiError ? recordError.body : "",
-          );
+          console.error("Failed to record repayment:", recordError);
         }
 
         setIsProcessing(false);
         if (recorded) {
           setShowSuccess(true);
+        } else if (checking) {
+          Alert.alert("Payment Being Checked", beingChecked(reference));
         } else if (loanNotFound) {
           Alert.alert(
             "Loan Not Found",
             `We couldn't find this loan on your account, so the payment couldn't be applied. ` +
-              `Please contact support and share this transaction reference: ${response.reference}`,
+              `Please contact support and share this transaction reference: ${reference}`,
           );
         } else {
           Alert.alert(
-            "Payment Received, Not Yet Recorded",
-            `Your payment was successful, but we couldn't apply the repayment to your loan right now. ` +
-              `Please contact support and share this transaction reference: ${response.reference}`,
+            "Payment Not Yet Recorded",
+            "Paystack has not confirmed your payment to us yet. We will add it to your loan once it does, so you do not need to pay again. " +
+              `If it is not there tomorrow, contact support with this reference: ${reference}`,
           );
         }
       },
@@ -404,13 +386,9 @@ export default function MakePaymentScreen() {
             <Text style={styles.summaryLabel}>Payment Amount</Text>
             <Money amount={parseFloat(amount) || 0} size="sm" />
           </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Transaction Fee (1.5%)</Text>
-            <Money amount={getTransactionFee()} size="sm" decimals />
-          </View>
           <View style={[styles.summaryRow, styles.totalRow]}>
             <Text style={styles.totalLabel}>Total Amount</Text>
-            <Money amount={getTotalAmount()} size="md" decimals style={{ color: colors.primaryBright }} />
+            <Money amount={parseFloat(amount) || 0} size="md" decimals style={{ color: colors.primaryBright }} />
           </View>
         </Animated.View>
 

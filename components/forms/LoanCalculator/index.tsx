@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TextInput, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { useTheme, lightColors } from "@/contexts/ThemeContext";
 import { theme } from "@/styles/theme";
 import { font } from "@/constants/theme";
@@ -13,7 +13,6 @@ interface LoanCalculatorProps {
   totalRepayment: number;
   totalInterest: number;
   interestRate: number;
-  onInterestRateChange: (rate: number) => void;
 }
 
 export const LoanCalculator: React.FC<LoanCalculatorProps> = ({
@@ -21,31 +20,12 @@ export const LoanCalculator: React.FC<LoanCalculatorProps> = ({
   totalRepayment,
   totalInterest,
   interestRate,
-  onInterestRateChange,
 }) => {
   const { colors } = useTheme();
   const styles = createStyles(colors);
 
   return (
     <View style={styles.container}>
-      {/* Interest Rate Input */}
-      <View style={styles.rateContainer}>
-        <Text style={styles.rateLabel}>Interest Rate (APR)</Text>
-        <View style={styles.rateInputContainer}>
-          <TextInput
-            style={styles.rateInput}
-            value={interestRate.toString()}
-            onChangeText={(text) => {
-              const rate = parseFloat(text) || 0;
-              onInterestRateChange(Math.min(Math.max(rate, 1), 100));
-            }}
-            keyboardType="numeric"
-            maxLength={5}
-          />
-          <Text style={styles.rateSuffix}>%</Text>
-        </View>
-      </View>
-
       {/* Summary Card */}
       <View style={styles.summaryCard}>
         <View style={styles.summaryRow}>
@@ -58,7 +38,7 @@ export const LoanCalculator: React.FC<LoanCalculatorProps> = ({
         <View style={styles.detailsGrid}>
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>Interest Rate</Text>
-            <Text style={styles.detailValue}>{interestRate}% APR</Text>
+            <Text style={styles.detailValue}>{interestRate}% flat</Text>
           </View>
           <View style={[styles.detailItem, styles.detailItemRight]}>
             <Text style={styles.detailLabel}>Total Repayment</Text>
@@ -81,43 +61,6 @@ const createStyles = (colors: LoanCalculatorColors) =>
   StyleSheet.create({
     container: {
       marginBottom: theme.spacing.lg,
-    },
-    rateContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: theme.spacing.base,
-    },
-    rateLabel: {
-      fontFamily: font("body", "bold"),
-      fontSize: typography.size.sm,
-      color: colors.onSurface,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-    },
-    rateInputContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.lg,
-      borderWidth: 1,
-      borderColor: colors.outlineVariant,
-      paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.xs,
-    },
-    rateInput: {
-      fontFamily: font("display", "bold"),
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-      width: 50,
-      textAlign: "right",
-      padding: 0,
-    },
-    rateSuffix: {
-      fontFamily: font("display", "bold"),
-      fontSize: typography.size.base,
-      color: colors.onSurfaceVariant,
-      marginLeft: 2,
     },
     summaryCard: {
       backgroundColor: colors.inverseSurface,
