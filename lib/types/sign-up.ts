@@ -46,25 +46,6 @@ export interface LoginResponse {
   user: User;
 }
 
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  full_name: string;
-  phone: string;
-  address: string;
-  bank_name: string;
-  bank_account: string;
-  bank_code: string;
-  avatar_url?: string;
-  next_of_kin?: string;
-}
-
-export interface RegisterResponse {
-  message: string;
-  user_id: string;
-  email: string;
-}
-
 export interface RefreshResponse {
   access_token: string;
   refresh_token: string;

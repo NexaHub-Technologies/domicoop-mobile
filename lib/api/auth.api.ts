@@ -3,8 +3,6 @@ import {
   ConfirmPasswordResetResponse,
   LoginRequest,
   LoginResponse,
-  RegisterRequest,
-  RegisterResponse,
   PasswordResetRequest,
   PasswordResetResponse,
   RefreshResponse,
@@ -22,13 +20,6 @@ export const auth = {
     await session.setTokens(response.access_token, response.refresh_token);
     await session.setEmail(email);
     return response;
-  },
-
-  register: async (data: RegisterRequest): Promise<RegisterResponse> => {
-    return await request<RegisterResponse>("/auth/register", {
-      method: "POST",
-      body: data,
-    });
   },
 
   logout: async (): Promise<{ success: boolean }> => {

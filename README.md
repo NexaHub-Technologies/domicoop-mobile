@@ -296,7 +296,7 @@ This project is proprietary and confidential. Unauthorized copying, distribution
 
 ## 🤝 Support
 
-For support, email support@domicoop.com or join our community chat.
+For support, email domicorp14@gmail.com or join our community chat.
 
 ---
 

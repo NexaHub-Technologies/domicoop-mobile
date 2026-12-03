@@ -9,13 +9,15 @@ interface CardProps {
   tone?: "surface" | "night" | "sunken";
   padded?: boolean;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 /** A flat card. It clips its content, so a kente stripe can sit on its edge. */
-export const Card: React.FC<CardProps> = ({ children, tone = "surface", padded = true, style }) => {
+export const Card: React.FC<CardProps> = ({ children, tone = "surface", padded = true, style, testID }) => {
   const { colors } = useTheme();
   return (
     <View
+      testID={testID}
       style={[
         styles.card,
         tone === "surface" && { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },

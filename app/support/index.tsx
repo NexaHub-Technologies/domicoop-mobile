@@ -22,7 +22,7 @@ export default function SupportHelpScreen() {
   const [search, setSearch] = useState('');
 
   const openSupportEmail = () => {
-    Linking.openURL('mailto:support@domicoop.com?subject=Support Request');
+    Linking.openURL('mailto:domicorp14@gmail.com?subject=Support Request');
   };
 
   const query = search.trim().toLowerCase();
