@@ -57,6 +57,18 @@ export const auth = {
     return confirm_token;
   },
 
+  changePassword: async (currentPassword: string, newPassword: string): Promise<void> => {
+    const refresh_token = await session.getRefreshToken();
+    await authedRequest<{ success: boolean; message: string }>("/auth/change-password", {
+      method: "POST",
+      body: {
+        current_password: currentPassword,
+        new_password: newPassword,
+        ...(refresh_token ? { refresh_token } : {}),
+      },
+    });
+  },
+
   /** Emails a 6-digit reset code (valid 5 minutes) if the address is registered. */
   requestPasswordReset: async (email: string): Promise<PasswordResetResponse> => {
     return await request<PasswordResetResponse>("/auth/reset-password", {
