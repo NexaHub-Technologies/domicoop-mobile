@@ -40,11 +40,14 @@ export const contributionsApi = {
    * Server-side payment verification: the API confirms the reference with
    * Paystack and creates the contribution from the verified transaction.
    * `verified: false` means the charge hasn't settled yet — safe to retry.
+   * `beingChecked` means the money arrived but the office must look at it
+   * first (for example, the amount was not the expected one): don't retry.
    */
   verifyContribution: async (
     data: VerifyContributionInput,
   ): Promise<{
     verified: boolean;
+    beingChecked: boolean;
     chargeStatus?: string;
     contribution: Contribution | null;
   }> => {
@@ -53,7 +56,8 @@ export const contributionsApi = {
       { method: "POST", body: data },
     );
     return {
-      verified: response.verified || !!response.already_processed,
+      verified: response.verified,
+      beingChecked: response.reason === "being_checked",
       chargeStatus: response.status,
       contribution: response.contribution
         ? transformContribution(response.contribution)

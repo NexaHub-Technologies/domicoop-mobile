@@ -1,67 +1,38 @@
 import React from "react";
-import { View, TouchableOpacity, StyleSheet, ViewStyle } from "react-native";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { createElevation } from "@/constants/theme";
-
-type CardElevation = "flat" | "raised" | "glow";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
 
 interface CardProps {
   children: React.ReactNode;
-  /**
-   * Elevation discipline: `flat` (hairline border) is the default resting
-   * surface. `glow` is reserved for at most two surfaces per screen —
-   * the hero money card and the primary CTA.
-   */
-  elevation?: CardElevation;
+  /** night: the one dark feature card a screen may have. */
+  tone?: "surface" | "night" | "sunken";
   padded?: boolean;
-  onPress?: () => void;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
-export const Card: React.FC<CardProps> = ({
-  children,
-  elevation = "flat",
-  padded = true,
-  onPress,
-  style,
-}) => {
-  const { colors, isDarkMode } = useTheme();
-  const styles = createStyles(colors);
-  const elevations = createElevation(colors);
-
-  const surface = {
-    backgroundColor: isDarkMode ? colors.surfaceContainer : colors.surface,
-  };
-
-  const containerStyle = [
-    styles.base,
-    surface,
-    elevation === "flat" && elevations.flat,
-    elevation === "raised" && elevations.raised,
-    elevation === "glow" && elevations.glowLg,
-    !padded && styles.unpadded,
-    style,
-  ];
-
-  if (onPress) {
-    return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={containerStyle}>
-        {children}
-      </TouchableOpacity>
-    );
-  }
-
-  return <View style={containerStyle}>{children}</View>;
+/** A flat card. It clips its content, so a kente stripe can sit on its edge. */
+export const Card: React.FC<CardProps> = ({ children, tone = "surface", padded = true, style, testID }) => {
+  const { colors } = useTheme();
+  return (
+    <View
+      testID={testID}
+      style={[
+        styles.card,
+        tone === "surface" && { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
+        tone === "night" && { backgroundColor: colors.night },
+        tone === "sunken" && { backgroundColor: colors.surfaceSunken },
+        padded && styles.padded,
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 };
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    base: {
-      borderRadius: theme.borderRadius["2xl"],
-      padding: theme.spacing.lg,
-    },
-    unpadded: {
-      padding: 0,
-    },
-  });
+const styles = StyleSheet.create({
+  card: { borderRadius: radius.card, overflow: "hidden" },
+  padded: { padding: spacing[4] },
+});

@@ -36,43 +36,41 @@ DOMICOOP is the official **digital passbook** for members of **Dominion Co-opera
 
 ## 🎨 Design System
 
-DOMICOOP follows the **"Blue Cobalt Archive"** design system — see [DESIGN.md](./DESIGN.md) for the full spec (tokens, typography, elevation rules, primitives).
+The app uses **Adire Cobalt**: a flat look drawn from Nigerian adire cloth, kente stripes and waist beads. It has no gradients and no shadows.
 
-- **Primary Color**: Blue Cobalt (#0b50da)
-- **Typography**: Plus Jakarta Sans (display, money) + Inter (body), natively embedded
-- **Elevation discipline**: flat/hairline surfaces by default; cobalt glow reserved for hero money cards and primary CTAs
-- **Theme Support**: Light ("Blue Cobalt Archive"), Dark ("Nocturnal Cobalt"), and System Default
+- **Colours, text styles, spacing and corners**: `constants/theme/`. Never write a hex value in a screen.
+- **Fonts**: Plus Jakarta Sans for money, titles and names. Inter for everything else. Both are built into the app.
+- **Themes**: light, dark, or the same as the phone.
 
-### Color Palette
+### Colours with a fixed meaning
 
-Token source of truth: `constants/theme/colors.ts`.
+| Colour | Used for | Light | Dark |
+|--------|----------|-------|------|
+| `sand` | The page | #F6F1E9 | #17120E |
+| `surface` | Cards | #FFFDF9 | #221C17 |
+| `ink` | Main text | #1A1410 | #F3ECE3 |
+| `primary` (cobalt) | Contributions and the main action | #0B50DA | #2558C8 |
+| `terracotta` | Loans, and actions that delete something | #C4501A | #C4501A |
+| `kola` | Success, verified, savings | #2F7D4F | #2F7D4F |
+| `ochre` | Pending, reminders, the current step | #D99A1E | #E2A93A |
 
-| Token | Light Mode | Dark Mode |
-|-------|-----------|-----------|
-| Primary | #0b50da | #1e55be |
-| Primary (interactive/text) | #0b50da | #5b8bff |
-| Background | #f5f6f8 | #0b1326 |
-| Surface | #ffffff | #0b1326 |
-| On Surface | #0f172a | #dae2fd |
-| Success | #22c55e | #4ade80 |
-| Warning | #f59e0b | #fbbf24 |
-| Error | #ef4444 | #ba1a1a |
+For coloured text use the `Text` version of a colour (`primaryText`, `terracottaText`, `kolaText`, `ochreText`). It stays readable in dark.
 
 ---
 
 ## 🛠 Tech Stack
 
 ### Core
-- **Framework**: [Expo](https://expo.dev) ~54.0.33
-- **React**: 19.1.0
-- **React Native**: 0.81.5
-- **Router**: [Expo Router](https://docs.expo.dev/router/introduction/) ~6.0.23
+- **Framework**: [Expo](https://expo.dev) ~58.1.0
+- **React**: 19.3.0
+- **React Native**: 0.88.1
+- **Router**: [Expo Router](https://docs.expo.dev/router/introduction/) ~58.0.33
 
 ### UI & Styling
-- **Animations**: [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) ~4.1.1
-- **Gestures**: [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) ~2.28.0
-- **Icons**: [@expo/vector-icons](https://docs.expo.dev/guides/icons/) ^15.0.3
-- **Linear Gradient**: [Expo Linear Gradient](https://docs.expo.dev/versions/latest/sdk/linear-gradient/) ~55.0.9
+- **Animations**: [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) 4.7.1
+- **Gestures**: [React Native Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) ~3.3.0
+- **Icons**: [lucide-react-native](https://lucide.dev), through `components/common/Icon`
+- **Drawing**: [react-native-svg](https://github.com/software-mansion/react-native-svg) 15.16.0 (patterns, beads, rings)
 
 ### State Management & Storage
 - **Persistent State**: AsyncStorage with custom hooks
@@ -107,15 +105,64 @@ Token source of truth: `constants/theme/colors.ts`.
    npm install
    ```
 
-3. **Start the development server**
+3. **Set the API address**
+   ```bash
+   cp .env.example .env.development.local
+   ```
+   Then put the Paystack test key in that file.
+
+4. **Start the development server**
    ```bash
    npx expo start
    ```
 
-4. **Run on your device**
+5. **Run on your device**
    - Press `i` for iOS Simulator
    - Press `a` for Android Emulator
    - Scan QR code with Expo Go app on physical device
+
+### Which API each build uses
+
+Only real production builds use the production API. Everything else uses the dev API.
+
+| Build | API address | Where it is set |
+|---|---|---|
+| `npx expo start` on your computer | `https://api-dev.domicoop.org/v1` | `.env.development.local` |
+| EAS `development` profile | `https://api-dev.domicoop.org/v1` | EAS `development` environment |
+| EAS `preview` profile | `https://api-dev.domicoop.org/v1` | EAS `preview` environment |
+| EAS `production` and `apk` profiles | `https://api.domicoop.org/v1` | EAS `production` environment |
+| Maestro tests | `http://10.0.2.2:3200/v1` (a server on your computer) | the `e2e:metro` script |
+| Release build made on your computer without EAS | none, so it can't reach any API | – |
+
+Two checks enforce this:
+
+- **When EAS builds the app:** `scripts/check-api-host.js` stops the build if the address is wrong for its `APP_ENV`.
+- **When the app runs in development:** `lib/http.ts` throws an error if the address is the production API.
+
+### EAS build profiles
+
+Every build has the same ID, `com.nexahub.domicoop`, on Android and iOS. The profile decides the rest:
+
+| Profile | Use it for | App name | API | File (Android) |
+|---|---|---|---|---|
+| `development` | Debugging, with Metro | DOMICOOP (DEV) | dev | APK, installed directly |
+| `preview` | Pre-release testing through Google Play internal testing and TestFlight | DOMICOOP (DEV) | dev | AAB, uploaded to Google Play |
+| `production` | Store releases | DOMICOOP | production | AAB, uploaded to Google Play |
+| `apk` | Trying the production app without a store | DOMICOOP | production | APK, installed directly |
+
+```bash
+npm run build:dev
+npm run build:preview
+eas build -p android --profile production
+```
+
+- `build:dev` and `build:preview` only work on the `dev` branch, with no unsaved changes and the same commit as GitHub. Plain `eas build` skips that check and builds whatever branch is open.
+- `build:dev` builds for Android. Add `-- -p ios` for iOS.
+- `build:preview` starts the EAS workflow `.eas/workflows/preview.yml`. It builds the Android app and uploads it to Google Play internal testing, where testers can get it straight away.
+- **Never promote a `preview` build to production in Google Play or submit it for App Store review.** It uses the dev API. `preview` and `production` builds are both uploaded to Google Play internal testing, so check the build number on EAS first.
+- Don't upload `preview` with `eas submit --latest`. It can pick a build from another profile.
+- A phone can hold only one of these builds at a time. Uninstall one before you install another: their signatures can differ, and the old build's sign-in and data would carry over.
+- For a local production build, set `APP_ENV=production` on every command, including `npx expo prebuild` and Gradle.
 
 ### Build for Production
 
@@ -135,80 +182,28 @@ npx expo run:android
 ## 📁 Project Structure
 
 ```
-domicoop/
-├── app/                          # Main application code (Expo Router)
-│   ├── (auth)/                   # Auth group routes
-│   │   ├── _layout.tsx          # Auth layout with SafeAreaProvider
-│   │   ├── forgot-password.tsx
-│   │   ├── reset-password.tsx
-│   │   ├── sign-in.tsx
-│   │   ├── sign-up.tsx
-│   │   ├── splash.tsx
-│   │   └── welcome.tsx
-│   ├── (onboarding)/             # Onboarding flow
-│   │   ├── step-1.tsx           # Grow Your Savings
-│   │   ├── step-2.tsx           # Instant Access to Loans
-│   │   └── step-3.tsx           # Join Community
-│   ├── (tabs)/                   # Main tab navigation
-│   │   ├── _layout.tsx
-│   │   ├── index.tsx            # Dashboard
-│   │   ├── loans.tsx
-│   │   ├── profile.tsx
-│   │   └── savings.tsx
-│   ├── loans/
-│   │   └── [id].tsx             # Loan detail screen
-│   ├── savings/
-│   │   └── [id].tsx             # Savings detail screen
-│   ├── settings/
-│   │   ├── change-password.tsx
-│   │   ├── edit-profile.tsx
-│   │   ├── notification-preferences.tsx
-│   │   ├── security.tsx
-│   │   └── theme-preference.tsx
-│   ├── transactions/
-│   │   ├── add-contribution.tsx
-│   │   ├── apply-for-loan.tsx
-│   │   ├── contribution-details.tsx
-│   │   ├── contribution-details-info.tsx
-│   │   └── make-payment.tsx
-│   ├── _layout.tsx              # Root layout
-│   ├── index.tsx                # Entry point
-│   ├── notifications/
-│   │   └── index.tsx
-│   ├── success/
-│   │   └── index.tsx
-│   └── support/
-│       └── index.tsx
-├── components/                   # Reusable components
-│   ├── auth/                    # Auth-related components
-│   ├── common/                  # Shared UI components
-│   ├── dashboard/               # Dashboard-specific
-│   ├── forms/                   # Form inputs & controls
-│   ├── loans/                   # Loan components
-│   ├── modals/                  # Modal dialogs
-│   ├── notifications/           # Notification components
-│   ├── profile/                 # Profile components
-│   ├── savings/                 # Savings components
-│   ├── settings/                # Settings components
-│   ├── support/                 # Support components
-│   └── tabs/                    # Tab bar component
-├── constants/                    # App constants
-│   ├── colors.ts
-│   └── typography.ts
-├── contexts/                     # React Contexts
-│   └── ThemeContext.tsx         # Theme management
-├── data/                         # Mock data & types
-│   └── mockData.ts
-├── hooks/                        # Custom React hooks
-│   └── usePersistentState.ts
-├── styles/                       # Global styles
-│   └── theme.ts
-├── assets/                       # Static assets
-│   └── images/
-│       ├── auth/                # Hero images
-│       └── logos/               # App logos
-└── types/                        # TypeScript types
-    └── index.ts
+domicoop-mobile/
+├── app/                  # Screens (Expo Router)
+│   ├── (auth)/           # Splash, welcome, sign in, sign up, reset password
+│   ├── (tabs)/           # Home, savings, loans, announcements, profile
+│   ├── contributions/    # One contribution's receipt
+│   ├── loans/            # One loan
+│   ├── notifications/    # Notifications, and one announcement
+│   ├── settings/         # Profile, security, theme, prospectus, guidelines
+│   ├── success/          # Shown after a payment
+│   ├── support/          # Help and questions
+│   └── transactions/     # Add a contribution, apply for a loan, repay
+├── components/
+│   ├── common/           # Text, Button, Card, Screen, TopBar and other shared parts
+│   └── ...               # One folder per area: auth, loans, savings, ...
+├── constants/
+│   ├── theme/            # Adire Cobalt: colours, text styles, spacing, corners
+│   └── ...               # Loan, contribution, prospectus and guideline text
+├── contexts/             # ThemeContext
+├── hooks/                # Data hooks
+├── lib/                  # API client, session, payments, helpers
+├── utils/                # Receipt PDF
+└── assets/               # Fonts and images
 ```
 
 ---
@@ -238,7 +233,7 @@ domicoop/
 - **Make Payment** - Pay outstanding loans
 - **Add Contribution** - Add to savings
 - **Apply for Loan** - Loan application form
-- **Contribution Details** - Transaction breakdown
+- **Receipt** - One contribution, with a PDF to share
 
 ### Settings
 - **Edit Profile** - Update personal information
@@ -261,33 +256,21 @@ domicoop/
 ```typescript
 // Example component structure
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { useTheme } from '../contexts/ThemeContext';
+import { Card } from '@/components/common/Card';
+import { Text } from '@/components/common/Text';
 
 interface Props {
   title: string;
 }
 
-export const MyComponent: React.FC<Props> = ({ title }) => {
-  const { colors } = useTheme();
-  const styles = createStyles(colors);
-  
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
-    </View>
-  );
-};
-
-const createStyles = (colors: any) => StyleSheet.create({
-  container: {
-    backgroundColor: colors.surface,
-  },
-  title: {
-    color: colors.onSurface,
-  },
-});
+export const MyComponent: React.FC<Props> = ({ title }) => (
+  <Card>
+    <Text variant="titleSm">{title}</Text>
+  </Card>
+);
 ```
+
+Use the shared `Text` instead of React Native's. It sets the font, size and colour. Never set `fontWeight`: the fonts have one file per weight.
 
 ### Theme Usage
 Always use theme colors from the `useTheme()` hook:
@@ -313,7 +296,7 @@ This project is proprietary and confidential. Unauthorized copying, distribution
 
 ## 🤝 Support
 
-For support, email support@domicoop.com or join our community chat.
+For support, email domicorp14@gmail.com or join our community chat.
 
 ---
 

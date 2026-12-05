@@ -1,0 +1,95 @@
+import React, { useState } from "react";
+import { View, StyleSheet } from "react-native";
+import { spacing } from "@/constants/theme";
+import { Button } from "@/components/common/Button";
+import { Input } from "@/components/common/Input";
+import { DialogShell } from "@/components/modals/DialogShell";
+
+interface PasswordModalProps {
+  visible: boolean;
+  /** Why the password is needed. */
+  message: string;
+  /** Throw to show the error's message and let the member try again. */
+  onSubmit: (password: string) => Promise<void>;
+  onCancel: () => void;
+}
+
+/** Asks for the password again before something sensitive is changed. */
+export const PasswordModal: React.FC<PasswordModalProps> = ({
+  visible,
+  message,
+  onSubmit,
+  onCancel,
+}) => {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string>();
+  const [isChecking, setIsChecking] = useState(false);
+
+  const reset = () => {
+    setPassword("");
+    setError(undefined);
+  };
+
+  const handleCancel = () => {
+    reset();
+    onCancel();
+  };
+
+  const handleSubmit = async () => {
+    setIsChecking(true);
+    setError(undefined);
+    try {
+      await onSubmit(password);
+      reset();
+    } catch (err) {
+      setPassword("");
+      setError(err instanceof Error ? err.message : "Please try again.");
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  return (
+    <DialogShell
+      visible={visible}
+      onRequestClose={handleCancel}
+      dismissible={!isChecking}
+      icon="lock"
+      title="Enter your password"
+      message={message}
+      bodyContent={
+        <Input
+          placeholder="Your password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          textContentType="password"
+          autoComplete="current-password"
+          testID="confirm-password"
+          error={error}
+        />
+      }
+    >
+      <View style={styles.row}>
+        <Button
+          title="Cancel"
+          onPress={handleCancel}
+          variant="secondary"
+          disabled={isChecking}
+          style={styles.rowButton}
+        />
+        <Button
+          title={isChecking ? "Checking..." : "Confirm"}
+          onPress={handleSubmit}
+          disabled={!password || isChecking}
+          style={styles.rowButton}
+        />
+      </View>
+    </DialogShell>
+  );
+};
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", gap: spacing[3] },
+  rowButton: { flex: 1 },
+});

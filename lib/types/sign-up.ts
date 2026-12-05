@@ -46,29 +46,30 @@ export interface LoginResponse {
   user: User;
 }
 
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  full_name: string;
-  phone: string;
-  address: string;
-  bank_name: string;
-  bank_account: string;
-  bank_code: string;
-  avatar_url?: string;
-  next_of_kin?: string;
-}
-
-export interface RegisterResponse {
-  message: string;
-  user_id: string;
-  email: string;
-}
-
 export interface RefreshResponse {
   access_token: string;
   refresh_token: string;
   expires_in: number;
+}
+
+export interface PasswordResetRequest {
+  email: string;
+}
+
+/** Same message for any address, so the server never reveals who is registered. */
+export interface PasswordResetResponse {
+  message: string;
+}
+
+export interface ConfirmPasswordResetRequest {
+  email: string;
+  /** The 6-digit code from the reset email. */
+  otp: string;
+  password: string;
+}
+
+export interface ConfirmPasswordResetResponse {
+  success: boolean;
 }
 
 export interface LogoutResponse {

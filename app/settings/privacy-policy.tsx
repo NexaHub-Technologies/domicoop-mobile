@@ -1,28 +1,28 @@
 import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Linking, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { BackButton } from "@/components/auth/BackButton";
 import { useTheme } from "@/contexts/ThemeContext";
-import type { lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { typography } from "@/constants/typography";
+import { radius, spacing } from "@/constants/theme";
+import { Button } from "@/components/common/Button";
+import { TONES, type Tone } from "@/components/common/IconTile";
+import { Screen } from "@/components/common/Screen";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
+
+const CONTACT_EMAIL = "domicorp14@gmail.com";
+
+const TONE_ORDER: Tone[] = ["primary", "terracotta", "kola", "ochre"];
 
 const PRIVACY_SECTIONS = [
   {
     id: 1,
     title: "What we collect",
-    text: "To run the society's ledger we collect your name, contact details, member number and the records of your contributions, loans and dividends. We collect only what the service needs — nothing more.",
+    text: "To run the society’s ledger we collect your name, contact details, member number and the records of your contributions, loans and dividends. We collect only what the service needs — nothing more.",
   },
   {
     id: 2,
     title: "How we use it",
-    text: "Your information is used to operate your membership of Dominion Co-operative: posting contributions, processing loan applications and disbursements, calculating dividends, and keeping you and the society's administrators informed.",
+    text: "Your information is used to operate your membership of Dominion Co-operative: posting contributions, processing loan applications and disbursements, calculating dividends, and keeping you and the society’s administrators informed.",
   },
   {
     id: 3,
@@ -36,13 +36,13 @@ const PRIVACY_SECTIONS = [
   },
   {
     id: 5,
-    title: "We don't sell your data",
-    text: "Your membership and financial records belong to you and to Dominion Co-operative. We do not sell them, and we share them only with the society's authorised administrators and the providers needed to run the service.",
+    title: "We don’t sell your data",
+    text: "Your membership and financial records belong to you and to Dominion Co-operative. We do not sell them, and we share them only with the society’s authorised administrators and the providers needed to run the service.",
   },
   {
     id: 6,
     title: "Your choices",
-    text: "You can request a copy of your data or ask that your account be closed. Some records may be retained where the society's bye-laws or the law requires it.",
+    text: "You can request a copy of your data or ask that your account be closed. Some records may be retained where the society’s bye-laws or the law requires it.",
   },
   {
     id: 7,
@@ -54,139 +54,69 @@ const PRIVACY_SECTIONS = [
 export default function PrivacyPolicyScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors);
-
-  const handleBack = () => {
-    router.back();
-  };
-
-  const renderSection = ({
-    item,
-  }: {
-    item: (typeof PRIVACY_SECTIONS)[number];
-  }) => (
-    <View style={styles.sectionItem}>
-      <View style={styles.numberBadge}>
-        <Text style={styles.numberText}>{item.id}</Text>
-      </View>
-      <View style={styles.sectionContent}>
-        <Text style={styles.sectionTitle}>{item.title}</Text>
-        <Text style={styles.sectionText}>{item.text}</Text>
-      </View>
-    </View>
-  );
-
-  const renderHeader = () => (
-    <View style={styles.headerSection}>
-      <Text style={styles.screenTitle}>Privacy Policy</Text>
-      <Text style={styles.lastUpdated}>Last updated 3 July 2026</Text>
-      <Text style={styles.introText}>
-        We collect only what running the ledger requires, and we never sell your
-        data.
-      </Text>
-    </View>
-  );
 
   return (
-    <View style={styles.container}>
-      <View
-        style={[
-          styles.topHeader,
-          { top: insets.top + theme.spacing.lg },
-        ]}
-      >
-        <BackButton onPress={handleBack} />
+    <Screen
+      header={<TopBar title="Privacy policy" onBack={() => router.back()} />}
+      contentStyle={styles.content}
+    >
+      <View style={styles.intro}>
+        <Text variant="caption" color="muted">
+          Last updated 3 July 2026
+        </Text>
+        <View style={[styles.promise, { backgroundColor: colors.kolaTint }]}>
+          <Text variant="titleSm" color="kolaText">
+            We collect only what running the passbook requires, and we never sell your data.
+          </Text>
+        </View>
       </View>
 
-      <FlatList
-        data={PRIVACY_SECTIONS}
-        renderItem={renderSection}
-        keyExtractor={(item) => item.id.toString()}
-        ListHeaderComponent={renderHeader}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingTop: insets.top + 72 },
-        ]}
-        showsVerticalScrollIndicator={false}
+      <View>
+        {PRIVACY_SECTIONS.map((section, index) => {
+          const tone = TONES[TONE_ORDER[index % TONE_ORDER.length]];
+          return (
+            <View
+              key={section.id}
+              style={[
+                styles.section,
+                index > 0 && [styles.divided, { borderTopColor: colors.line }],
+              ]}
+            >
+              <View style={[styles.number, { backgroundColor: colors[tone.fill] }]}>
+                <Text variant="caption" weight="bold" color={tone.text} maxFontSizeMultiplier={1.1}>
+                  {section.id}
+                </Text>
+              </View>
+              <View style={styles.sectionText}>
+                <Text variant="bodyLg" weight="bold" accessibilityRole="header">
+                  {section.title}
+                </Text>
+                <Text variant="body" color="inkSoft">
+                  {section.text}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      <Button
+        title={`Email ${CONTACT_EMAIL}`}
+        icon="mail"
+        variant="secondary"
+        onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`)}
+        fullWidth
       />
-    </View>
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    topHeader: {
-      position: "absolute",
-      left: theme.spacing.lg,
-      right: theme.spacing.lg,
-      zIndex: 10,
-    },
-    listContent: {
-      paddingHorizontal: theme.spacing["2xl"],
-      paddingBottom: theme.spacing.xl,
-    },
-    headerSection: {
-      marginBottom: theme.spacing.xl,
-    },
-    screenTitle: {
-      ...typography.styles.screenTitle,
-      color: colors.onSurface,
-      marginBottom: theme.spacing.xs,
-    },
-    lastUpdated: {
-      ...typography.styles.bodyMedium,
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-      marginBottom: theme.spacing.lg,
-    },
-    introText: {
-      ...typography.styles.bodyMedium,
-      fontSize: theme.typography.size.base,
-      lineHeight:
-        theme.typography.size.base * theme.typography.lineHeight.relaxed,
-      color: colors.onSurfaceVariant,
-    },
-    sectionItem: {
-      flexDirection: "row",
-      backgroundColor: colors.surfaceContainer,
-      borderRadius: theme.borderRadius.lg,
-      padding: theme.spacing.lg,
-      marginBottom: theme.spacing.base,
-      gap: theme.spacing.base,
-      alignItems: "flex-start",
-    },
-    numberBadge: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      backgroundColor: colors.primary,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    numberText: {
-      ...typography.styles.cardTitle,
-      fontSize: theme.typography.size.xs,
-      color: colors.onPrimary,
-    },
-    sectionContent: {
-      flex: 1,
-    },
-    sectionTitle: {
-      ...typography.styles.label,
-      fontSize: theme.typography.size.base,
-      color: colors.onSurface,
-      marginBottom: theme.spacing.xs,
-    },
-    sectionText: {
-      ...typography.styles.bodyText,
-      fontSize: theme.typography.size.sm,
-      lineHeight:
-        theme.typography.size.sm * theme.typography.lineHeight.relaxed,
-      color: colors.onSurfaceVariant,
-    },
-  });
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: spacing[5], gap: spacing[4] },
+  intro: { gap: 6 },
+  promise: { padding: spacing[4], borderRadius: radius.card },
+  section: { flexDirection: "row", gap: 14, paddingVertical: spacing[4] },
+  divided: { borderTopWidth: 1 },
+  number: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  sectionText: { flex: 1, gap: 6 },
+});

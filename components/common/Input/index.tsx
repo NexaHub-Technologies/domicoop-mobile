@@ -1,195 +1,128 @@
-import React, { useState } from "react";
-import {
-  TextInput,
-  View,
-  Text,
-  StyleSheet,
-  ViewStyle,
-  TextStyle,
-  TouchableOpacity,
-} from "react-native";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
-import { MaterialIcons } from "@expo/vector-icons";
+import React, { useId, useState } from "react";
+import { Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import { useTheme } from "@/contexts/ThemeContext";
+import { fonts, radius, size, spacing } from "@/constants/theme";
+import { Icon } from "@/components/common/Icon";
+import { Text } from "@/components/common/Text";
 
-interface InputProps {
+interface InputProps extends Omit<TextInputProps, "style" | "editable" | "secureTextEntry"> {
   label?: string;
-  placeholder?: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  secureTextEntry?: boolean;
-  keyboardType?: "default" | "email-address" | "numeric" | "phone-pad";
-  autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  /** Shown instead of the helper, with a terracotta edge. */
   error?: string;
   helper?: string;
-  leftIcon?: keyof typeof MaterialIcons.glyphMap;
-  rightIcon?: keyof typeof MaterialIcons.glyphMap;
-  onRightIconPress?: () => void;
+  /** Hides the text and adds a button that shows it. */
+  secureTextEntry?: boolean;
   editable?: boolean;
-  style?: ViewStyle;
-  inputStyle?: TextStyle;
-  multiline?: boolean;
-  numberOfLines?: number;
+  /** Text or an icon inside the field, on the right. */
+  right?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
 }
-
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      width: "100%",
-    },
-    label: {
-      fontFamily: font("body", "bold"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      textTransform: "uppercase",
-      letterSpacing: theme.typography.letterSpacing.widest,
-      marginBottom: theme.spacing.md,
-      marginLeft: theme.spacing.xs,
-    },
-    inputContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      height: 56,
-      backgroundColor: colors.surfaceContainerLow,
-      borderRadius: theme.borderRadius.xl,
-      paddingHorizontal: theme.spacing.lg,
-      borderWidth: 0,
-    },
-    inputContainerFocused: {
-      borderWidth: 2,
-      borderColor: colors.primary,
-    },
-    inputContainerError: {
-      borderWidth: 2,
-      borderColor: colors.error,
-      backgroundColor: colors.errorContainer,
-    },
-    inputContainerDisabled: {
-      backgroundColor: colors.surfaceContainer,
-      opacity: 0.6,
-    },
-    leftIcon: {
-      marginRight: theme.spacing.md,
-    },
-    rightIcon: {
-      marginLeft: theme.spacing.md,
-    },
-    input: {
-      flex: 1,
-      fontFamily: font("body", "medium"),
-      fontSize: theme.typography.size.md,
-      color: colors.onSurface,
-      height: "100%",
-    },
-    inputWithLeftIcon: {
-      paddingLeft: theme.spacing.sm,
-    },
-    inputWithRightIcon: {
-      paddingRight: theme.spacing.sm,
-    },
-    helper: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      marginTop: theme.spacing.md,
-      marginLeft: theme.spacing.base,
-    },
-    errorText: {
-      color: colors.error,
-    },
-  });
 
 export const Input: React.FC<InputProps> = ({
   label,
-  placeholder,
-  value,
-  onChangeText,
-  secureTextEntry = false,
-  keyboardType = "default",
-  autoCapitalize = "none",
   error,
   helper,
-  leftIcon,
-  rightIcon,
-  onRightIconPress,
+  secureTextEntry = false,
   editable = true,
+  right,
   style,
-  inputStyle,
-  multiline = false,
-  numberOfLines = 1,
+  multiline,
+  autoCapitalize = "none",
+  onFocus,
+  onBlur,
+  ...rest
 }) => {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
-  const [isFocused, setIsFocused] = useState(false);
-  const [isPasswordVisible, setIsPasswordVisible] = useState(!secureTextEntry);
-
-  const togglePasswordVisibility = () => {
-    setIsPasswordVisible(!isPasswordVisible);
-  };
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
+  const labelId = useId();
+  const edge = error ? colors.terracottaText : focused ? colors.primary : colors.controlLine;
 
   return (
-    <View style={[styles.container, style]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+    <View style={[styles.field, style]}>
+      {!!label && (
+        <Text variant="label" nativeID={labelId}>
+          {label}
+        </Text>
+      )}
       <View
         style={[
-          styles.inputContainer,
-          isFocused && styles.inputContainerFocused,
-          error && styles.inputContainerError,
-          !editable && styles.inputContainerDisabled,
+          styles.box,
+          multiline && styles.multilineBox,
+          {
+            backgroundColor: editable ? colors.surface : colors.surfaceSunken,
+            borderColor: edge,
+            borderWidth: error || focused ? 1.5 : 1,
+          },
         ]}
       >
-        {leftIcon && (
-          <MaterialIcons
-            name={leftIcon}
-            size={20}
-            color={colors.onSurfaceVariant}
-            style={styles.leftIcon}
-          />
-        )}
         <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.onSurfaceVariant}
-          secureTextEntry={secureTextEntry && !isPasswordVisible}
-          keyboardType={keyboardType}
+          // Android links the field to its label. iOS needs the words again.
+          accessibilityLabel={Platform.OS === "ios" ? label : undefined}
+          accessibilityLabelledBy={label ? labelId : undefined}
+          placeholderTextColor={colors.placeholder}
+          selectionColor={colors.primary}
+          cursorColor={colors.primary}
+          {...rest}
+          multiline={multiline}
           autoCapitalize={autoCapitalize}
           editable={editable}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          multiline={multiline}
-          numberOfLines={numberOfLines}
-          style={[
-            styles.input,
-            leftIcon && styles.inputWithLeftIcon,
-            (rightIcon || secureTextEntry) && styles.inputWithRightIcon,
-            inputStyle,
-          ]}
+          secureTextEntry={secureTextEntry && hidden}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          style={[styles.input, multiline && styles.multiline, { color: editable ? colors.ink : colors.inkSoft }]}
         />
         {secureTextEntry && (
-          <TouchableOpacity onPress={togglePasswordVisibility} style={styles.rightIcon}>
-            <MaterialIcons
-              name={isPasswordVisible ? "visibility-off" : "visibility"}
-              size={20}
-              color={colors.onSurfaceVariant}
-            />
-          </TouchableOpacity>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? "Show password" : "Hide password"}
+            hitSlop={12}
+            onPress={() => setHidden((current) => !current)}
+          >
+            <Icon name={hidden ? "eye" : "eye-off"} color="muted" />
+          </Pressable>
         )}
-        {rightIcon && !secureTextEntry && onRightIconPress && (
-          <TouchableOpacity onPress={onRightIconPress} style={styles.rightIcon}>
-            <MaterialIcons name={rightIcon} size={20} color={colors.onSurfaceVariant} />
-          </TouchableOpacity>
-        )}
-        {rightIcon && !secureTextEntry && !onRightIconPress && (
-          <View style={styles.rightIcon}>
-            <MaterialIcons name={rightIcon} size={20} color={colors.onSurfaceVariant} />
-          </View>
-        )}
+        {right}
       </View>
-      {(error || helper) && (
-        <Text style={[styles.helper, error && styles.errorText]}>{error || helper}</Text>
+      {error ? (
+        <Text variant="caption" weight="semibold" color="terracottaText" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : (
+        !!helper && (
+          <Text variant="caption" color="muted">
+            {helper}
+          </Text>
+        )
       )}
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  field: { gap: spacing[2] },
+  box: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+    minHeight: size.inputHeight,
+    paddingHorizontal: spacing[4],
+    borderRadius: radius.input,
+  },
+  multilineBox: { alignItems: "flex-start", minHeight: 104, paddingVertical: spacing[2] },
+  input: {
+    flex: 1,
+    minHeight: size.inputHeight - 4,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+  },
+  multiline: { minHeight: 84, paddingVertical: spacing[1], textAlignVertical: "top" },
+});

@@ -16,7 +16,7 @@ function SupportLayoutContent() {
           gestureEnabled: true,
           gestureDirection: 'horizontal',
           contentStyle: {
-            backgroundColor: colors.background,
+            backgroundColor: colors.sand,
           },
         }}
       >

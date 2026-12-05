@@ -1,16 +1,59 @@
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Paths, File, Directory } from "expo-file-system";
-import { formatCurrencyNoSign } from "@/lib/utils/format";
-import type { Transaction } from "@/constants/transactions";
-import { getAllocationSummary } from "@/lib/utils/contributionAllocation";
+import { lightColors } from "@/constants/theme";
+import { formatMoney } from "@/lib/utils/format";
+import type { ContributionAllocation } from "@/lib/utils/contributionAllocation";
 
-export const generateReceiptHTML = (transaction: Transaction): string => {
-  const amount = formatCurrencyNoSign(Math.abs(transaction.amount));
-  const isContribution = transaction.amount > 0;
-  const allocationSummary = isContribution
-    ? getAllocationSummary(Math.abs(transaction.amount))
-    : null;
+interface ReceiptData {
+  id: string;
+  /** The month the money is for, such as "November 2026". */
+  title: string;
+  date: string;
+  amount: number;
+  /** As shown on the receipt, such as "Verified". */
+  status: string;
+  /** The server's split. Left off the receipt when there is none. */
+  allocation?: ContributionAllocation;
+}
+
+// Printed on paper, so always in the light colours.
+const c = lightColors;
+
+const STATUS_COLORS: Record<string, { fill: string; text: string }> = {
+  Verified: { fill: c.kolaTint, text: c.kolaText },
+  Pending: { fill: c.ochreTint, text: c.ochreText },
+  Failed: { fill: c.terracottaTint, text: c.terracottaText },
+};
+
+const FUNDS: { key: keyof ContributionAllocation; label: string; color: string }[] = [
+  { key: "shares", label: "Shares", color: c.primary },
+  { key: "social", label: "Social", color: c.terracotta },
+  { key: "savings", label: "Savings", color: c.kola },
+  { key: "deposit", label: "Deposit", color: c.ochre },
+];
+
+/** The woven stripe: colour and width of each band. */
+const KENTE: [string, number][] = [
+  [c.ochre, 3],
+  [c.kenteDark, 1],
+  [c.kola, 2],
+  [c.kenteDark, 1],
+  [c.terracotta, 3],
+  [c.kenteDark, 1],
+  [c.primary, 2],
+  [c.kenteDark, 1],
+  [c.ochre, 3],
+];
+
+const row = (label: string, value: string) =>
+  `<div class="row"><span class="label">${label}</span><span class="value">${value}</span></div>`;
+
+export const generateReceiptHTML = (receipt: ReceiptData): string => {
+  const { allocation } = receipt;
+  const status = STATUS_COLORS[receipt.status] ?? { fill: c.surfaceSunken, text: c.inkSoft };
+  const total = allocation ? FUNDS.reduce((sum, fund) => sum + allocation[fund.key], 0) : 0;
+  const percent = (part: number) => (total > 0 ? (part / total) * 100 : 0).toFixed(1);
 
   return /* html */ `
     <!DOCTYPE html>
@@ -18,344 +61,75 @@ export const generateReceiptHTML = (transaction: Transaction): string => {
       <head>
         <meta charset="utf-8">
         <style>
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@800&display=swap');
 
-          * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-          }
-
-          body {
-            font-family: 'Inter', sans-serif;
-            background: #ffffff;
-            padding: 40px;
-            color: #0f172a;
-          }
-
-          .receipt {
-            max-width: 600px;
-            margin: 0 auto;
-            border: 2px solid #e2e8f0;
-            border-radius: 16px;
-            overflow: hidden;
-          }
-
-          .header {
-            background: linear-gradient(135deg, #0b50da 0%, #003cad 100%);
-            padding: 30px;
-            text-align: center;
-            color: white;
-          }
-
-          .logo {
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 16px;
-            background: white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
-            font-weight: bold;
-            color: #0b50da;
-          }
-
-          .company-name {
-            font-size: 28px;
-            font-weight: 800;
-            margin-bottom: 4px;
-          }
-
-          .receipt-title {
-            font-size: 16px;
-            opacity: 0.9;
-            font-weight: 500;
-          }
-
-          .amount-section {
-            background: #f8fafc;
-            padding: 40px 30px;
-            text-align: center;
-            border-bottom: 2px dashed #e2e8f0;
-          }
-
-          .amount-label {
-            font-size: 14px;
-            color: #64748b;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 8px;
-            font-weight: 600;
-          }
-
-          .amount-value {
-            font-size: 48px;
-            font-weight: 800;
-            color: ${isContribution ? "#0b50da" : "#ef4444"};
-            margin-bottom: 16px;
-          }
-
-          .status-badge {
-            display: inline-block;
-            padding: 8px 16px;
-            border-radius: 9999px;
-            font-size: 14px;
-            font-weight: 600;
-            text-transform: uppercase;
-          }
-
-          .status-success {
-            background: #dcfce7;
-            color: #166534;
-          }
-
-          .status-pending {
-            background: #fef3c7;
-            color: #92400e;
-          }
-
-          .status-failed {
-            background: #fee2e2;
-            color: #991b1b;
-          }
-
-          .details-section {
-            padding: 30px;
-          }
-
-          .detail-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid #e2e8f0;
-          }
-
-          .detail-row:last-child {
-            border-bottom: none;
-          }
-
-          .detail-label {
-            color: #64748b;
-            font-size: 14px;
-          }
-
-          .detail-value {
-            color: #0f172a;
-            font-size: 14px;
-            font-weight: 600;
-          }
-
-          .footer {
-            background: #f8fafc;
-            padding: 20px 30px;
-            text-align: center;
-            border-top: 1px solid #e2e8f0;
-          }
-
-          .footer-text {
-            color: #94a3b8;
-            font-size: 12px;
-          }
-
-          .allocation-section {
-            padding: 30px;
-            border-top: 2px dashed #e2e8f0;
-          }
-
-          .allocation-title {
-            font-size: 14px;
-            color: #64748b;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 16px;
-            font-weight: 600;
-          }
-
-          .allocation-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 0;
-            border-bottom: 1px solid #e2e8f0;
-          }
-
-          .allocation-row:last-child {
-            border-bottom: none;
-          }
-
-          .allocation-label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-          }
-
-          .allocation-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
-          }
-
-          .allocation-name {
-            color: #0f172a;
-            font-size: 14px;
-            font-weight: 500;
-          }
-
-          .allocation-value {
-            text-align: right;
-          }
-
-          .allocation-amount {
-            color: #0f172a;
-            font-size: 14px;
-            font-weight: 600;
-          }
-
-          .allocation-percent {
-            color: #64748b;
-            font-size: 12px;
-          }
-
-          .allocation-total {
-            display: flex;
-            justify-content: space-between;
-            padding-top: 12px;
-            margin-top: 4px;
-            border-top: 2px solid #e2e8f0;
-          }
-
-          .allocation-total-label {
-            color: #0f172a;
-            font-size: 14px;
-            font-weight: 700;
-          }
-
-          .allocation-total-value {
-            color: #0b50da;
-            font-size: 18px;
-            font-weight: 800;
-          }
-
-          .footer-note {
-            color: #64748b;
-            font-size: 11px;
-            margin-top: 8px;
-          }
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { font-family: 'Inter', sans-serif; padding: 40px; color: ${c.ink}; }
+          .receipt { max-width: 600px; margin: 0 auto; border: 1px solid ${c.line}; border-radius: 24px; overflow: hidden; background: ${c.surface}; }
+          .kente { display: flex; height: 12px; }
+          .header { padding: 28px 30px; background: ${c.primary}; color: ${c.onPrimary}; text-align: center; }
+          .name, .money { font-family: 'Plus Jakarta Sans', sans-serif; }
+          .name { font-size: 28px; font-weight: 800; letter-spacing: 2px; }
+          .sub { margin-top: 4px; font-size: 14px; color: ${c.onPrimaryMuted}; }
+          .amount { padding: 32px 30px; text-align: center; border-bottom: 2px dashed ${c.line}; }
+          .for { font-size: 14px; color: ${c.muted}; }
+          .money { margin: 8px 0 14px; font-size: 44px; font-weight: 800; letter-spacing: -1px; }
+          .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: uppercase; background: ${status.fill}; color: ${status.text}; }
+          .section { padding: 20px 30px; }
+          .row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid ${c.divider}; font-size: 14px; }
+          .label { color: ${c.muted}; }
+          .value { font-weight: 700; text-align: right; }
+          .title { padding-top: 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: ${c.muted}; }
+          .dot { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; }
+          .percent { margin-left: 8px; color: ${c.muted}; font-weight: 400; }
+          .total { border-bottom: 0; font-size: 16px; font-weight: 700; }
+          .footer { padding: 18px 30px; text-align: center; font-size: 12px; color: ${c.muted}; background: ${c.surfaceSunken}; }
         </style>
       </head>
       <body>
         <div class="receipt">
+          <div class="kente">
+            ${KENTE.map(([color, width]) => `<span style="flex: ${width}; background: ${color}"></span>`).join("")}
+          </div>
           <div class="header">
-            <div class="logo">D</div>
-            <div class="company-name">DOMICOOP</div>
-            <div class="receipt-title">Official Receipt</div>
+            <div class="name">DOMICOOP</div>
+            <div class="sub">Official receipt</div>
           </div>
-
-          <div class="amount-section">
-            <div class="amount-label">Amount</div>
-            <div class="amount-value">₦${amount}</div>
-            <span class="status-badge status-${transaction.status}">${transaction.status}</span>
+          <div class="amount">
+            <div class="for">${receipt.title} contribution</div>
+            <div class="money">${formatMoney(receipt.amount)}</div>
+            <span class="badge">${receipt.status}</span>
           </div>
-
-          <div class="details-section">
-            <div class="detail-row">
-              <span class="detail-label">Transaction ID</span>
-              <span class="detail-value">${transaction.id}</span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Date</span>
-              <span class="detail-value">${transaction.date || "N/A"}</span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Type</span>
-              <span class="detail-value">${transaction.type || "Contribution"}</span>
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Category</span>
-              <span class="detail-value">${transaction.category || "Savings"}</span>
-            </div>
+          <div class="section">
+            ${row("Transaction ID", receipt.id)}
+            ${row("Date", receipt.date)}
+            ${row("Type", "Contribution")}
+            ${
+              allocation
+                ? `
+            <div style="height: 16px"></div>
+            <div class="title">Shared into</div>
+            ${FUNDS.map((fund) =>
+              row(
+                `<span class="dot" style="background: ${fund.color}"></span>${fund.label}`,
+                `${formatMoney(allocation[fund.key])}<span class="percent">${percent(allocation[fund.key])}%</span>`,
+              ),
+            ).join("")}
+            <div class="row total"><span>Total credited</span><span>${formatMoney(total)}</span></div>
+            `
+                : ""
+            }
           </div>
-
-          ${
-            allocationSummary
-              ? `
-          <div class="allocation-section">
-            <div class="allocation-title">Allocation Breakdown</div>
-
-            <div class="allocation-row">
-              <div class="allocation-label">
-                <span class="allocation-dot" style="background: #0b50da;"></span>
-                <span class="allocation-name">Shares</span>
-              </div>
-              <div class="allocation-value">
-                <div class="allocation-amount">₦${formatCurrencyNoSign(allocationSummary.allocation.shares)}</div>
-                <div class="allocation-percent">${allocationSummary.percentages.shares.toFixed(1)}%</div>
-              </div>
-            </div>
-
-            <div class="allocation-row">
-              <div class="allocation-label">
-                <span class="allocation-dot" style="background: #ea580c;"></span>
-                <span class="allocation-name">Social</span>
-              </div>
-              <div class="allocation-value">
-                <div class="allocation-amount">₦${formatCurrencyNoSign(allocationSummary.allocation.social)}</div>
-                <div class="allocation-percent">${allocationSummary.percentages.social.toFixed(1)}%</div>
-              </div>
-            </div>
-
-            <div class="allocation-row">
-              <div class="allocation-label">
-                <span class="allocation-dot" style="background: #22c55e;"></span>
-                <span class="allocation-name">Savings</span>
-              </div>
-              <div class="allocation-value">
-                <div class="allocation-amount">₦${formatCurrencyNoSign(allocationSummary.allocation.savings)}</div>
-                <div class="allocation-percent">${allocationSummary.percentages.savings.toFixed(1)}%</div>
-              </div>
-            </div>
-
-            <div class="allocation-row">
-              <div class="allocation-label">
-                <span class="allocation-dot" style="background: #f59e0b;"></span>
-                <span class="allocation-name">Deposit</span>
-              </div>
-              <div class="allocation-value">
-                <div class="allocation-amount">₦${formatCurrencyNoSign(allocationSummary.allocation.deposit)}</div>
-                <div class="allocation-percent">${allocationSummary.percentages.deposit.toFixed(1)}%</div>
-              </div>
-            </div>
-
-            <div class="allocation-total">
-              <span class="allocation-total-label">Total Credited</span>
-              <span class="allocation-total-value">₦${formatCurrencyNoSign(
-                allocationSummary.allocation.shares +
-                  allocationSummary.allocation.social +
-                  allocationSummary.allocation.savings +
-                  allocationSummary.allocation.deposit,
-              )}</span>
-            </div>
-          </div>
-          `
-              : ""
-          }
-
-          <div class="footer">
-            <div class="footer-text">Thank you for your patronage!</div>
-            <div class="footer-note">This is an electronically generated receipt</div>
-          </div>
+          <div class="footer">Thank you for saving with us. This receipt was made by the DOMICOOP app.</div>
         </div>
       </body>
     </html>
   `;
 };
 
-export const generateReceipt = async (transaction: Transaction): Promise<string> => {
+export const generateReceipt = async (receipt: ReceiptData): Promise<string> => {
   try {
-    const html = generateReceiptHTML(transaction);
+    const html = generateReceiptHTML(receipt);
 
     const { uri } = await Print.printToFileAsync({
       html,
@@ -370,7 +144,7 @@ export const generateReceipt = async (transaction: Transaction): Promise<string>
       return uri;
     }
 
-    const receiptName = `DOMICOOP-Receipt-${transaction.id}.pdf`;
+    const receiptName = `DOMICOOP-Receipt-${receipt.id}.pdf`;
     const sourceFile = new File(uri);
 
     if (!sourceFile.exists) {
@@ -385,7 +159,7 @@ export const generateReceipt = async (transaction: Transaction): Promise<string>
       }
       await sourceFile.copy(destinationFile);
       return destinationFile.uri;
-    } catch (copyError) {
+    } catch {
       return uri;
     }
   } catch (error) {
@@ -411,8 +185,8 @@ export const shareReceipt = async (receiptUri: string) => {
   }
 };
 
-export const downloadReceipt = async (transaction: Transaction): Promise<string> => {
-  const generatedUri = await generateReceipt(transaction);
+export const downloadReceipt = async (receipt: ReceiptData): Promise<string> => {
+  const generatedUri = await generateReceipt(receipt);
 
   try {
     const savedDir = await Directory.pickDirectoryAsync();
@@ -421,7 +195,7 @@ export const downloadReceipt = async (transaction: Transaction): Promise<string>
       return generatedUri;
     }
 
-    const receiptName = `DOMICOOP-Receipt-${transaction.id}.pdf`;
+    const receiptName = `DOMICOOP-Receipt-${receipt.id}.pdf`;
 
     const destinationFile = savedDir.createFile(receiptName, "application/pdf");
 

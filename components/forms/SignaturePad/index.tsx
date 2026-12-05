@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import SignatureScreen, {
   type SignatureViewRef,
 } from "react-native-signature-canvas";
-import { MaterialIcons } from "@expo/vector-icons";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
+import { useTheme } from "@/contexts/ThemeContext";
+import { lightColors, radius, spacing } from "@/constants/theme";
+import { Button } from "@/components/common/Button";
+import { Icon } from "@/components/common/Icon";
+import { Text } from "@/components/common/Text";
+import { TextLink } from "@/components/common/TextLink";
 
 export interface SignaturePadProps {
   label?: string;
@@ -19,9 +21,16 @@ export interface SignaturePadProps {
   onBegin?: () => void;
   /** Called when the user finishes a signature stroke or dismisses the pad. */
   onEnd?: () => void;
+  /** Test hook for the drawing area; the confirm button gets `${testID}-done`. */
+  testID?: string;
 }
 
 const PAD_HEIGHT = 220;
+
+// Ink on paper in both themes. The drawing is saved on the bond, so its colour
+// must not depend on the theme of the phone it was drawn on.
+const PAPER = lightColors.surface;
+const INK = lightColors.ink;
 
 /**
  * On-screen signature capture, standing in for the SIGNATURE line on the paper
@@ -44,9 +53,9 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
   error,
   onBegin,
   onEnd,
+  testID,
 }) => {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
   const ref = useRef<SignatureViewRef>(null);
   const [hasStrokes, setHasStrokes] = useState(false);
 
@@ -100,31 +109,39 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
   const webStyle = `
     .m-signature-pad { box-shadow: none; border: none; margin: 0; touch-action: none; }
     .m-signature-pad--body { border: none; touch-action: none; }
-    .m-signature-pad--body canvas { background-color: ${colors.surfaceContainerLow}; touch-action: none; }
+    .m-signature-pad--body canvas { background-color: ${PAPER}; touch-action: none; }
     .m-signature-pad--footer { display: none; }
-    body, html { height: 100%; margin: 0; background-color: ${colors.surfaceContainerLow}; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; overflow: hidden; }
+    body, html { height: 100%; margin: 0; background-color: ${PAPER}; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; overflow: hidden; }
   `;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.head}>
+        <Text variant="label" style={styles.label}>
+          {label}
+        </Text>
+        {value ? (
+          <TextLink title="Sign again" variant="label" onPress={handleSignAgain} />
+        ) : (
+          <TextLink title="Clear" variant="label" color="terracottaText" onPress={handleClear} />
+        )}
+      </View>
 
       {value ? (
-        <View style={styles.previewWrapper}>
+        <View style={[styles.pad, styles.signed, { borderColor: colors.kola }]}>
           <Image
             source={{ uri: value }}
             style={styles.preview}
             resizeMode="contain"
             accessibilityLabel="Your signature"
           />
-          <TouchableOpacity style={styles.signAgain} onPress={handleSignAgain}>
-            <MaterialIcons name="edit" size={18} color={colors.primaryBright} />
-            <Text style={styles.signAgainText}>Sign again</Text>
-          </TouchableOpacity>
         </View>
       ) : (
         <>
-          <View style={styles.padWrapper}>
+          <View
+            style={[styles.pad, { borderColor: error ? colors.terracottaText : colors.controlLine }]}
+            testID={testID}
+          >
             <SignatureScreen
               ref={ref}
               onOK={handleOK}
@@ -132,8 +149,8 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
               onEnd={handleEnd}
               onEmpty={() => setHasStrokes(false)}
               webStyle={webStyle}
-              backgroundColor={colors.surfaceContainerLow}
-              penColor={colors.onSurface}
+              backgroundColor={PAPER}
+              penColor={INK}
               descriptionText=""
               autoClear={false}
               nestedScrollEnabled={true}
@@ -141,141 +158,60 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
             {!hasStrokes && (
               // pointerEvents none so the hint never intercepts a stroke.
               <View pointerEvents="none" style={styles.hint}>
-                <MaterialIcons
-                  name="gesture"
-                  size={22}
-                  color={colors.onSurfaceVariant}
-                />
-                <Text style={styles.hintText}>Sign with your finger</Text>
+                <Icon name="signature" size={22} color="muted" />
+                <Text variant="label" weight="regular" style={styles.hintText}>
+                  Sign with your finger
+                </Text>
               </View>
             )}
           </View>
-
-          <View style={styles.actions}>
-            <TouchableOpacity style={styles.action} onPress={handleClear}>
-              <Text style={styles.actionText}>Clear</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.action, styles.actionPrimary, !hasStrokes && styles.actionDisabled]}
-              onPress={handleDone}
-              disabled={!hasStrokes}
-            >
-              <Text style={[styles.actionText, styles.actionPrimaryText]}>
-                Use this signature
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <Button
+            title="Use this signature"
+            variant="secondary"
+            size="sm"
+            icon="check"
+            onPress={handleDone}
+            disabled={!hasStrokes}
+            fullWidth
+            testID={testID ? `${testID}-done` : undefined}
+          />
         </>
       )}
 
       {error ? (
-        <Text style={styles.error}>{error}</Text>
-      ) : helper ? (
-        <Text style={styles.helper}>{helper}</Text>
-      ) : null}
+        <Text variant="caption" weight="semibold" color="terracottaText">
+          {error}
+        </Text>
+      ) : (
+        !!helper && (
+          <Text variant="caption" color="muted">
+            {helper}
+          </Text>
+        )
+      )}
     </View>
   );
 };
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      width: "100%",
-    },
-    label: {
-      fontFamily: font("body", "bold"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      textTransform: "uppercase",
-      letterSpacing: theme.typography.letterSpacing.widest,
-      marginBottom: theme.spacing.md,
-      marginLeft: theme.spacing.xs,
-    },
-    padWrapper: {
-      height: PAD_HEIGHT,
-      borderRadius: theme.borderRadius.xl,
-      overflow: "hidden",
-      backgroundColor: colors.surfaceContainerLow,
-      borderWidth: 1,
-      borderColor: colors.outlineVariant,
-      borderStyle: "dashed",
-    },
-    hint: {
-      ...StyleSheet.absoluteFillObject,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: theme.spacing.xs,
-    },
-    hintText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    actions: {
-      flexDirection: "row",
-      gap: theme.spacing.base,
-      marginTop: theme.spacing.base,
-    },
-    action: {
-      flex: 1,
-      height: 44,
-      borderRadius: theme.borderRadius.lg,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: colors.surfaceContainer,
-    },
-    actionPrimary: {
-      backgroundColor: colors.primary,
-    },
-    actionDisabled: {
-      opacity: 0.5,
-    },
-    actionText: {
-      fontFamily: font("body", "bold"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    actionPrimaryText: {
-      color: colors.onPrimary,
-    },
-    previewWrapper: {
-      borderRadius: theme.borderRadius.xl,
-      backgroundColor: colors.surfaceContainerLow,
-      borderWidth: 1,
-      borderColor: colors.outlineVariant,
-      padding: theme.spacing.base,
-      alignItems: "center",
-      gap: theme.spacing.base,
-    },
-    preview: {
-      width: "100%",
-      height: 120,
-    },
-    signAgain: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.xs,
-      paddingVertical: theme.spacing.sm,
-    },
-    signAgainText: {
-      fontFamily: font("body", "bold"),
-      fontSize: theme.typography.size.sm,
-      color: colors.primaryBright,
-    },
-    helper: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      marginTop: theme.spacing.sm,
-      marginLeft: theme.spacing.xs,
-    },
-    error: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.xs,
-      color: colors.error,
-      marginTop: theme.spacing.sm,
-      marginLeft: theme.spacing.xs,
-    },
-  });
-
-export default SignaturePad;
+const styles = StyleSheet.create({
+  container: { gap: spacing[2] },
+  head: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
+  label: { flex: 1 },
+  pad: {
+    height: PAD_HEIGHT,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    backgroundColor: PAPER,
+    overflow: "hidden",
+  },
+  signed: { borderStyle: "solid", borderWidth: 1.5, padding: spacing[3], borderRadius: radius.card },
+  preview: { flex: 1, width: "100%" },
+  hint: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing[2],
+  },
+  hintText: { color: lightColors.muted },
+});

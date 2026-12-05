@@ -109,7 +109,6 @@ export function usePushNotifications() {
       queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
     });
     return () => sub.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryClient]);
 
   // Notification tapped (app warm or backgrounded).

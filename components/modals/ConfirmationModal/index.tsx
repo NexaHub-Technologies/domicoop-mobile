@@ -1,7 +1,6 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
-import { useTheme } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
+import { StyleSheet, View } from "react-native";
+import { spacing } from "@/constants/theme";
 import { Button } from "@/components/common/Button";
 import { DialogShell } from "@/components/modals/DialogShell";
 
@@ -25,50 +24,28 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   onConfirm,
   onCancel,
   isDestructive = false,
-}) => {
-  const { colors } = useTheme();
-
-  return (
-    <DialogShell
-      visible={visible}
-      onRequestClose={onCancel}
-      icon={isDestructive ? "warning-amber" : "help-outline"}
-      tone={isDestructive ? "error" : "primary"}
-      title={title}
-      message={message}
-    >
-      <View style={styles.row}>
-        <Button
-          title={cancelText}
-          onPress={onCancel}
-          variant="tonal"
-          size="lg"
-          style={styles.rowButton}
-        />
-        <Button
-          title={confirmText}
-          onPress={onConfirm}
-          variant="primary"
-          size="lg"
-          style={
-            isDestructive
-              ? { ...styles.rowButton, backgroundColor: colors.error }
-              : styles.rowButton
-          }
-        />
-      </View>
-    </DialogShell>
-  );
-};
+}) => (
+  <DialogShell
+    visible={visible}
+    onRequestClose={onCancel}
+    icon={isDestructive ? "triangle-alert" : "circle-help"}
+    tone={isDestructive ? "terracotta" : "primary"}
+    title={title}
+    message={message}
+  >
+    <View style={styles.row}>
+      <Button title={cancelText} onPress={onCancel} variant="secondary" style={styles.button} />
+      <Button
+        title={confirmText}
+        onPress={onConfirm}
+        variant={isDestructive ? "terracotta" : "primary"}
+        style={styles.button}
+      />
+    </View>
+  </DialogShell>
+);
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    gap: theme.spacing.base,
-  },
-  rowButton: {
-    flex: 1,
-  },
+  row: { flexDirection: "row", gap: spacing[3] },
+  button: { flex: 1 },
 });
-
-export default ConfirmationModal;

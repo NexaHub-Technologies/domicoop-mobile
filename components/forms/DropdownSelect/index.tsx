@@ -1,211 +1,91 @@
 import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Modal,
-  StyleSheet,
-  ScrollView,
-  Pressable,
-} from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
-import { typography } from "@/constants/typography";
-
-type DropdownColors = typeof lightColors;
-
-interface DropdownOption {
-  value: string;
-  label: string;
-  icon?: string;
-}
+import { Pressable, StyleSheet, View } from "react-native";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, size, spacing } from "@/constants/theme";
+import { Icon, type IconName } from "@/components/common/Icon";
+import { OptionSheet } from "@/components/common/OptionSheet";
+import { Text } from "@/components/common/Text";
 
 interface DropdownSelectProps {
-  label?: string;
+  label: string;
   value: string;
-  options: DropdownOption[];
+  options: { value: string; label: string }[];
   onSelect: (value: string) => void;
   placeholder?: string;
-  icon?: string;
+  icon?: IconName;
+  error?: string;
+  helper?: string;
 }
 
+/** A field that opens a sheet of choices. */
 export const DropdownSelect: React.FC<DropdownSelectProps> = ({
-  label = "Select",
+  label,
   value,
   options,
   onSelect,
   placeholder = "Select an option",
-  icon = "arrow-drop-down",
+  icon = "chevron-down",
+  error,
+  helper,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const { colors } = useTheme();
-  const styles = createStyles(colors);
-
-  const selectedOption = options.find((opt) => opt.value === value);
-
-  const handleSelect = (selectedValue: string) => {
-    onSelect(selectedValue);
-    setIsOpen(false);
-  };
+  const selected = options.find((option) => option.value === value);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-      <TouchableOpacity
-        style={styles.selectButton}
+    <View style={styles.field}>
+      <Text variant="label">{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
         onPress={() => setIsOpen(true)}
-        activeOpacity={0.8}
+        style={[
+          styles.box,
+          {
+            backgroundColor: colors.surface,
+            borderColor: error ? colors.terracottaText : colors.controlLine,
+            borderWidth: error ? 1.5 : 1,
+          },
+        ]}
       >
-        <Text style={[styles.selectText, !selectedOption && styles.placeholderText]}>
-          {selectedOption?.label || placeholder}
+        <Text variant="bodyLg" color={selected ? "ink" : "placeholder"} style={styles.value}>
+          {selected?.label ?? placeholder}
         </Text>
-        <MaterialIcons name={icon as any} size={24} color={colors.onSurfaceVariant} />
-      </TouchableOpacity>
+        <Icon name={icon} color="muted" />
+      </Pressable>
+      {error ? (
+        <Text variant="caption" weight="semibold" color="terracottaText">
+          {error}
+        </Text>
+      ) : (
+        !!helper && (
+          <Text variant="caption" color="muted">
+            {helper}
+          </Text>
+        )
+      )}
 
-      <Modal
+      <OptionSheet
         visible={isOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setIsOpen(false)}
-      >
-        <Pressable style={styles.modalOverlay} onPress={() => setIsOpen(false)}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{label}</Text>
-              <TouchableOpacity onPress={() => setIsOpen(false)}>
-                <MaterialIcons name="close" size={24} color={colors.onSurface} />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={styles.optionsList}>
-              {options.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    styles.optionItem,
-                    value === option.value && styles.optionItemSelected,
-                  ]}
-                  onPress={() => handleSelect(option.value)}
-                  activeOpacity={0.7}
-                >
-                  {option.icon && (
-                    <MaterialIcons
-                      name={option.icon as any}
-                      size={20}
-                      color={
-                        value === option.value ? colors.primary : colors.onSurfaceVariant
-                      }
-                      style={styles.optionIcon}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      styles.optionText,
-                      value === option.value && styles.optionTextSelected,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                  {value === option.value && (
-                    <MaterialIcons name="check" size={20} color={colors.primary} />
-                  )}
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        </Pressable>
-      </Modal>
+        title={label}
+        options={options}
+        value={value}
+        onSelect={onSelect}
+        onClose={() => setIsOpen(false)}
+      />
     </View>
   );
 };
 
-const createStyles = (colors: DropdownColors) =>
-  StyleSheet.create({
-    container: {
-      marginBottom: theme.spacing.lg,
-    },
-    label: {
-      fontFamily: font("display", "bold"),
-      fontSize: typography.size.sm,
-      color: colors.secondary,
-      textTransform: "uppercase",
-      letterSpacing: 1,
-      marginBottom: theme.spacing.sm,
-    },
-    selectButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      backgroundColor: colors.surfaceContainer,
-      borderRadius: theme.borderRadius.xl,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.base,
-      height: 56,
-    },
-    selectText: {
-      fontFamily: font("body", "medium"),
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-    },
-    placeholderText: {
-      color: colors.onSurfaceVariant,
-    },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: colors.scrim,
-      justifyContent: "flex-end",
-    },
-    modalContent: {
-      backgroundColor: colors.surface,
-      borderTopLeftRadius: theme.borderRadius["2xl"],
-      borderTopRightRadius: theme.borderRadius["2xl"],
-      maxHeight: "70%",
-      paddingBottom: theme.spacing.xl,
-    },
-    modalHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      padding: theme.spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.outlineVariant,
-    },
-    modalTitle: {
-      fontFamily: font("display", "bold"),
-      fontSize: typography.size.lg,
-      color: colors.onSurface,
-    },
-    optionsList: {
-      paddingHorizontal: theme.spacing.lg,
-    },
-    optionItem: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: theme.spacing.base,
-      paddingHorizontal: theme.spacing.base,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.outlineVariant,
-    },
-    optionItemSelected: {
-      backgroundColor: `${colors.primary}10`,
-      borderRadius: theme.borderRadius.lg,
-      borderBottomWidth: 0,
-      marginVertical: theme.spacing.xs,
-    },
-    optionIcon: {
-      marginRight: theme.spacing.base,
-    },
-    optionText: {
-      flex: 1,
-      fontFamily: font("body", "regular"),
-      fontSize: typography.size.base,
-      color: colors.onSurface,
-    },
-    optionTextSelected: {
-      fontFamily: font("body", "semibold"),
-      color: colors.primary,
-    },
-  });
-
-export default DropdownSelect;
+const styles = StyleSheet.create({
+  field: { gap: spacing[2] },
+  box: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[2],
+    minHeight: size.inputHeight,
+    paddingHorizontal: spacing[4],
+    borderRadius: radius.input,
+  },
+  value: { flex: 1 },
+});

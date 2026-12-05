@@ -1,22 +1,5 @@
-import { usePaystack } from 'react-native-paystack-webview';
-import { members } from "@/lib/api/members.api";
-import { session } from '@/lib/session';
-
-export interface PaymentParams {
-  // Whole Naira. `react-native-paystack-webview` multiplies by 100 internally
-  // before calling Paystack (its lib/utils.js does `amount * 100`), so pass
-  // Naira here — do NOT apply nairaToKobo() or the member is charged 100×.
-  // See currency-contract.md §3 and lib/utils/currency.ts.
-  amount: number;
-  email?: string;
-  reference?: string;
-  metadata?: Record<string, any>;
-  // Payment verification happens server-side (the API confirms the reference
-  // with Paystack) — the client only learns that checkout completed.
-  onSuccess?: (response: PaystackResponse) => void;
-  onCancel?: () => void;
-  onError?: (error: any) => void;
-}
+import { usePaystack } from "react-native-paystack-webview";
+import type { Checkout } from "@/lib/types/payments";
 
 export interface PaystackResponse {
   reference: string;
@@ -26,190 +9,56 @@ export interface PaystackResponse {
   message: string | undefined;
 }
 
+export interface PaymentParams {
+  /** From the server: POST /payments/intents or POST /registration/intent. */
+  checkout: Checkout;
+  /** What the payer sees on the Paystack receipt, such as "Loan repayment". */
+  title: string;
+  /** Extra lines for the Paystack receipt: label → value. */
+  details?: Record<string, string>;
+  // Payment verification happens server-side (the API confirms the reference
+  // with Paystack) — the client only learns that checkout completed.
+  onSuccess: (response: PaystackResponse) => void;
+  onCancel: () => void;
+  onError?: (error: unknown) => void;
+}
+
+/**
+ * Opens the Paystack checkout for a payment the server already expects.
+ *
+ * The reference, email and amount come from the server and are passed on
+ * unchanged. Do not make a reference here: the server only credits its own.
+ */
 export const usePaystackPayment = () => {
   const { popup } = usePaystack();
 
-  const generateReference = (
-    type: 'contribution' | 'loan' | 'registration' = 'contribution',
-  ) => {
-    const timestamp = Date.now();
-    const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
-    return `DOMI-${type.toUpperCase()}-${timestamp}-${random}`;
-  };
-
-  const initiateContributionPayment = async (params: PaymentParams & { contributionId?: string }) => {
-    let userProfile;
-    try {
-      userProfile = await members.getProfile();
-    } catch (error) {
-      console.error('Failed to fetch user profile:', error);
-      params.onError?.(new Error('Failed to fetch user information'));
-      return;
-    }
-
-    const reference = params.reference || generateReference('contribution');
-    const storedEmail = await session.getEmail();
-    const email = params.email || storedEmail || '';
+  const pay = ({ checkout, title, details, onSuccess, onCancel, onError }: PaymentParams) => {
+    const fields = { "Payment for": title, ...details };
 
     popup.checkout({
-      email,
-      amount: params.amount,
-      reference,
+      // The library puts this between single quotes without escaping it.
+      email: checkout.email.replace(/[\\']/g, "\\$&"),
+      // Naira: react-native-paystack-webview multiplies by 100 itself
+      // (docs/currency-contract.md §3).
+      amount: checkout.amount,
+      reference: checkout.reference,
       metadata: {
-        ...params.metadata,
-        member_id: userProfile.member_no,
-        member_name: userProfile.full_name,
-        contribution_id: params.contributionId,
-        custom_fields: [
-          {
-            display_name: 'Member Name',
-            variable_name: 'member_name',
-            value: userProfile.full_name,
-          },
-          {
-            display_name: 'Member ID',
-            variable_name: 'member_id',
-            value: userProfile.member_no || 'N/A',
-          },
-          {
-            display_name: 'Transaction Type',
-            variable_name: 'transaction_type',
-            value: 'Savings Contribution',
-          },
-          ...(params.metadata?.custom_fields || []),
-        ],
+        custom_fields: Object.entries(fields).map(([label, value]) => ({
+          display_name: label,
+          variable_name: label.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+          value,
+        })),
       },
-      onSuccess: (response: any) => {
-        params.onSuccess?.(response);
-      },
-      onCancel: () => {
-        params.onCancel?.();
-      },
+      onSuccess: (response: any) => onSuccess(response),
+      onCancel: () => onCancel(),
       onError: (error) => {
-        console.error('Payment Error:', error);
-        params.onError?.(error);
+        console.error("Payment Error:", error);
+        onError?.(error);
       },
     });
   };
 
-  const initiateLoanPayment = async (params: PaymentParams & { loanId?: string }) => {
-    let userProfile;
-    try {
-      userProfile = await members.getProfile();
-    } catch (error) {
-      console.error('Failed to fetch user profile:', error);
-      params.onError?.(new Error('Failed to fetch user information'));
-      return;
-    }
-
-    const reference = params.reference || generateReference('loan');
-    const storedEmail = await session.getEmail();
-    const email = params.email || storedEmail || '';
-
-    popup.checkout({
-      email,
-      amount: params.amount,
-      reference,
-      metadata: {
-        ...params.metadata,
-        member_id: userProfile.member_no,
-        member_name: userProfile.full_name,
-        loan_id: params.loanId,
-        custom_fields: [
-          {
-            display_name: 'Member Name',
-            variable_name: 'member_name',
-            value: userProfile.full_name,
-          },
-          {
-            display_name: 'Member ID',
-            variable_name: 'member_id',
-            value: userProfile.member_no || 'N/A',
-          },
-          {
-            display_name: 'Transaction Type',
-            variable_name: 'transaction_type',
-            value: 'Loan Repayment',
-          },
-          {
-            display_name: 'Loan ID',
-            variable_name: 'loan_id',
-            value: params.loanId || 'N/A',
-          },
-          ...(params.metadata?.custom_fields || []),
-        ],
-      },
-      onSuccess: (response: any) => {
-        params.onSuccess?.(response);
-      },
-      onCancel: () => {
-        params.onCancel?.();
-      },
-      onError: (error) => {
-        console.error('Payment Error:', error);
-        params.onError?.(error);
-      },
-    });
-  };
-
-  /**
-   * Registration and social fees, paid during sign-up.
-   *
-   * Unlike the other two this cannot look the payer up — there is no account
-   * and no session yet — so the applicant's email and name come from the form
-   * being filled in. `metadata.purpose` is what tells the Paystack webhook this
-   * charge is already settled by POST /registration/apply and needs no
-   * contribution matching.
-   *
-   * `amount` is whole Naira, as everywhere in this hook: the library multiplies
-   * by 100 itself (see PaymentParams.amount).
-   */
-  const initiateRegistrationPayment = async (
-    params: PaymentParams & { fullName: string; email: string },
-  ) => {
-    const reference = params.reference || generateReference('registration');
-
-    popup.checkout({
-      email: params.email,
-      amount: params.amount,
-      reference,
-      metadata: {
-        ...params.metadata,
-        purpose: 'registration',
-        member_name: params.fullName,
-        custom_fields: [
-          {
-            display_name: 'Applicant Name',
-            variable_name: 'member_name',
-            value: params.fullName,
-          },
-          {
-            display_name: 'Transaction Type',
-            variable_name: 'transaction_type',
-            value: 'Membership Registration',
-          },
-          ...(params.metadata?.custom_fields || []),
-        ],
-      },
-      onSuccess: (response: any) => {
-        params.onSuccess?.(response);
-      },
-      onCancel: () => {
-        params.onCancel?.();
-      },
-      onError: (error) => {
-        console.error('Payment Error:', error);
-        params.onError?.(error);
-      },
-    });
-  };
-
-  return {
-    initiateContributionPayment,
-    initiateLoanPayment,
-    initiateRegistrationPayment,
-    generateReference,
-  };
+  return { pay };
 };
 
 export default usePaystackPayment;

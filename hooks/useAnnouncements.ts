@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { Href } from "expo-router";
 import { dashboard } from "@/lib/api/dashboard.api";
 import { DashboardSummary } from "@/lib/types/dashboard";
 import { Notification } from "@/lib/types/notifications";
@@ -6,11 +7,7 @@ import { usePersistedQuery } from "./usePersistedQuery";
 
 const CACHE_KEY = "cached_savings_summary";
 
-/**
- * Maps a dashboard announcement to the Notification shape used by
- * NotificationCard, so announcements render consistently with other
- * notification types.
- */
+/** Gives an announcement the same shape as the other notifications. */
 function announcementToNotification(
   announcement: DashboardSummary["announcements"][number],
 ): Notification {
@@ -23,6 +20,12 @@ function announcementToNotification(
     isRead: false,
   };
 }
+
+/** The page that shows one announcement. Its words travel with the link. */
+export const announcementHref = ({ id, title, message, timestamp }: Notification): Href => ({
+  pathname: "/notifications/announcement/[id]",
+  params: { id, title, message, timestamp },
+});
 
 export function useAnnouncements() {
   const query = usePersistedQuery<DashboardSummary>({
