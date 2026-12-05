@@ -10,6 +10,8 @@ import { Input } from '@/components/common/Input';
 import { Screen } from '@/components/common/Screen';
 import { Text } from '@/components/common/Text';
 import { TopBar } from '@/components/common/TopBar';
+import { auth } from '@/lib/api/auth.api';
+import { ApiError } from '@/lib/http';
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
@@ -55,13 +57,22 @@ export default function ChangePasswordScreen() {
 
     setIsSaving(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    setIsSaving(false);
-    Alert.alert('Success', 'Password changed successfully!', [
-      { text: 'OK', onPress: () => router.back() },
-    ]);
+    try {
+      await auth.changePassword(passwords.current, passwords.new);
+      Alert.alert('Password changed', 'Your password has been changed. This device stays signed in.', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
+    } catch (error) {
+      const reason = error instanceof ApiError && error.body && typeof error.body === 'object'
+        ? (error.body as { reason?: string }).reason
+        : undefined;
+      const message = reason === 'wrong_password'
+        ? 'Your current password is incorrect. Please check it and try again.'
+        : error instanceof Error ? error.message : 'Your password was not changed. Please try again.';
+      Alert.alert('Could not change password', message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleBack = () => {

@@ -57,7 +57,7 @@ neon env pull --branch e2e --file .env.e2e
 
 | Hook | Does |
 |---|---|
-| `POST /reset { scenario? }` | Clears auth rate limits, deletes the e2e members' payments, loans, ledger lines and unseeded contributions, restores their profiles. `scenario: "disbursed-loan"` then adds a ₦10,000 disbursed loan |
+| `POST /reset { scenario? }` | Clears auth rate limits, deletes the e2e members' payments, loans, ledger lines and unseeded contributions, restores their profiles. `scenario: "disbursed-loan"` then adds a ₦10,000 disbursed loan. `scenario: "owed-back"` adds ₦2,500.50 owed back to the first member and turns `ledger_reads` on; every reset turns it off first |
 | `POST /plant-reset-code { email }` | Sets that account's reset code to `424242` |
 | `GET /state?email=` | `{ profile, contributions, loans }` |
 

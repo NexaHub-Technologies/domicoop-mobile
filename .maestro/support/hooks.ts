@@ -236,7 +236,7 @@ async function scrubPushTargets(): Promise<void> {
 
 // ─── Hooks ───────────────────────────────────────────────────────────────────
 
-const SCENARIOS = ["disbursed-loan"] as const;
+const SCENARIOS = ["disbursed-loan", "owed-back"] as const;
 type Scenario = (typeof SCENARIOS)[number];
 
 /**
@@ -298,12 +298,14 @@ async function deleteMoney(): Promise<void> {
 }
 
 async function reset(scenario?: Scenario): Promise<Record<string, unknown>> {
+  await sql`UPDATE money_settings SET ledger_reads = false`;
   await sql`DELETE FROM rate_limits WHERE key LIKE 'auth:%'`;
   await deleteMoney();
   await restoreMembers();
 
   const result: Record<string, unknown> = { ok: true, scenario: scenario ?? null };
   if (scenario === "disbursed-loan") result.loan_id = await insertDisbursedLoan();
+  if (scenario === "owed-back") await insertOwedBack();
   return result;
 }
 
@@ -332,6 +334,28 @@ async function insertDisbursedLoan(): Promise<string> {
              (${loan.id}, 2, (now() + interval '2 months')::date, 5000)
     `;
     return loan.id as string;
+  });
+}
+
+/** ₦2,500.50 owed back to the first member. */
+async function insertOwedBack(): Promise<void> {
+  await sql.begin(async (tx) => {
+    const [m] = await tx`SELECT id::text AS id FROM profiles WHERE email = ${MEMBERS[0].email}`;
+    const code = `2110:${m.id}`;
+    const lines = JSON.stringify([
+      { account: "1010", debit: 250050 },
+      { account: code, credit: 250050 },
+    ]);
+    await tx`
+      INSERT INTO ledger_accounts (code, name, kind, member_id)
+      VALUES (${code}, 'Money owed back', 'liability', ${m.id}::uuid)
+      ON CONFLICT (code) DO NOTHING
+    `;
+    await tx`
+      SELECT ledger_post(${`e2e-owed-back:${m.id}`}, 'correction', now(), 'job',
+                         ${lines}::text::jsonb, NULL, '{}'::jsonb, NULL, NULL)
+    `;
+    await tx`UPDATE money_settings SET ledger_reads = true`;
   });
 }
 

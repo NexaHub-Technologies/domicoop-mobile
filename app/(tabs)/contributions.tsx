@@ -18,6 +18,7 @@ import { Text } from "@/components/common/Text";
 import { ContributionRow } from "@/components/savings/ContributionRow";
 import { YearBeads } from "@/components/savings/YearBeads";
 import { useContributions } from "@/hooks/useContributions";
+import { useSavingsSummary } from "@/hooks/useSavingsSummary";
 import { formatMoney } from "@/lib/utils/format";
 
 const VISIBLE_COUNT = 5;
@@ -26,6 +27,14 @@ export default function SavingsScreen() {
   const router = useRouter();
   const [showAll, setShowAll] = useState(false);
   const { contributions, totalBalance, isLoading, isRefreshing, error, isOffline, refresh } = useContributions();
+  const { summary, refresh: refreshSummary } = useSavingsSummary();
+  // A copy saved by an older version of the app has no owed_back.
+  const owedBack = summary?.owed_back ?? 0;
+
+  const refreshAll = () => {
+    void refresh();
+    void refreshSummary();
+  };
 
   const addContribution = () => router.push("/transactions/add-contribution");
   const shown = showAll ? contributions : contributions.slice(0, VISIBLE_COUNT);
@@ -36,7 +45,7 @@ export default function SavingsScreen() {
     <Screen
       tab
       refreshing={isRefreshing}
-      onRefresh={refresh}
+      onRefresh={refreshAll}
       header={
         <TabTitle
           title="Savings"
@@ -67,6 +76,18 @@ export default function SavingsScreen() {
         </View>
         <YearBeads year={new Date().getFullYear()} contributions={contributions} />
       </Card>
+
+      {owedBack > 0 && (
+        <Card testID="owed-back-card" style={styles.owed}>
+          <Text variant="titleSm">Money owed back to you</Text>
+          <Text variant="amountLg" color="kolaText" adjustsFontSizeToFit numberOfLines={1}>
+            {formatMoney(owedBack)}
+          </Text>
+          <Text variant="body" color="muted">
+            You paid more than you owed. Contact the office to get it back.
+          </Text>
+        </Card>
+      )}
 
       <View style={styles.history}>
         <SectionHeader title="Transaction history" />
@@ -140,6 +161,7 @@ const Count: React.FC<CountProps> = ({ label, value, fill, text }) => {
 const styles = StyleSheet.create({
   summary: { borderRadius: radius.hero, padding: spacing[5], gap: 18 },
   total: { gap: spacing[1] },
+  owed: { gap: spacing[1] },
   counts: { flexDirection: "row", gap: spacing[2] },
   count: { flex: 1, paddingVertical: 10, paddingHorizontal: spacing[3], borderRadius: radius.input, gap: 2 },
   history: { gap: spacing[3] },

@@ -3,8 +3,6 @@ import {
   ConfirmPasswordResetResponse,
   LoginRequest,
   LoginResponse,
-  RegisterRequest,
-  RegisterResponse,
   PasswordResetRequest,
   PasswordResetResponse,
   RefreshResponse,
@@ -22,13 +20,6 @@ export const auth = {
     await session.setTokens(response.access_token, response.refresh_token);
     await session.setEmail(email);
     return response;
-  },
-
-  register: async (data: RegisterRequest): Promise<RegisterResponse> => {
-    return await request<RegisterResponse>("/auth/register", {
-      method: "POST",
-      body: data,
-    });
   },
 
   logout: async (): Promise<{ success: boolean }> => {
@@ -64,6 +55,18 @@ export const auth = {
       { method: "POST", body: { password } },
     );
     return confirm_token;
+  },
+
+  changePassword: async (currentPassword: string, newPassword: string): Promise<void> => {
+    const refresh_token = await session.getRefreshToken();
+    await authedRequest<{ success: boolean; message: string }>("/auth/change-password", {
+      method: "POST",
+      body: {
+        current_password: currentPassword,
+        new_password: newPassword,
+        ...(refresh_token ? { refresh_token } : {}),
+      },
+    });
   },
 
   /** Emails a 6-digit reset code (valid 5 minutes) if the address is registered. */
