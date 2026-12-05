@@ -27,11 +27,9 @@ export default function ProfileScreen() {
     await logout();
   };
 
-  const confirmDeleteAccount = () => {
+  const openClosureRequest = () => {
     setShowDeleteModal(false);
-    setTimeout(() => {
-      router.replace("/sign-in");
-    }, 500);
+    router.push("/settings/account-closure");
   };
 
   return (
@@ -70,7 +68,7 @@ export default function ProfileScreen() {
             style={styles.action}
           />
           <Button
-            title="Delete account"
+            title="Request account closure"
             variant="danger"
             onPress={() => setShowDeleteModal(true)}
             style={styles.action}
@@ -93,11 +91,11 @@ export default function ProfileScreen() {
 
       <ConfirmationModal
         visible={showDeleteModal}
-        title="Delete account"
-        message="This action cannot be undone. All your data, including loans, savings, and transaction history will be permanently deleted."
-        confirmText="Delete"
+        title="Request account closure"
+        message="Your account and records will stay active while the cooperative reviews your request. An administrator will close it after any outstanding balances and obligations are settled."
+        confirmText="Continue"
         cancelText="Cancel"
-        onConfirm={confirmDeleteAccount}
+        onConfirm={openClosureRequest}
         onCancel={() => setShowDeleteModal(false)}
         isDestructive
       />
