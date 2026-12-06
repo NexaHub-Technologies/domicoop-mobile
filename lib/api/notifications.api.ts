@@ -40,11 +40,13 @@ export const notificationsApi = {
   markRead: (id: string) =>
     authedRequest<{ unread_count: number }>(`/notifications/${id}/read`, {
       method: "PATCH",
+      body: {},
     }),
 
   markAllRead: () =>
     authedRequest<{ unread_count: number }>("/notifications/me/read-all", {
       method: "POST",
+      body: {},
     }),
 
   clearAll: () =>

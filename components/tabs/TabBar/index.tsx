@@ -51,18 +51,25 @@ export const TabBar: React.FC<BottomTabBarProps> = ({ state, emitter, navigateTo
             onPress={onPress}
             style={styles.tab}
           >
-            <View style={[styles.pill, focused && { backgroundColor: colors.primaryTint }]}>
-              <Icon name={tab.icon} color={tint} />
-            </View>
-            <Text
-              variant="micro"
-              weight={focused ? "bold" : "medium"}
-              color={tint}
-              maxFontSizeMultiplier={1.3}
-              style={styles.label}
+            <View
+              style={[
+                styles.tabContent,
+                focused && { backgroundColor: colors.primaryTint },
+              ]}
             >
-              {tab.label}
-            </Text>
+              <View style={styles.pill}>
+                <Icon name={tab.icon} color={tint} />
+              </View>
+              <Text
+                variant="micro"
+                weight={focused ? "bold" : "medium"}
+                color={tint}
+                maxFontSizeMultiplier={1.3}
+                style={styles.label}
+              >
+                {tab.label}
+              </Text>
+            </View>
           </Pressable>
         );
       })}
@@ -72,7 +79,16 @@ export const TabBar: React.FC<BottomTabBarProps> = ({ state, emitter, navigateTo
 
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", borderTopWidth: 1, paddingTop: spacing[2], paddingHorizontal: spacing[2] },
-  tab: { flex: 1, alignItems: "center", gap: spacing[1], paddingVertical: 6 },
-  pill: { width: 52, height: 30, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  tab: { flex: 1, alignItems: "center" },
+  tabContent: {
+    width: "100%",
+    minHeight: 64,
+    borderRadius: radius.button,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing[1],
+    paddingVertical: 6,
+  },
+  pill: { width: 52, height: 30, alignItems: "center", justifyContent: "center" },
   label: { letterSpacing: 0 },
 });

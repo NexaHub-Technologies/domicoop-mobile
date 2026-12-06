@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing, type Palette } from "@/constants/theme";
@@ -46,14 +46,30 @@ export default function NotificationsScreen() {
   const hasNotifications = notifications.length > 0;
   const loading = isLoading && !hasNotifications;
 
-  const open = (notification: Notification) => {
-    markRead(notification.id);
+  const open = async (notification: Notification) => {
+    try {
+      await markRead(notification.id);
+    } catch (error) {
+      Alert.alert("Could not mark as read", error instanceof Error ? error.message : "Please try again.");
+    }
     if (notification.type === "announcement") router.push(announcementHref(notification));
   };
 
-  const followAction = (notification: Notification, route: string) => {
-    markRead(notification.id);
+  const followAction = async (notification: Notification, route: string) => {
+    try {
+      await markRead(notification.id);
+    } catch (error) {
+      Alert.alert("Could not mark as read", error instanceof Error ? error.message : "Please try again.");
+    }
     if (route.startsWith("/")) router.push(route as Href);
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllRead();
+    } catch (error) {
+      Alert.alert("Could not mark notifications as read", error instanceof Error ? error.message : "Please try again.");
+    }
   };
 
   const rows = (items: Notification[]) => (
@@ -106,7 +122,7 @@ export default function NotificationsScreen() {
 
         {unread.length > 0 && (
           <View style={styles.group}>
-            <SectionHeader title="New" action={{ label: "Mark all as read", onPress: markAllRead }} />
+            <SectionHeader title="New" action={{ label: "Mark all as read", onPress: handleMarkAllRead }} />
             {rows(unread)}
           </View>
         )}
