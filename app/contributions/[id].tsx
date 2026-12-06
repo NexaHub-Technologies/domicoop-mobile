@@ -23,7 +23,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { contributionsApi } from "@/lib/api/contributions.api";
 import { Contribution } from "@/lib/types/contributions";
 import { formatMoney, formatMonth } from "@/lib/utils/format";
-import { downloadReceipt, shareReceipt } from "@/utils/receiptGenerator";
+import { downloadReceipt, generateReceipt, shareReceipt } from "@/utils/receiptGenerator";
 
 const CACHE_KEY_PREFIX = "cached_contribution_v2_";
 
@@ -162,7 +162,7 @@ export default function TransactionDetailScreen() {
   const handleShareReceipt = async () => {
     try {
       setIsSharing(true);
-      const receiptUri = await downloadReceipt(receipt);
+      const receiptUri = await generateReceipt(receipt);
       await shareReceipt(receiptUri);
       setIsSharing(false);
     } catch (error) {
