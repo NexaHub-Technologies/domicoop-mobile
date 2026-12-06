@@ -1,12 +1,15 @@
 import React from "react";
 import { Button } from "@/components/common/Button";
-import { DialogShell, DialogTone } from "@/components/modals/DialogShell";
+import type { IconName } from "@/components/common/Icon";
+import type { Tone } from "@/components/common/IconTile";
+import { DialogShell } from "@/components/modals/DialogShell";
 
 interface InfoModalProps {
   visible: boolean;
   onClose: () => void;
   icon?: "email" | "check-circle" | "info";
-  iconColor?: string;
+  /** Overrides the icon's own tone. */
+  tone?: Tone;
   title: string;
   message: string;
   primaryButtonText?: string;
@@ -14,23 +17,17 @@ interface InfoModalProps {
   showCloseButton?: boolean;
 }
 
-const ICON_NAMES = {
-  email: "mark-email-unread",
-  "check-circle": "check-circle",
-  info: "info",
-} as const;
-
-const ICON_TONES: Record<NonNullable<InfoModalProps["icon"]>, DialogTone> = {
-  email: "primary",
-  "check-circle": "success",
-  info: "primary",
+const LOOKS: Record<NonNullable<InfoModalProps["icon"]>, { icon: IconName; tone: Tone }> = {
+  email: { icon: "mail", tone: "primary" },
+  "check-circle": { icon: "circle-check", tone: "kola" },
+  info: { icon: "info", tone: "primary" },
 };
 
 export const InfoModal: React.FC<InfoModalProps> = ({
   visible,
   onClose,
   icon = "email",
-  iconColor,
+  tone,
   title,
   message,
   primaryButtonText = "OK",
@@ -48,21 +45,14 @@ export const InfoModal: React.FC<InfoModalProps> = ({
     <DialogShell
       visible={visible}
       onRequestClose={onClose}
-      icon={ICON_NAMES[icon]}
-      tone={ICON_TONES[icon]}
-      iconColor={iconColor}
+      icon={LOOKS[icon].icon}
+      tone={tone ?? LOOKS[icon].tone}
       title={title}
       message={message}
     >
-      <Button
-        title={primaryButtonText}
-        onPress={handlePrimaryPress}
-        variant="primary"
-        size="lg"
-        fullWidth
-      />
+      <Button title={primaryButtonText} onPress={handlePrimaryPress} fullWidth />
       {showCloseButton && (
-        <Button title="Cancel" onPress={onClose} variant="ghost" size="md" fullWidth />
+        <Button title="Cancel" onPress={onClose} variant="ghost" fullWidth />
       )}
     </DialogShell>
   );

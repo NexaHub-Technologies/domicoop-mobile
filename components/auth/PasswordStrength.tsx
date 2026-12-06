@@ -1,135 +1,56 @@
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
-import { typography } from "@/constants/typography";
+import { StyleSheet, View } from "react-native";
+import { useTheme } from "@/contexts/ThemeContext";
+import { spacing, type Palette } from "@/constants/theme";
+import { Text } from "@/components/common/Text";
 
-interface PasswordStrengthProps {
-  password: string;
-  showLabel?: boolean;
-}
+type Strength = "weak" | "medium" | "strong";
 
-type StrengthLevel = "weak" | "medium" | "strong" | "none";
+const LOOK: Record<Strength, { label: string; bars: number; fill: keyof Palette; text: keyof Palette }> = {
+  weak: { label: "Weak", bars: 1, fill: "terracotta", text: "terracottaText" },
+  medium: { label: "Medium", bars: 2, fill: "ochre", text: "ochreText" },
+  strong: { label: "Strong", bars: 3, fill: "kola", text: "kolaText" },
+};
 
-const calculateStrength = (password: string): StrengthLevel => {
-  if (!password || password.length === 0) return "none";
-
-  let score = 0;
-
-  // Length check
-  if (password.length >= 8) score += 1;
-  if (password.length >= 12) score += 1;
-
-  // Character variety checks
-  if (/[a-z]/.test(password)) score += 1;
-  if (/[A-Z]/.test(password)) score += 1;
-  if (/[0-9]/.test(password)) score += 1;
-  if (/[^a-zA-Z0-9]/.test(password)) score += 1;
-
+const strengthOf = (password: string): Strength => {
+  const checks = [
+    password.length >= 8,
+    password.length >= 12,
+    /[a-z]/.test(password),
+    /[A-Z]/.test(password),
+    /[0-9]/.test(password),
+    /[^a-zA-Z0-9]/.test(password),
+  ];
+  const score = checks.filter(Boolean).length;
   if (score <= 2) return "weak";
-  if (score <= 4) return "medium";
-  return "strong";
+  return score <= 4 ? "medium" : "strong";
 };
 
-const getStrengthColor = (
-  strength: StrengthLevel,
-  colors: typeof lightColors,
-): string => {
-  switch (strength) {
-    case "weak":
-      return colors.error;
-    case "medium":
-      // Status color, not the loans-specific tertiary accent.
-      return colors.warning;
-    case "strong":
-      return colors.success;
-    default:
-      return colors.outlineVariant;
-  }
-};
-
-const getStrengthLabel = (strength: StrengthLevel): string => {
-  switch (strength) {
-    case "weak":
-      return "Weak";
-    case "medium":
-      return "Medium";
-    case "strong":
-      return "Strong";
-    default:
-      return "";
-  }
-};
-
-const getProgressWidth = (strength: StrengthLevel): number => {
-  switch (strength) {
-    case "weak":
-      return 33;
-    case "medium":
-      return 66;
-    case "strong":
-      return 100;
-    default:
-      return 0;
-  }
-};
-
-export const PasswordStrength: React.FC<PasswordStrengthProps> = ({
-  password,
-  showLabel = true,
-}) => {
+/** Three bars that fill up as a password gets stronger. */
+export const PasswordStrength: React.FC<{ password: string }> = ({ password }) => {
   const { colors } = useTheme();
-  const strength = calculateStrength(password);
-  const strengthColor = getStrengthColor(strength, colors);
-  const progressWidth = getProgressWidth(strength);
-
-  if (strength === "none") return null;
-
-  const styles = createStyles(colors);
+  if (!password) return null;
+  const look = LOOK[strengthOf(password)];
 
   return (
-    <View style={styles.container}>
-      <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            { backgroundColor: strengthColor, width: `${progressWidth}%` },
-          ]}
-        />
+    <View style={styles.row} accessible accessibilityLabel={`Password strength: ${look.label}`}>
+      <View style={styles.bars}>
+        {[1, 2, 3].map((bar) => (
+          <View
+            key={bar}
+            style={[styles.bar, { backgroundColor: bar <= look.bars ? colors[look.fill] : colors.line }]}
+          />
+        ))}
       </View>
-      {showLabel && (
-        <Text style={[styles.label, { color: strengthColor }]}>
-          {getStrengthLabel(strength)}
-        </Text>
-      )}
+      <Text variant="caption" weight="semibold" color={look.text}>
+        {look.label}
+      </Text>
     </View>
   );
 };
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      marginTop: theme.spacing.sm,
-      marginLeft: theme.spacing.base,
-    },
-    progressTrack: {
-      height: 6,
-      backgroundColor: colors.surfaceContainerHigh,
-      borderRadius: 3,
-      overflow: "hidden",
-    },
-    progressFill: {
-      height: "100%",
-      borderRadius: 3,
-    },
-    label: {
-      fontFamily: font("body", "semibold"),
-      fontSize: typography.size.xs - 1, // 11px
-      textTransform: "uppercase",
-      letterSpacing: typography.letterSpacing.wider,
-      marginTop: theme.spacing.xs,
-    },
-  });
-
-export default PasswordStrength;
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
+  bars: { flex: 1, flexDirection: "row", gap: spacing[1] },
+  bar: { flex: 1, height: 6, borderRadius: 3 },
+});

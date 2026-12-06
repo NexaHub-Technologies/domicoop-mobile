@@ -1,132 +1,123 @@
 import React from "react";
-import { View, Text, TextInput, StyleSheet } from "react-native";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
-import { typography } from "@/constants/typography";
-import { loanConfig } from "@/constants/loans";
-import { formatCurrencyNoSign } from "@/lib/utils/format";
-
-type AmountColors = typeof lightColors;
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, size, spacing, textStyles } from "@/constants/theme";
+import { Text } from "@/components/common/Text";
 
 interface AmountInputProps {
+  /** Digits only, such as "50000". */
   value: string;
   onChangeText: (text: string) => void;
+  label: string;
   error?: string;
-  label?: string;
-  minAmount?: number;
-  maxAmount?: number;
+  helper?: string;
+  /** Tappable amounts under the field. */
+  presets?: { label: string; value: string }[];
 }
 
-const formatAmountForDisplay = (value: string): string => {
-  if (!value) return "";
-  const numericValue = value.replace(/,/g, "");
-  if (isNaN(Number(numericValue))) return value;
-  return numericValue.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-};
+/** "50000" becomes "50,000". */
+const withCommas = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-export const AmountInput: React.FC<AmountInputProps> = ({
-  value,
-  onChangeText,
-  error,
-  label = "Loan Amount",
-  minAmount = loanConfig.minAmount,
-  maxAmount = loanConfig.maxAmount,
-}) => {
+export const AmountInput: React.FC<AmountInputProps> = ({ value, onChangeText, label, error, helper, presets }) => {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
-
-  const handleChangeText = (text: string) => {
-    const cleaned = text.replace(/,/g, "");
-    const numericOnly = cleaned.replace(/[^0-9]/g, "");
-    onChangeText(numericOnly);
-  };
-
-  const displayValue = formatAmountForDisplay(value);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputContainer, error && styles.inputError]}>
-        <Text style={styles.currencySymbol}>₦</Text>
+      <Text variant="label">{label}</Text>
+      <View style={[styles.row, { borderBottomColor: error ? colors.terracottaText : colors.primary }]}>
+        <Text variant="titleXl" color="muted" maxFontSizeMultiplier={1.2}>
+          ₦
+        </Text>
         <TextInput
-          style={styles.input}
-          value={displayValue}
-          onChangeText={handleChangeText}
+          value={withCommas(value)}
+          onChangeText={(text) => onChangeText(text.replace(/[^0-9]/g, ""))}
           placeholder="0.00"
+          placeholderTextColor={colors.placeholder}
+          selectionColor={colors.primary}
+          cursorColor={colors.primary}
           keyboardType="numeric"
-          placeholderTextColor={colors.onSurfaceVariant}
+          accessibilityLabel={label}
+          maxFontSizeMultiplier={1.2}
+          style={[styles.input, { color: colors.ink }]}
         />
       </View>
-      <View style={styles.limitsContainer}>
-        <Text style={styles.limitText}>
-          Min: ₦{formatCurrencyNoSign(minAmount)}
+      {error ? (
+        <Text variant="caption" weight="semibold" color="terracottaText" accessibilityLiveRegion="polite">
+          {error}
         </Text>
-        <Text style={styles.limitText}>
-          Max: ₦{formatCurrencyNoSign(maxAmount)}
-        </Text>
-      </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      ) : (
+        !!helper && (
+          <Text variant="caption" color="muted">
+            {helper}
+          </Text>
+        )
+      )}
+      {presets && (
+        <View style={styles.presets}>
+          {presets.map((preset) => (
+            <Chip
+              key={preset.value}
+              label={preset.label}
+              selected={preset.value === value}
+              onPress={() => onChangeText(preset.value)}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 };
 
-const createStyles = (colors: AmountColors) =>
-  StyleSheet.create({
-    container: {
-      marginBottom: theme.spacing.lg,
-    },
-    label: {
-      fontFamily: font("body", "bold"),
-      fontSize: typography.size.sm,
-      color: colors.onSurface,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      marginBottom: theme.spacing.sm,
-    },
-    inputContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.xl,
-      borderWidth: 2,
-      borderColor: colors.outlineVariant,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.base,
-    },
-    inputError: {
-      borderColor: colors.error,
-    },
-    currencySymbol: {
-      fontFamily: font("display", "bold"),
-      fontSize: typography.size.xl,
-      color: colors.onSurfaceVariant,
-      marginRight: theme.spacing.sm,
-    },
-    input: {
-      flex: 1,
-      fontFamily: font("display", "bold"),
-      fontSize: typography.size.xl,
-      fontVariant: ["tabular-nums"],
-      color: colors.onSurface,
-      padding: 0,
-    },
-    limitsContainer: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginTop: theme.spacing.xs,
-    },
-    limitText: {
-      fontFamily: font("body", "regular"),
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-    },
-    errorText: {
-      fontFamily: font("body", "regular"),
-      fontSize: typography.size.xs,
-      color: colors.error,
-      marginTop: theme.spacing.xs,
-    },
-  });
+interface ChipProps {
+  label: string;
+  selected?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}
 
-export default AmountInput;
+/** A small tappable choice, such as a preset amount. */
+export const Chip: React.FC<ChipProps> = ({ label, selected = false, onPress, accessibilityLabel }) => {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        selected
+          ? { backgroundColor: colors.primaryTint, borderColor: colors.primary, borderWidth: 1.5 }
+          : { backgroundColor: colors.sand, borderColor: colors.line, borderWidth: 1 },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text variant="label" color={selected ? "primaryText" : "ink"} align="center">
+        {label}
+      </Text>
+    </Pressable>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { gap: spacing[3] },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing[1], borderBottomWidth: 2, paddingBottom: 2 },
+  input: {
+    ...textStyles.amountXl,
+    // A fixed line height clips the digits inside an Android text field.
+    lineHeight: undefined,
+    flex: 1,
+    minHeight: 56,
+    padding: 0,
+  },
+  presets: { flexDirection: "row", gap: spacing[2] },
+  chip: {
+    flex: 1,
+    minHeight: size.touchMin,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: spacing[1],
+  },
+  pressed: { opacity: 0.7 },
+});

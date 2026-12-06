@@ -1,27 +1,24 @@
 import React, { useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Alert,
-} from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Animated, { FadeInUp } from "react-native-reanimated";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { typography } from "@/constants/typography";
-import { createElevation } from "@/constants/theme";
-import { ScreenHeader } from "@/components/common/ScreenHeader";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
+import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
-import { ToggleItem } from "@/components/settings/ToggleItem";
+import type { IconName } from "@/components/common/Icon";
+import type { Tone } from "@/components/common/IconTile";
+import { ListCard } from "@/components/common/ListCard";
+import { ListRow } from "@/components/common/ListRow";
+import { Screen } from "@/components/common/Screen";
+import { SectionHeader } from "@/components/common/SectionHeader";
 import { Skeleton } from "@/components/common/Skeleton";
+import { Switch } from "@/components/common/Switch";
+import { Text } from "@/components/common/Text";
+import { TextLink } from "@/components/common/TextLink";
+import { TopBar } from "@/components/common/TopBar";
+import { ToggleItem } from "@/components/settings/ToggleItem";
 import { notificationsApi } from "@/lib/api/notifications.api";
 import {
   DEFAULT_PREFERENCES,
@@ -33,81 +30,47 @@ const PREFERENCES_QUERY_KEY = ["notification-preferences"] as const;
 // Local fallback used while the backend preferences endpoint isn't deployed.
 const LOCAL_PREFS_KEY = "notif_prefs_v2";
 
-interface CategoryRow {
+const CATEGORY_ROWS: {
   key: NotificationType;
   label: string;
   subtitle: string;
-}
-
-const CATEGORY_ROWS: CategoryRow[] = [
+  icon: IconName;
+  tone: Tone;
+}[] = [
   {
     key: "loan",
     label: "Loans",
-    subtitle: "Approvals, disbursements and repayment reminders",
+    subtitle: "Approvals, payouts and repayment reminders",
+    icon: "credit-card",
+    tone: "terracotta",
   },
   {
     key: "contribution",
     label: "Contributions",
     subtitle: "Due reminders and payment confirmations",
+    icon: "plus",
+    tone: "primary",
   },
   {
     key: "dividend",
     label: "Dividends",
-    subtitle: "Payout announcements and allocation updates",
+    subtitle: "Payout announcements",
+    icon: "hand-coins",
+    tone: "kola",
   },
   {
     key: "meeting",
     label: "Meetings",
-    subtitle: "AGM and cooperative meeting notices",
+    subtitle: "AGM and general meeting notices",
+    icon: "calendar",
+    tone: "ochre",
   },
 ];
-
-interface PreferenceCardProps {
-  icon: keyof typeof MaterialIcons.glyphMap;
-  title: string;
-  subtitle: string;
-  description: string;
-  children: React.ReactNode;
-  index: number;
-}
-
-const PreferenceCard: React.FC<PreferenceCardProps> = ({
-  icon,
-  title,
-  subtitle,
-  description,
-  children,
-  index,
-}) => {
-  const { colors } = useTheme();
-  const styles = createStyles(colors);
-  const elevations = createElevation(colors);
-
-  return (
-    <Animated.View
-      entering={FadeInUp.delay(200 + index * 100).duration(400)}
-      style={[styles.categoryContainer, elevations.flat]}
-    >
-      <View style={styles.categoryHeader}>
-        <View style={styles.iconContainer}>
-          <MaterialIcons name={icon} size={24} color={colors.primaryBright} />
-        </View>
-        <View>
-          <Text style={styles.categoryTitle}>{title}</Text>
-          <Text style={styles.categorySubtitle}>{subtitle}</Text>
-        </View>
-      </View>
-      <Text style={styles.categoryDescription}>{description}</Text>
-      <View style={styles.togglesContainer}>{children}</View>
-    </Animated.View>
-  );
-};
 
 export default function NotificationPreferencesScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { colors, isDarkMode } = useTheme();
-  const styles = createStyles(colors);
+  const { colors } = useTheme();
 
   const { data: serverPrefs, isPending } = useQuery({
     queryKey: PREFERENCES_QUERY_KEY,
@@ -166,217 +129,89 @@ export default function NotificationPreferencesScreen() {
     setDraft(DEFAULT_PREFERENCES);
   };
 
-  const handleBack = () => {
-    router.back();
-  };
-
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <StatusBar style={isDarkMode ? "light" : "dark"} />
+    <Screen
+      header={<TopBar title="Notifications" onBack={() => router.back()} />}
+      footer={
+        !isPending && (
+          <Button
+            title={isSaving ? "Saving..." : "Save preferences"}
+            onPress={handleSave}
+            disabled={isSaving}
+            fullWidth
+          />
+        )
+      }
+    >
+      <Text variant="body" color="muted" style={styles.intro}>
+        Choose how and when DOMICOOP reaches you.
+      </Text>
 
-      <ScreenHeader title="Notifications" onBack={handleBack} />
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Title */}
-        <Animated.View
-          entering={FadeInUp.delay(100).duration(400)}
-          style={styles.titleContainer}
-        >
-          <Text style={styles.title}>Notification Preferences</Text>
-          <Text style={styles.subtitle}>
-            Manage how and when you receive updates from DOMICOOP.
-          </Text>
-        </Animated.View>
-
-        {isPending ? (
-          <View style={styles.skeletonList}>
-            <Skeleton variant="card" height={140} />
-            <Skeleton variant="card" height={280} />
-            <Skeleton variant="card" height={140} />
+      {isPending ? (
+        <>
+          <Skeleton height={92} borderRadius={radius.card} />
+          <Skeleton height={280} borderRadius={radius.card} />
+        </>
+      ) : (
+        <>
+          <View style={[styles.push, { backgroundColor: colors.primary }]}>
+            <View style={styles.pushText}>
+              <Text variant="titleSm" color="onPrimary">
+                Push notifications
+              </Text>
+              <Text variant="caption" color="onPrimaryMuted">
+                Alerts on this phone. Your history stays in the app if you turn this off.
+              </Text>
+            </View>
+            <Switch
+              onPrimary
+              label="Push notifications"
+              value={draft.pushEnabled}
+              onValueChange={(value) => setDraft((prev) => ({ ...prev, pushEnabled: value }))}
+            />
           </View>
-        ) : (
-          <>
-            {/* Push delivery master switch */}
-            <PreferenceCard
-              icon="notifications-active"
-              title="Push Notifications"
-              subtitle="Delivery"
-              description="Receive alerts on this device. Turning this off stops push delivery — your notification history stays available in the app."
-              index={0}
-            >
-              <ToggleItem
-                icon=""
-                label="Allow push notifications"
-                subtitle="Applies to all categories below"
-                value={draft.pushEnabled}
-                onValueChange={(value) =>
-                  setDraft((prev) => ({ ...prev, pushEnabled: value }))
-                }
-              />
-            </PreferenceCard>
 
-            {/* Categories */}
-            <PreferenceCard
-              icon="tune"
-              title="Categories"
-              subtitle="What you hear about"
-              description="Choose which cooperative updates reach you."
-              index={1}
-            >
-              {CATEGORY_ROWS.map((row, i) => (
-                <React.Fragment key={row.key}>
-                  {i > 0 && <View style={styles.divider} />}
-                  <ToggleItem
-                    icon=""
-                    label={row.label}
-                    subtitle={row.subtitle}
-                    value={draft.categories[row.key]}
-                    onValueChange={(value) => setCategory(row.key, value)}
-                  />
-                </React.Fragment>
+          <View style={styles.group}>
+            <SectionHeader title="What you hear about" />
+            <ListCard>
+              {CATEGORY_ROWS.map((row) => (
+                <ToggleItem
+                  key={row.key}
+                  icon={row.icon}
+                  iconTone={row.tone}
+                  label={row.label}
+                  subtitle={row.subtitle}
+                  value={draft.categories[row.key]}
+                  onValueChange={(value) => setCategory(row.key, value)}
+                />
               ))}
-            </PreferenceCard>
+            </ListCard>
+          </View>
 
-            {/* Security — always on */}
-            <PreferenceCard
-              icon="security"
-              title="Account Security"
-              subtitle="Mandatory protection"
-              description="Security alerts keep your assets safe and can't be turned off."
-              index={2}
-            >
-              <ToggleItem
-                icon=""
-                label="Security alerts"
-                subtitle="Sign-ins, credential changes and account activity"
-                value={true}
-                onValueChange={() => {}}
-                disabled={true}
+          <View style={styles.group}>
+            <SectionHeader title="Always on" />
+            <ListCard>
+              <ListRow
+                icon="shield"
+                iconTone="neutral"
+                title="Security alerts"
+                subtitle="Sign-ins and password changes"
+                trailing={<Badge label="Required" />}
               />
-            </PreferenceCard>
+            </ListCard>
+          </View>
 
-            {/* Action Buttons */}
-            <Animated.View
-              entering={FadeInUp.delay(500).duration(400)}
-              style={styles.actionsContainer}
-            >
-              <Button
-                title={isSaving ? "Saving..." : "Save Preferences"}
-                onPress={handleSave}
-                disabled={isSaving}
-                variant="primary"
-                size="lg"
-                fullWidth
-              />
-
-              <TouchableOpacity
-                onPress={handleRestoreDefaults}
-                style={styles.restoreButton}
-              >
-                <Text style={styles.restoreButtonText}>Restore to Default Settings</Text>
-              </TouchableOpacity>
-            </Animated.View>
-          </>
-        )}
-
-        {/* Bottom padding */}
-        <View style={styles.bottomPadding} />
-      </ScrollView>
-    </SafeAreaView>
+          <TextLink title="Restore default settings" onPress={handleRestoreDefaults} style={styles.restore} />
+        </>
+      )}
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      padding: theme.spacing.lg,
-    },
-    titleContainer: {
-      marginBottom: theme.spacing.lg,
-    },
-    title: {
-      ...typography.styles.screenTitle,
-      color: colors.onSurface,
-      marginBottom: theme.spacing.xs,
-    },
-    subtitle: {
-      ...typography.styles.bodyText,
-      fontSize: typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    skeletonList: {
-      gap: theme.spacing.lg,
-    },
-    categoryContainer: {
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      marginBottom: theme.spacing.lg,
-    },
-    categoryHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.base,
-      marginBottom: theme.spacing.base,
-    },
-    iconContainer: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: `${colors.primary}10`,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    categoryTitle: {
-      ...typography.styles.cardTitle,
-      fontSize: typography.size.lg,
-      color: colors.onSurface,
-    },
-    categorySubtitle: {
-      ...typography.styles.caption,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      color: colors.onSurfaceVariant,
-    },
-    categoryDescription: {
-      ...typography.styles.bodyText,
-      fontSize: typography.size.sm,
-      color: colors.onSurfaceVariant,
-      marginBottom: theme.spacing.lg,
-    },
-    togglesContainer: {
-      gap: theme.spacing.base,
-    },
-    divider: {
-      height: 1,
-      backgroundColor: colors.outlineVariant,
-      marginVertical: theme.spacing.sm,
-    },
-    actionsContainer: {
-      marginTop: theme.spacing.lg,
-      gap: theme.spacing.base,
-    },
-    restoreButton: {
-      paddingVertical: theme.spacing.base,
-      alignItems: "center",
-    },
-    restoreButtonText: {
-      ...typography.styles.bodyMedium,
-      fontSize: typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    bottomPadding: {
-      height: 40,
-    },
-  });
+const styles = StyleSheet.create({
+  intro: { paddingHorizontal: spacing[2] },
+  push: { flexDirection: "row", alignItems: "center", gap: 14, padding: spacing[4], borderRadius: radius.card },
+  pushText: { flex: 1, gap: spacing[1] },
+  group: { gap: spacing[3] },
+  restore: { alignSelf: "center" },
+});

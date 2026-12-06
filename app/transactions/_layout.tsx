@@ -16,13 +16,11 @@ function TransactionsLayoutContent() {
           gestureEnabled: true,
           gestureDirection: 'horizontal',
           contentStyle: {
-            backgroundColor: colors.background,
+            backgroundColor: colors.sand,
           },
         }}
       >
         <Stack.Screen name="make-payment" />
-        <Stack.Screen name="contribution-details" />
-        <Stack.Screen name="contribution-details-info" />
         <Stack.Screen name="apply-for-loan" />
         <Stack.Screen name="add-contribution" />
       </Stack>

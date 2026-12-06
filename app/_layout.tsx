@@ -12,7 +12,7 @@ const PAYSTACK_PUBLIC_KEY =
   (process.env.EXPO_PUBLIC_PAYSTACK_PUBLIC_KEY as string) || "";
 
 function RootLayoutContent() {
-  const { isDarkMode } = useTheme();
+  const { colors, isDarkMode } = useTheme();
   useSessionTimeout();
 
   return (
@@ -22,6 +22,7 @@ function RootLayoutContent() {
         screenOptions={{
           headerShown: false,
           animation: "slide_from_right",
+          contentStyle: { backgroundColor: colors.sand },
         }}
       >
         <Stack.Screen

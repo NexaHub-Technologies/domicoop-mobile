@@ -1,22 +1,16 @@
 // Loan product configuration and helpers (extracted from the retired data/mockData.ts).
 
-import type { LoanType, LoanTypeConfig } from "@/lib/types/loans";
+import type { Loan, LoanType, LoanTypeConfig } from "@/lib/types/loans";
 
-// Loan Configuration.
-//
-// Tenure mirrors the server's single source of truth, domicoop-server
-// `src/services/loanTerms.ts` (MIN/MAX_TENURE_MONTHS), and domicoop-admin
-// `lib/types/loans.ts` — one month of grace after disbursement, repaid within
-// one year. Change all three together.
-//
-// Amount deliberately does NOT mirror the server: POST /loans/apply accepts
-// ≥ ₦1,000 as a floor for any conceivable product, while the cooperative's own
-// floor for this one is ₦50,000. The app enforces the tighter figure.
+// Shown until GET /loans/terms answers, and when it can't be reached. The
+// server's terms are the real ones: it checks every application and sets the
+// rate when the loan is approved.
 export const loanConfig = {
   minAmount: 50000, // ₦50,000
   maxAmount: 10000000, // ₦10,000,000
-  defaultInterestRate: 10, // 10% APR
-  minTerm: 1,
+  defaultInterestRate: 10, // 10% of the amount borrowed, once
+  // One month of grace leaves a 1-month loan with no payments.
+  minTerm: 2,
   maxTerm: 12,
   // Months after disbursement before the first installment falls due. The bond
   // says the principal is repaid "within ELEVAN Month in equal installments"
@@ -30,43 +24,13 @@ export const loanConfig = {
 export const installmentCount = (term: number): number =>
   Math.max(term - loanConfig.graceMonths, 0);
 
-// Loan types with styling — the 5 categories accepted by the API.
+// The 5 loan types the API accepts.
 export const loanTypes: LoanTypeConfig[] = [
-  {
-    id: "business",
-    label: "Business",
-    icon: "storefront",
-    color: "#0b50da",
-    bgColor: "#eff6ff",
-  },
-  {
-    id: "education",
-    label: "Education",
-    icon: "school",
-    color: "#7c3aed",
-    bgColor: "#f3e8ff",
-  },
-  {
-    id: "emergency",
-    label: "Emergency",
-    icon: "emergency",
-    color: "#ea580c",
-    bgColor: "#fff7ed",
-  },
-  {
-    id: "housing",
-    label: "Housing",
-    icon: "home-repair-service",
-    color: "#16a34a",
-    bgColor: "#f0fdf4",
-  },
-  {
-    id: "personal",
-    label: "Personal",
-    icon: "account-circle",
-    color: "#4f46e5",
-    bgColor: "#eef2ff",
-  },
+  { id: "business", label: "Business", icon: "store", tone: "primary" },
+  { id: "education", label: "Education", icon: "graduation-cap", tone: "neutral" },
+  { id: "emergency", label: "Emergency", icon: "triangle-alert", tone: "terracotta" },
+  { id: "housing", label: "Housing", icon: "house", tone: "kola" },
+  { id: "personal", label: "Personal", icon: "user", tone: "ochre" },
 ];
 
 export const getLoanTypeConfig = (type: LoanType): LoanTypeConfig => {
@@ -76,8 +40,9 @@ export const getLoanTypeConfig = (type: LoanType): LoanTypeConfig => {
 // Loan calculation helper — the co-op charges a flat rate on the principal
 // (e.g. 10% of ₦500,000 = ₦50,000), so interest is not amortised over the term.
 export const calculateLoan = (amount: number, term: number, rate: number) => {
-  const totalInterest = (amount * rate) / 100;
-  const totalRepayment = amount + totalInterest;
+  // Whole naira, as on the server: the last kobo of a loan can't be paid by card.
+  const totalRepayment = Math.round(amount * (1 + rate / 100));
+  const totalInterest = totalRepayment - amount;
 
   // Divided by the number of INSTALLMENTS, not the term: the grace month
   // carries no payment. Dividing by the term understated every installment and
@@ -128,10 +93,13 @@ export const buildSchedulePreview = (
 };
 
 
-export const loanInsights = [
-  "Paying just ₦5,000 extra per month on your loans can save you significant interest over time.",
-  "Consider consolidating multiple loans to get a lower overall interest rate.",
-  "Setting up automatic payments ensures you never miss a due date.",
-  "Making bi-weekly payments instead of monthly can help you pay off loans faster.",
-  "Review your loan terms regularly - refinancing might save you money.",
-];
+/**
+ * What a loan costs in total and how much of it is paid. A loan's balance starts
+ * at the amount plus its interest, so progress is measured against that, not
+ * against the amount borrowed.
+ */
+export const getRepayment = (loan: Pick<Loan, "totalAmount" | "termMonths" | "interestRate" | "remainingBalance">) => {
+  const { totalRepayment } = calculateLoan(loan.totalAmount, loan.termMonths, loan.interestRate);
+  const paid = Math.max(0, totalRepayment - loan.remainingBalance);
+  return { total: totalRepayment, paid, progress: totalRepayment > 0 ? paid / totalRepayment : 0 };
+};

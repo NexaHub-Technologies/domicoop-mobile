@@ -1,21 +1,20 @@
 import { useCallback, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { notificationsApi } from "@/lib/api/notifications.api";
 import { Notification, NotificationListPage } from "@/lib/types/notifications";
-import { ApiError } from "@/lib/http";
 import { usePersistedQuery } from "./usePersistedQuery";
+import { ApiError } from "@/lib/http";
 
 export const NOTIFICATIONS_QUERY_KEY = ["notifications", "page1"] as const;
 export const NOTIFICATIONS_CACHE_KEY = "cached_notifications_page1";
 export const NOTIFICATIONS_PAGE_SIZE = 20;
 
+// Older backends may not support clearing the inbox yet.
+const isNotDeployed = (err: unknown) => err instanceof ApiError && err.status === 404;
+
 export const fetchNotificationsPage1 = () =>
   notificationsApi.list(1, NOTIFICATIONS_PAGE_SIZE);
-
-// A mutation 404 means the backend hasn't deployed the feature — treat it as
-// success and keep the optimistic state.
-const isNotDeployed = (err: unknown) =>
-  err instanceof ApiError && err.status === 404;
 
 export function useNotifications() {
   const queryClient = useQueryClient();
@@ -94,13 +93,20 @@ export function useNotifications() {
 
       try {
         const res = await notificationsApi.markRead(id);
-        setPage1((old) => ({ ...old, unreadCount: res.unread_count }));
+        let updatedPage1: NotificationListPage | undefined;
+        setPage1((old) => {
+          updatedPage1 = { ...old, unreadCount: res.unread_count };
+          return updatedPage1;
+        });
+        if (updatedPage1) {
+          AsyncStorage.setItem(NOTIFICATIONS_CACHE_KEY, JSON.stringify(updatedPage1)).catch(() => {});
+        }
       } catch (err) {
-        if (isNotDeployed(err)) return;
         if (prevPage1) {
           queryClient.setQueryData(NOTIFICATIONS_QUERY_KEY, prevPage1);
         }
         setExtraPages(prevExtra);
+        throw err;
       }
     },
     [notifications, extraPages, queryClient, setPage1],
@@ -122,12 +128,16 @@ export function useNotifications() {
 
     try {
       await notificationsApi.markAllRead();
+      const updatedPage1 = queryClient.getQueryData<NotificationListPage>(NOTIFICATIONS_QUERY_KEY);
+      if (updatedPage1) {
+        AsyncStorage.setItem(NOTIFICATIONS_CACHE_KEY, JSON.stringify(updatedPage1)).catch(() => {});
+      }
     } catch (err) {
-      if (isNotDeployed(err)) return;
       if (prevPage1) {
         queryClient.setQueryData(NOTIFICATIONS_QUERY_KEY, prevPage1);
       }
       setExtraPages(prevExtra);
+      throw err;
     }
   }, [extraPages, queryClient, setPage1]);
 
@@ -158,6 +168,7 @@ export function useNotifications() {
 
   return {
     notifications,
+    total: page1?.total ?? 0,
     unreadCount,
     isLoading: query.isLoading,
     isRefreshing: query.isRefreshing,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router/react-navigation";
 import { TabBar } from "@/components/tabs/TabBar";
 import { GuidelinesGate } from "@/components/modals/GuidelinesGate";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
@@ -31,7 +31,7 @@ export default function TabLayout() {
   }, []);
 
   if (gateState === "checking") {
-    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+    return <View style={{ flex: 1, backgroundColor: colors.sand }} />;
   }
 
   return (
@@ -57,13 +57,13 @@ export default function TabLayout() {
         <Tabs.Screen
           name="contributions"
           options={{
-            title: "Contributions",
+            title: "Savings",
           }}
         />
         <Tabs.Screen
           name="announcements"
           options={{
-            title: "Announcements",
+            title: "News",
           }}
         />
         <Tabs.Screen

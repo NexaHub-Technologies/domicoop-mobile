@@ -21,12 +21,12 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
     <DialogShell
       visible={visible}
       onRequestClose={onClose}
-      icon="task-alt"
-      tone="success"
+      icon="circle-check"
+      tone="kola"
       title={title}
       message={message}
     >
-      <Button title={buttonText} onPress={onClose} variant="primary" size="lg" fullWidth />
+      <Button title={buttonText} onPress={onClose} fullWidth />
     </DialogShell>
   );
 };

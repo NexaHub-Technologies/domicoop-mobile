@@ -76,6 +76,11 @@ export function usePersistedQuery<T>(options: {
     }, [refetch]),
   );
 
+  // RefreshControl (RN 0.88+) requires onRefresh to return void | Promise<void>.
+  const refresh = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
+
   const data = query.data ?? fallback;
   // Served-from-cache while offline is not an error state.
   const error =
@@ -89,6 +94,6 @@ export function usePersistedQuery<T>(options: {
     isRefreshing: query.isRefetching,
     error,
     isOffline,
-    refresh: refetch,
+    refresh,
   };
 }

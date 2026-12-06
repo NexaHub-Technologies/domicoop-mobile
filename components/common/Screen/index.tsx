@@ -1,72 +1,95 @@
 import React from "react";
 import {
-  View,
+  KeyboardAvoidingView,
+  RefreshControl,
   ScrollView,
   StyleSheet,
-  ViewStyle,
-  KeyboardAvoidingView,
-  Platform,
+  View,
+  type ScrollViewInstance,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
-import { SafeAreaView, Edge } from "react-native-safe-area-context";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@/contexts/ThemeContext";
+import { spacing } from "@/constants/theme";
+import { BottomBar } from "@/components/common/BottomBar";
 
 interface ScreenProps {
   children: React.ReactNode;
-  /** Render children inside a ScrollView */
-  scroll?: boolean;
-  /** Apply horizontal screen padding */
-  padded?: boolean;
-  /** Safe-area edges to inset; bottom is left to tab bars / pinned CTAs */
-  edges?: Edge[];
-  /** Wrap content in a KeyboardAvoidingView (form screens) */
-  keyboardAware?: boolean;
-  /** Fixed header rendered above the scrollable content */
+  /** Stays at the top while the content scrolls. */
   header?: React.ReactNode;
-  style?: ViewStyle;
-  contentContainerStyle?: ViewStyle;
+  /** The main button. It stays at the bottom while the content scrolls. */
+  footer?: React.ReactNode;
+  /** False when the content does its own scrolling. */
+  scroll?: boolean;
+  /** Keeps the fields above the keyboard. */
+  keyboard?: boolean;
+  /** On a tab, the tab bar already sits above the phone's bottom edge. */
+  tab?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  scrollRef?: React.Ref<ScrollViewInstance>;
+  scrollEnabled?: boolean;
+  contentStyle?: StyleProp<ViewStyle>;
 }
 
+/** The sand page that every screen sits on. */
 export const Screen: React.FC<ScreenProps> = ({
   children,
-  scroll = false,
-  padded = true,
-  edges = ["top"],
-  keyboardAware = false,
   header,
-  style,
-  contentContainerStyle,
+  footer,
+  scroll = true,
+  keyboard = false,
+  tab = false,
+  refreshing = false,
+  onRefresh,
+  scrollRef,
+  scrollEnabled = true,
+  contentStyle,
 }) => {
   const { colors } = useTheme();
-  const styles = createStyles(colors);
+  const insets = useSafeAreaInsets();
+  const paddingBottom = footer || tab ? spacing[6] : insets.bottom + spacing[6];
 
-  const content = scroll ? (
+  const body = scroll ? (
     <ScrollView
+      ref={scrollRef}
       style={styles.flex}
-      contentContainerStyle={[
-        padded && styles.padded,
-        styles.scrollContent,
-        contentContainerStyle,
-      ]}
+      scrollEnabled={scrollEnabled}
+      nestedScrollEnabled
+      contentContainerStyle={[styles.content, { paddingBottom }, contentStyle]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRefresh && (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primaryText}
+            colors={[colors.primary]}
+            progressBackgroundColor={colors.surface}
+          />
+        )
+      }
     >
       {children}
     </ScrollView>
   ) : (
-    <View style={[styles.flex, padded && styles.padded, contentContainerStyle]}>
-      {children}
-    </View>
+    <View style={styles.flex}>{children}</View>
+  );
+
+  const content = (
+    <>
+      {body}
+      {footer && <BottomBar>{footer}</BottomBar>}
+    </>
   );
 
   return (
-    <SafeAreaView edges={edges} style={[styles.container, style]}>
+    <SafeAreaView edges={["top"]} style={[styles.flex, { backgroundColor: colors.sand }]}>
       {header}
-      {keyboardAware ? (
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+      {keyboard ? (
+        <KeyboardAvoidingView behavior="padding" style={styles.flex}>
           {content}
         </KeyboardAvoidingView>
       ) : (
@@ -76,19 +99,7 @@ export const Screen: React.FC<ScreenProps> = ({
   );
 };
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    flex: {
-      flex: 1,
-    },
-    padded: {
-      paddingHorizontal: theme.spacing.xl,
-    },
-    scrollContent: {
-      paddingBottom: theme.spacing["4xl"],
-    },
-  });
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: spacing[4], gap: spacing[6] },
+});

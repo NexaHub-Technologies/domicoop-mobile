@@ -2,11 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { lightColors, darkColors } from '@/constants/theme/colors';
-
-// Re-exported for the many `createStyles(colors: typeof lightColors)` call
-// sites; the palettes themselves live in constants/theme/colors.ts.
-export { lightColors, darkColors };
+import { lightColors, darkColors, type Palette } from '@/constants/theme';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -14,7 +10,7 @@ interface ThemeContextType {
   theme: ThemePreference;
   setTheme: (theme: ThemePreference) => void;
   isDarkMode: boolean;
-  colors: typeof lightColors;
+  colors: Palette;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
@@ -68,7 +64,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const applySystemUI = async () => {
       try {
         // Set background color
-        await SystemUI.setBackgroundColorAsync(colors.background);
+        await SystemUI.setBackgroundColorAsync(colors.sand);
       } catch (error) {
         console.error('Error applying system UI:', error);
       }
@@ -77,7 +73,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!isLoading) {
       applySystemUI();
     }
-  }, [colors.background, isLoading]);
+  }, [colors.sand, isLoading]);
 
   // Save theme when changed
   const setTheme = async (newTheme: ThemePreference) => {

@@ -1,216 +1,74 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
-import Animated, { FadeInUp } from "react-native-reanimated";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { typography } from "@/constants/typography";
-import { createElevation } from "@/constants/theme";
-import { ScreenHeader } from "@/components/common/ScreenHeader";
-import { ListItem } from "@/components/common/ListItem";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
+import { Icon } from "@/components/common/Icon";
+import { KenteStripe } from "@/components/common/KenteStripe";
+import { ListCard } from "@/components/common/ListCard";
+import { ListRow } from "@/components/common/ListRow";
+import { Notice } from "@/components/common/Notice";
+import { Screen } from "@/components/common/Screen";
+import { SectionHeader } from "@/components/common/SectionHeader";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
 
 export default function SecuritySettingsScreen() {
   const router = useRouter();
-  const { colors, isDarkMode } = useTheme();
-  const styles = createStyles(colors);
-  const elevations = createElevation(colors);
-
-  const handleChangePassword = () => {
-    router.push("/settings/change-password");
-  };
-
-  const handleBack = () => {
-    router.back();
-  };
+  const { colors } = useTheme();
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <StatusBar style={isDarkMode ? "light" : "dark"} />
-
-      <ScreenHeader title="Security" onBack={handleBack} />
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Title */}
-        <Animated.View
-          entering={FadeInUp.delay(100).duration(400)}
-          style={styles.titleContainer}
-        >
-          <Text style={styles.title}>Security Settings</Text>
-          <Text style={styles.subtitle}>
-            Manage your account security and authentication methods.
-          </Text>
-        </Animated.View>
-
-        {/* Security Status Card */}
-        <Animated.View
-          entering={FadeInUp.delay(200).duration(400)}
-          style={[styles.statusCard, elevations.raised]}
-        >
-          <View style={styles.statusContent}>
-            <View>
-              <Text style={styles.statusLabel}>Security Status</Text>
-              <Text style={styles.statusTitle}>Highly Protected</Text>
-              <Text style={styles.statusSubtitle}>Last checked: Today at 09:42 AM</Text>
-            </View>
-            <View style={styles.statusIconContainer}>
-              <MaterialIcons name="verified-user" size={32} color={colors.onPrimary} />
-            </View>
+    <Screen header={<TopBar title="Security" onBack={() => router.back()} />}>
+      <View style={[styles.hero, { backgroundColor: colors.kola }]}>
+        <View style={styles.heroRow}>
+          <View style={styles.heroIcon}>
+            <Icon name="shield-check" size={28} color="onPrimary" />
           </View>
-          <View style={styles.watermarkContainer}>
-            <MaterialIcons
-              name="shield"
-              size={120}
-              color={`${colors.onPrimary}1A`}
-            />
+          <View style={styles.heroText}>
+            <Text variant="titleMd" color="onPrimary">
+              Account protected
+            </Text>
+            <Text variant="label" weight="regular" color="onPrimary">
+              Your password guards your passbook. We ask for it again before you change your bank.
+            </Text>
           </View>
-        </Animated.View>
+        </View>
+        <KenteStripe on="kola" />
+      </View>
 
-        {/* Settings List */}
-        <Animated.View
-          entering={FadeInUp.delay(300).duration(400)}
-          style={[styles.settingsList, elevations.flat]}
-        >
-          <ListItem
-            title="Change Password"
-            subtitle="Last updated 3 months ago"
-            leadingIcon="lock"
-            onPress={handleChangePassword}
+      <View style={styles.section}>
+        <SectionHeader title="Sign-in" />
+        <ListCard>
+          <ListRow
+            title="Change password"
+            subtitle="Set a new password for this account"
+            icon="lock"
+            onPress={() => router.push("/settings/change-password")}
           />
-        </Animated.View>
+        </ListCard>
+      </View>
 
-        {/* Security Tip */}
-        <Animated.View
-          entering={FadeInUp.delay(400).duration(400)}
-          style={[styles.tipContainer, elevations.flat]}
-        >
-          <View style={styles.tipContent}>
-            <MaterialIcons
-              name="lightbulb"
-              size={24}
-              color={colors.tertiary}
-            />
-            <View style={styles.tipTextContainer}>
-              <Text style={styles.tipTitle}>Pro Security Tip</Text>
-              <Text style={styles.tipText}>
-                Regularly updating your password significantly reduces the
-                risk of unauthorized access.
-              </Text>
-            </View>
-          </View>
-        </Animated.View>
-
-        {/* Bottom padding */}
-        <View style={styles.bottomPadding} />
-      </ScrollView>
-    </SafeAreaView>
+      <Notice
+        tone="warm"
+        icon="lightbulb"
+        title="Security tip"
+        message="Never share your password or reset code. DOMICOOP officers will never ask for them."
+      />
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      padding: theme.spacing.lg,
-    },
-    titleContainer: {
-      marginBottom: theme.spacing.lg,
-    },
-    title: {
-      ...typography.styles.screenTitle,
-      color: colors.onSurface,
-      marginBottom: theme.spacing.xs,
-    },
-    subtitle: {
-      ...typography.styles.bodyText,
-      fontSize: typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    statusCard: {
-      backgroundColor: colors.primary,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing["2xl"],
-      marginBottom: theme.spacing.lg,
-      overflow: "hidden",
-      position: "relative",
-    },
-    statusContent: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      zIndex: 1,
-    },
-    statusLabel: {
-      ...typography.styles.sectionLabel,
-      color: `${colors.onPrimary}80`,
-    },
-    statusTitle: {
-      ...typography.styles.cardTitle,
-      color: colors.onPrimary,
-      marginTop: 4,
-    },
-    statusSubtitle: {
-      ...typography.styles.bodySmall,
-      color: `${colors.onPrimary}90`,
-      marginTop: 2,
-    },
-    statusIconContainer: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: `${colors.onPrimary}33`,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    watermarkContainer: {
-      position: "absolute",
-      bottom: -24,
-      right: -24,
-      zIndex: 0,
-    },
-    settingsList: {
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius["2xl"],
-      paddingHorizontal: theme.spacing.lg,
-      marginBottom: theme.spacing.lg,
-    },
-    tipContainer: {
-      backgroundColor: colors.surfaceContainerLow,
-      borderRadius: theme.borderRadius.xl,
-      padding: theme.spacing.lg,
-      marginBottom: theme.spacing.lg,
-    },
-    tipContent: {
-      flexDirection: "row",
-      gap: theme.spacing.base,
-    },
-    tipTextContainer: {
-      flex: 1,
-    },
-    tipTitle: {
-      ...typography.styles.label,
-      fontSize: typography.size.sm,
-      color: colors.onSurface,
-      marginBottom: 4,
-    },
-    tipText: {
-      ...typography.styles.bodySmall,
-      color: colors.onSurfaceVariant,
-      lineHeight: 18,
-    },
-    bottomPadding: {
-      height: 40,
-    },
-  });
+const styles = StyleSheet.create({
+  hero: { borderRadius: radius.hero, overflow: "hidden" },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing[4], padding: 22 },
+  heroIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.16)",
+  },
+  heroText: { flex: 1, gap: spacing[1] },
+  section: { gap: 10 },
+});
