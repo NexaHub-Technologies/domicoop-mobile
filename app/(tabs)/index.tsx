@@ -18,7 +18,7 @@ import { DuesNotice } from "@/components/dashboard/DuesNotice";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { ConfirmationModal } from "@/components/modals/ConfirmationModal";
 import { ContributionRow } from "@/components/savings/ContributionRow";
-import { announcementHref, useAnnouncements } from "@/hooks/useAnnouncements";
+import { announcementHref } from "@/hooks/useAnnouncements";
 import { useContributions } from "@/hooks/useContributions";
 import { useExitConfirmation } from "@/hooks/useExitConfirmation";
 import { useLoans } from "@/hooks/useLoans";
@@ -40,8 +40,7 @@ export default function DashboardScreen() {
     refresh,
   } = useContributions();
   const { totalDebt, isLoading: isLoansLoading } = useLoans();
-  const { summary } = useSavingsSummary();
-  const { announcements } = useAnnouncements();
+  const { summary, announcements } = useSavingsSummary();
   const exitConfirmation = useExitConfirmation();
 
   const recent = contributions.slice(0, RECENT_COUNT);

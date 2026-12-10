@@ -1,10 +1,10 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
-import * as SystemUI from 'expo-system-ui';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { lightColors, darkColors, type Palette } from '@/constants/theme';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useColorScheme } from "react-native";
+import * as SystemUI from "expo-system-ui";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { lightColors, darkColors, type Palette } from "@/constants/theme";
 
-export type ThemePreference = 'light' | 'dark' | 'system';
+export type ThemePreference = "light" | "dark" | "system";
 
 interface ThemeContextType {
   theme: ThemePreference;
@@ -14,7 +14,7 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: 'light',
+  theme: "light",
   setTheme: () => {},
   isDarkMode: false,
   colors: lightColors,
@@ -22,78 +22,45 @@ const ThemeContext = createContext<ThemeContextType>({
 
 export const useTheme = () => useContext(ThemeContext);
 
-const THEME_STORAGE_KEY = '@domicoop_theme_preference';
+const THEME_STORAGE_KEY = "@domicoop_theme_preference";
+
+// Start reading saved theme preference immediately at module load in parallel with session hydration.
+const savedThemePromise = AsyncStorage.getItem(THEME_STORAGE_KEY).catch(() => null);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemePreference>('light');
-  const [isLoading, setIsLoading] = useState(true);
+  const [theme, setThemeState] = useState<ThemePreference>("light");
   const systemColorScheme = useColorScheme();
 
-  // Determine if dark mode is active
-  const isDarkMode = React.useMemo(() => {
-    if (theme === 'system') {
-      return systemColorScheme === 'dark';
-    }
-    return theme === 'dark';
-  }, [theme, systemColorScheme]);
-
-  // Get current colors based on mode
-  const colors = React.useMemo(() => {
-    return isDarkMode ? darkColors : lightColors;
-  }, [isDarkMode]);
-
-  // Load saved theme on mount
   useEffect(() => {
-    const loadTheme = async () => {
-      try {
-        const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY);
-        if (savedTheme) {
-          setThemeState(savedTheme as ThemePreference);
-        }
-      } catch (error) {
-        console.error('Error loading theme:', error);
-      } finally {
-        setIsLoading(false);
+    let mounted = true;
+    savedThemePromise.then((saved) => {
+      if (mounted && (saved === "light" || saved === "dark" || saved === "system")) {
+        setThemeState(saved);
       }
+    });
+    return () => {
+      mounted = false;
     };
-    loadTheme();
   }, []);
 
-  // Apply theme to system UI
+  const isDarkMode = theme === "system" ? systemColorScheme === "dark" : theme === "dark";
+  const colors = isDarkMode ? darkColors : lightColors;
+
   useEffect(() => {
-    const applySystemUI = async () => {
-      try {
-        // Set background color
-        await SystemUI.setBackgroundColorAsync(colors.sand);
-      } catch (error) {
-        console.error('Error applying system UI:', error);
-      }
-    };
-    
-    if (!isLoading) {
-      applySystemUI();
-    }
-  }, [colors.sand, isLoading]);
+    SystemUI.setBackgroundColorAsync(colors.sand).catch(() => {});
+  }, [colors.sand]);
 
-  // Save theme when changed
-  const setTheme = async (newTheme: ThemePreference) => {
-    try {
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, newTheme);
-      setThemeState(newTheme);
-    } catch (error) {
-      console.error('Error saving theme:', error);
-    }
-  };
+  const setTheme = useCallback((newTheme: ThemePreference) => {
+    setThemeState(newTheme);
+    AsyncStorage.setItem(THEME_STORAGE_KEY, newTheme).catch(() => {});
+  }, []);
 
-  if (isLoading) {
-    return null; // Or return a loading spinner
-  }
-
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme, isDarkMode, colors }}>
-      {children}
-    </ThemeContext.Provider>
+  const value = useMemo(
+    () => ({ theme, setTheme, isDarkMode, colors }),
+    [theme, setTheme, isDarkMode, colors],
   );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
 
 export default ThemeContext;
