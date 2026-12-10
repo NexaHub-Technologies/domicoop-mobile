@@ -6,7 +6,6 @@ import { Icon, type IconName } from "@/components/common/Icon";
 
 export type Tone = "primary" | "terracotta" | "kola" | "ochre" | "neutral";
 
-/** The fill, text and icon colours that go with each tone. */
 export const TONES: Record<Tone, { fill: keyof Palette; text: keyof Palette }> = {
   primary: { fill: "primaryTint", text: "primaryText" },
   terracotta: { fill: "terracottaTint", text: "terracottaText" },
@@ -15,20 +14,12 @@ export const TONES: Record<Tone, { fill: keyof Palette; text: keyof Palette }> =
   neutral: { fill: "surfaceSunken", text: "inkSoft" },
 };
 
-interface IconTileProps {
+export const IconTile: React.FC<{
   icon: IconName;
   tone?: Tone;
   size?: number;
   iconSize?: number;
-}
-
-/** A tinted square that holds an icon. */
-export const IconTile: React.FC<IconTileProps> = ({
-  icon,
-  tone = "primary",
-  size = sizes.iconTile,
-  iconSize = 20,
-}) => {
+}> = React.memo(({ icon, tone = "primary", size = sizes.iconTile, iconSize = 20 }) => {
   const { colors } = useTheme();
   return (
     <View
@@ -41,7 +32,7 @@ export const IconTile: React.FC<IconTileProps> = ({
       <Icon name={icon} size={iconSize} color={TONES[tone].text} />
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   tile: { borderRadius: radius.md, alignItems: "center", justifyContent: "center" },

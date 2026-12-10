@@ -19,7 +19,6 @@ export const LOAN_STATUS: Record<LoanStatus, { badge: BadgeStatus; label: string
   completed: { badge: "neutral", label: "COMPLETED" },
 };
 
-/** "₦300,000 · 12 months · 10% flat" */
 export const loanSummary = (loan: Loan) =>
   [
     formatMoney(loan.totalAmount),
@@ -29,7 +28,7 @@ export const loanSummary = (loan: Loan) =>
     .filter(Boolean)
     .join(" · ");
 
-export const LoanCard: React.FC<{ loan: Loan }> = ({ loan }) => {
+export const LoanCard: React.FC<{ loan: Loan }> = React.memo(({ loan }) => {
   const router = useRouter();
   const type = getLoanTypeConfig(loan.type);
   const status = LOAN_STATUS[loan.status];
@@ -69,7 +68,7 @@ export const LoanCard: React.FC<{ loan: Loan }> = ({ loan }) => {
       </Card>
     </Pressable>
   );
-};
+});
 
 const styles = StyleSheet.create({
   card: { gap: 14 },

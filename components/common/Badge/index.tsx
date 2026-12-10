@@ -16,24 +16,20 @@ const STATUS_TONE: Record<BadgeStatus, Tone> = {
   loan: "terracotta",
 };
 
-interface BadgeProps {
-  label: string;
-  status?: BadgeStatus;
-  icon?: IconName;
-}
-
-export const Badge: React.FC<BadgeProps> = ({ label, status = "neutral", icon }) => {
-  const { colors } = useTheme();
-  const tone = TONES[STATUS_TONE[status]];
-  return (
-    <View style={[styles.badge, { backgroundColor: colors[tone.fill] }]}>
-      {icon && <Icon name={icon} size={12} color={tone.text} strokeWidth={2.5} />}
-      <Text variant="micro" color={tone.text}>
-        {label}
-      </Text>
-    </View>
-  );
-};
+export const Badge: React.FC<{ label: string; status?: BadgeStatus; icon?: IconName }> = React.memo(
+  ({ label, status = "neutral", icon }) => {
+    const { colors } = useTheme();
+    const tone = TONES[STATUS_TONE[status]];
+    return (
+      <View style={[styles.badge, { backgroundColor: colors[tone.fill] }]}>
+        {icon && <Icon name={icon} size={12} color={tone.text} strokeWidth={2.5} />}
+        <Text variant="micro" color={tone.text}>
+          {label}
+        </Text>
+      </View>
+    );
+  },
+);
 
 const styles = StyleSheet.create({
   badge: {

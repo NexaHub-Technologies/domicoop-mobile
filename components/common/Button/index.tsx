@@ -36,7 +36,7 @@ const VARIANTS: Record<ButtonVariant, { fill: keyof Palette | null; text: keyof 
   ghost: { fill: null, text: "primaryText" },
 };
 
-export const Button: React.FC<ButtonProps> = ({
+export const Button: React.FC<ButtonProps> = React.memo(({
   title,
   onPress,
   variant = "primary",
@@ -88,7 +88,7 @@ export const Button: React.FC<ButtonProps> = ({
       </View>
     </Pressable>
   );
-};
+});
 
 const styles = StyleSheet.create({
   base: { alignItems: "center", justifyContent: "center" },

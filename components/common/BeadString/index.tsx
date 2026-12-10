@@ -13,19 +13,14 @@ const LOOK: Record<BeadState, { fill: keyof Palette; ring: keyof Palette }> = {
   none: { fill: "surface", ring: "lineStrong" },
 };
 
-interface BeadProps {
-  state: BeadState;
-  dense?: boolean;
-}
-
-export const Bead: React.FC<BeadProps> = ({ state, dense = false }) => {
+export const Bead: React.FC<{ state: BeadState; dense?: boolean }> = React.memo(({ state, dense = false }) => {
   const { colors } = useTheme();
-  const diameter = dense ? 16 : size.bead;
+  const d = dense ? 16 : size.bead;
   return (
     <View
       style={{
-        width: diameter,
-        height: diameter,
+        width: d,
+        height: d,
         borderRadius: radius.pill,
         borderWidth: 3,
         backgroundColor: colors[LOOK[state].fill],
@@ -33,39 +28,30 @@ export const Bead: React.FC<BeadProps> = ({ state, dense = false }) => {
       }}
     />
   );
-};
+});
 
-interface BeadStringProps {
+export const BeadString: React.FC<{
   beads: { state: BeadState; label?: string }[];
-  /** Says the whole string in words, for screen readers. */
   accessibilityLabel: string;
   dense?: boolean;
-}
-
-/** Months of the year, or the payments on a loan, as beads on a cord. 12 fit in a row. */
-export const BeadString: React.FC<BeadStringProps> = ({ beads, accessibilityLabel, dense = false }) => {
+}> = React.memo(({ beads, accessibilityLabel, dense = false }) => {
   const { colors } = useTheme();
   const rows: (typeof beads)[] = [];
-  for (let start = 0; start < beads.length; start += 12) rows.push(beads.slice(start, start + 12));
-  const diameter = dense ? 16 : size.bead;
+  for (let i = 0; i < beads.length; i += 12) rows.push(beads.slice(i, i + 12));
+  const d = dense ? 16 : size.bead;
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={styles.rows}>
-      {rows.map((row, rowIndex) => (
-        <View key={rowIndex} style={styles.row}>
+      {rows.map((row, r) => (
+        <View key={r} style={styles.row}>
           <View
             style={[
               styles.cord,
-              {
-                top: diameter / 2 - 1,
-                backgroundColor: colors.lineStrong,
-                // A short last row gets a shorter cord.
-                right: `${100 - (row.length / 12) * 100}%`,
-              },
+              { top: d / 2 - 1, backgroundColor: colors.lineStrong, right: `${100 - (row.length / 12) * 100}%` },
             ]}
           />
-          {row.map((bead, index) => (
-            <View key={index} style={styles.cell}>
+          {row.map((bead, i) => (
+            <View key={i} style={styles.cell}>
               <Bead state={bead.state} dense={dense} />
               {bead.label !== undefined && (
                 <Text variant="micro" weight="semibold" color="muted" maxFontSizeMultiplier={1.2} style={styles.label}>
@@ -78,10 +64,9 @@ export const BeadString: React.FC<BeadStringProps> = ({ beads, accessibilityLabe
       ))}
     </View>
   );
-};
+});
 
-/** What each bead colour on the screen means. */
-export const BeadLegend: React.FC<{ items: { state: BeadState; label: string }[] }> = ({ items }) => (
+export const BeadLegend: React.FC<{ items: { state: BeadState; label: string }[] }> = React.memo(({ items }) => (
   <View style={styles.legend}>
     {items.map((item) => (
       <View key={item.state} style={styles.legendItem}>
@@ -94,7 +79,7 @@ export const BeadLegend: React.FC<{ items: { state: BeadState; label: string }[]
       </View>
     ))}
   </View>
-);
+));
 
 const styles = StyleSheet.create({
   rows: { gap: spacing[3] },

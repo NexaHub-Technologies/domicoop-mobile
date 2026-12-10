@@ -17,14 +17,11 @@ const LOOK: Record<NotificationType, { icon: IconName; tone: Tone }> = {
   announcement: { icon: "megaphone", tone: "primary" },
 };
 
-interface NotificationRowProps {
+export const NotificationRow: React.FC<{
   notification: Notification;
   onPress: () => void;
   onActionPress: (route: string) => void;
-}
-
-/** One notification in a list. Put it inside a ListCard. */
-export const NotificationRow: React.FC<NotificationRowProps> = ({ notification, onPress, onActionPress }) => {
+}> = React.memo(({ notification, onPress, onActionPress }) => {
   const { colors } = useTheme();
   const { title, message, timestamp, isRead, type, action } = notification;
   const look = LOOK[type] ?? LOOK.announcement;
@@ -58,7 +55,7 @@ export const NotificationRow: React.FC<NotificationRowProps> = ({ notification, 
       )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: spacing[3], paddingVertical: 14, paddingHorizontal: spacing[4] },
@@ -67,7 +64,6 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   message: { lineHeight: 19 },
   dot: { width: 8, height: 8, marginTop: 6, borderRadius: radius.pill },
-  // Lines up with the text beside the icon.
   action: { marginLeft: spacing[4] + 40 + spacing[3], marginBottom: spacing[2] },
   pressed: { opacity: 0.6 },
 });

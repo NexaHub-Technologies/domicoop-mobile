@@ -22,18 +22,11 @@ interface DialogShellProps {
   tone?: Tone;
   title: string;
   message?: string;
-  /** Extra content between the message and the buttons. */
   bodyContent?: React.ReactNode;
-  /** Tapping outside closes the dialog. */
   dismissible?: boolean;
-  /** The buttons. */
   children?: React.ReactNode;
 }
 
-const ENTER_MS = 280;
-const EXIT_MS = 180;
-
-/** The card that every dialog in the app is built on. It slides up from the bottom. */
 export const DialogShell: React.FC<DialogShellProps> = ({
   visible,
   onRequestClose,
@@ -48,27 +41,27 @@ export const DialogShell: React.FC<DialogShellProps> = ({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
-
   const [rendered, setRendered] = useState(visible);
   const progress = useSharedValue(0);
 
+  if (visible && !rendered) setRendered(true);
+
   useEffect(() => {
     if (visible) {
-      setRendered(true);
       progress.value = withTiming(1, {
-        duration: reducedMotion ? 120 : ENTER_MS,
+        duration: reducedMotion ? 120 : 280,
         easing: Easing.bezier(0.16, 1, 0.3, 1),
       });
-    } else {
+    } else if (rendered) {
       progress.value = withTiming(
         0,
-        { duration: reducedMotion ? 80 : EXIT_MS, easing: Easing.in(Easing.cubic) },
+        { duration: reducedMotion ? 80 : 180, easing: Easing.in(Easing.cubic) },
         (finished) => {
           if (finished) runOnJS(setRendered)(false);
         },
       );
     }
-  }, [visible, reducedMotion, progress]);
+  }, [visible, rendered, reducedMotion, progress]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const panelStyle = useAnimatedStyle(() => ({
@@ -78,7 +71,7 @@ export const DialogShell: React.FC<DialogShellProps> = ({
 
   return (
     <Modal transparent visible={rendered} animationType="none" statusBarTranslucent onRequestClose={onRequestClose}>
-      <View style={styles.root}>
+      <View style={styles.flex}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, backdropStyle]}>
           <Pressable
             style={StyleSheet.absoluteFill}
@@ -86,9 +79,7 @@ export const DialogShell: React.FC<DialogShellProps> = ({
             accessibilityLabel="Close dialog"
           />
         </Animated.View>
-
-        {/* Keeps the card above the keyboard when bodyContent has an input. */}
-        <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.keyboard}>
+        <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.flex}>
           <View pointerEvents="box-none" style={[styles.dock, { paddingBottom: insets.bottom + spacing[4] }]}>
             <Animated.View
               style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.line }, panelStyle]}
@@ -117,8 +108,7 @@ export const DialogShell: React.FC<DialogShellProps> = ({
 };
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  keyboard: { flex: 1 },
+  flex: { flex: 1 },
   dock: { flex: 1, justifyContent: "flex-end", paddingHorizontal: spacing[4] },
   panel: {
     width: "100%",

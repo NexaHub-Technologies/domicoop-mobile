@@ -14,15 +14,22 @@ export const CONTRIBUTION_STATUS: Record<ContributionStatus, { label: string; ba
   rejected: { label: "Failed", badge: "loan" },
 };
 
-interface ContributionRowProps {
+export const MonthTile: React.FC<{ month: string }> = React.memo(({ month }) => {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.tile, { backgroundColor: colors.primaryTint }]}>
+      <Text variant="titleSm" color="primaryText" maxFontSizeMultiplier={1.1} style={styles.tileText}>
+        {formatMonth(month, { month: "short" }).slice(0, 3).toUpperCase()}
+      </Text>
+    </View>
+  );
+});
+
+export const ContributionRow: React.FC<{
   contribution: Contribution;
-  /** "November contribution" instead of "November 2026". */
   named?: boolean;
   onPress: () => void;
-}
-
-/** One contribution in a list. Put it inside a ListCard. */
-export const ContributionRow: React.FC<ContributionRowProps> = ({ contribution, named = false, onPress }) => {
+}> = React.memo(({ contribution, named = false, onPress }) => {
   const status = CONTRIBUTION_STATUS[contribution.status];
   const title = named
     ? `${formatMonth(contribution.month, { month: "long" })} contribution`
@@ -48,19 +55,7 @@ export const ContributionRow: React.FC<ContributionRowProps> = ({ contribution, 
       accessibilityLabel={`${title}, ${date}, ${formatMoney(contribution.amount)}, ${status.label}`}
     />
   );
-};
-
-/** A cobalt tile with the month's first three letters. */
-export const MonthTile: React.FC<{ month: string }> = ({ month }) => {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.tile, { backgroundColor: colors.primaryTint }]}>
-      <Text variant="titleSm" color="primaryText" maxFontSizeMultiplier={1.1} style={styles.tileText}>
-        {formatMonth(month, { month: "short" }).slice(0, 3).toUpperCase()}
-      </Text>
-    </View>
-  );
-};
+});
 
 const styles = StyleSheet.create({
   trailing: { alignItems: "flex-end", gap: 4 },

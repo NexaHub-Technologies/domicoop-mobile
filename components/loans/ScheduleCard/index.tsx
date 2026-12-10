@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, size, spacing } from "@/constants/theme";
@@ -7,34 +7,35 @@ import { TONES, type Tone } from "@/components/common/IconTile";
 import { Text } from "@/components/common/Text";
 import { formatMoney } from "@/lib/utils/format";
 
-interface ScheduleCardProps {
+const FIRST_ROWS = 4;
+const SHORT_MONTH_FMT = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" });
+
+export const ScheduleCard: React.FC<{
   schedule: { installment_no: number; due_on: Date; amount: number }[];
   graceMonths: number;
   total: number;
-}
-
-const FIRST_ROWS = 4;
-
-const monthOf = (date: Date) => date.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
-
-/** Every month of the loan, from the grace month to the last payment. */
-export const ScheduleCard: React.FC<ScheduleCardProps> = ({ schedule, graceMonths, total }) => {
+}> = React.memo(({ schedule, graceMonths, total }) => {
+  const { colors } = useTheme();
   const [showAll, setShowAll] = useState(false);
-  if (schedule.length === 0) return null;
 
-  const grace = Array.from({ length: graceMonths }, (_, index) => {
-    const month = new Date(schedule[0].due_on);
-    // The first of the month, so that a short month can't push the date on.
-    month.setDate(1);
-    month.setMonth(month.getMonth() - graceMonths + index);
-    return { month: `${monthOf(month)} · grace month`, amount: null, tone: "kola" as Tone };
-  });
-  const payments = schedule.map((row, index) => ({
-    month: index === schedule.length - 1 ? `${monthOf(row.due_on)} · final` : monthOf(row.due_on),
-    amount: row.amount,
-    tone: (index === schedule.length - 1 ? "ochre" : "primary") as Tone,
-  }));
-  const rows = [...grace, ...payments].map((row, index) => ({ ...row, number: index + 1 }));
+  const rows = useMemo(() => {
+    if (schedule.length === 0) return [];
+    const grace = Array.from({ length: graceMonths }, (_, i) => {
+      const m = new Date(schedule[0].due_on);
+      m.setDate(1);
+      m.setMonth(m.getMonth() - graceMonths + i);
+      return { month: `${SHORT_MONTH_FMT.format(m)} · grace month`, amount: null as number | null, tone: "kola" as Tone };
+    });
+    const payments = schedule.map((r, i) => ({
+      month: i === schedule.length - 1 ? `${SHORT_MONTH_FMT.format(r.due_on)} · final` : SHORT_MONTH_FMT.format(r.due_on),
+      amount: r.amount as number | null,
+      tone: (i === schedule.length - 1 ? "ochre" : "primary") as Tone,
+    }));
+    return [...grace, ...payments].map((r, i) => ({ ...r, number: i + 1 }));
+  }, [schedule, graceMonths]);
+
+  if (rows.length === 0) return null;
+
   const canFold = rows.length > FIRST_ROWS + 2;
   const shown = canFold && !showAll ? [...rows.slice(0, FIRST_ROWS), rows[rows.length - 1]] : rows;
 
@@ -43,68 +44,43 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({ schedule, graceMonth
       <Text variant="titleSm" accessibilityRole="header" style={styles.title}>
         Repayment schedule
       </Text>
-      {shown.map((row) => (
-        <ScheduleRow key={row.number} {...row} />
+      {shown.map((r) => (
+        <View key={r.number} style={[styles.divided, styles.row, { borderTopColor: colors.divider }]}>
+          <View style={[styles.number, { backgroundColor: colors[TONES[r.tone].fill] }]}>
+            <Text variant="micro" color={TONES[r.tone].text} maxFontSizeMultiplier={1.2}>
+              {r.number}
+            </Text>
+          </View>
+          <Text variant="body" style={styles.month}>
+            {r.month}
+          </Text>
+          <Text variant="body" weight="semibold" color={r.amount === null ? "kolaText" : "ink"}>
+            {r.amount === null ? "No payment" : formatMoney(r.amount)}
+          </Text>
+        </View>
       ))}
       {canFold && (
-        <Divided>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setShowAll((current) => !current)}
-            style={({ pressed }) => [styles.more, pressed && styles.pressed]}
-          >
-            <Text variant="body" weight="semibold" color="primaryText">
-              {showAll ? "Show less" : `Show all ${rows.length} months`}
-            </Text>
-          </Pressable>
-        </Divided>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setShowAll((c) => !c)}
+          style={({ pressed }) => [styles.divided, styles.more, { borderTopColor: colors.divider }, pressed && styles.pressed]}
+        >
+          <Text variant="body" weight="semibold" color="primaryText">
+            {showAll ? "Show less" : `Show all ${rows.length} months`}
+          </Text>
+        </Pressable>
       )}
-      <Divided>
-        <View style={styles.row}>
-          <Text variant="body" color="muted" style={styles.month}>
-            Total amount repayable
-          </Text>
-          <Text variant="titleSm" color="primaryText">
-            {formatMoney(total)}
-          </Text>
-        </View>
-      </Divided>
-    </Card>
-  );
-};
-
-const Divided: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { colors } = useTheme();
-  return <View style={[styles.divided, { borderTopColor: colors.divider }]}>{children}</View>;
-};
-
-interface ScheduleRowProps {
-  number: number;
-  month: string;
-  amount: number | null;
-  tone: Tone;
-}
-
-const ScheduleRow: React.FC<ScheduleRowProps> = ({ number, month, amount, tone }) => {
-  const { colors } = useTheme();
-  return (
-    <Divided>
-      <View style={styles.row}>
-        <View style={[styles.number, { backgroundColor: colors[TONES[tone].fill] }]}>
-          <Text variant="micro" color={TONES[tone].text} maxFontSizeMultiplier={1.2}>
-            {number}
-          </Text>
-        </View>
-        <Text variant="body" style={styles.month}>
-          {month}
+      <View style={[styles.divided, styles.row, { borderTopColor: colors.divider }]}>
+        <Text variant="body" color="muted" style={styles.month}>
+          Total amount repayable
         </Text>
-        <Text variant="body" weight="semibold" color={amount === null ? "kolaText" : "ink"}>
-          {amount === null ? "No payment" : formatMoney(amount)}
+        <Text variant="titleSm" color="primaryText">
+          {formatMoney(total)}
         </Text>
       </View>
-    </Divided>
+    </Card>
   );
-};
+});
 
 const styles = StyleSheet.create({
   title: { paddingHorizontal: spacing[4], paddingTop: spacing[4], paddingBottom: spacing[2] },

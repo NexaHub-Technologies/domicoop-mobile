@@ -18,7 +18,7 @@ interface InputProps extends Omit<TextInputProps, "style" | "editable" | "secure
   style?: StyleProp<ViewStyle>;
 }
 
-export const Input: React.FC<InputProps> = ({
+export const Input: React.FC<InputProps> = React.memo(({
   label,
   error,
   helper,
@@ -103,7 +103,7 @@ export const Input: React.FC<InputProps> = ({
       )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   field: { gap: spacing[2] },
