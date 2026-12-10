@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/utils/format";
+
 export type NotificationType =
   | "loan"
   | "contribution"
@@ -5,8 +7,6 @@ export type NotificationType =
   | "security"
   | "meeting"
   | "announcement";
-
-// ── Wire shapes (snake_case, ISO dates) ────────────────────────────────────
 
 export interface ApiNotification {
   id: string;
@@ -20,21 +20,13 @@ export interface ApiNotification {
 
 export interface ApiNotificationListResponse {
   notifications: ApiNotification[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    total_pages: number;
-    unread_count: number;
-  };
+  meta: { page: number; limit: number; total: number; total_pages: number; unread_count: number };
 }
 
 export interface ApiNotificationPreferences {
   push_enabled: boolean;
   categories: Record<NotificationType, boolean>;
 }
-
-// ── UI shapes ───────────────────────────────────────────────────────────────
 
 export interface NotificationAction {
   label: string;
@@ -46,7 +38,7 @@ export interface Notification {
   type: NotificationType;
   title: string;
   message: string;
-  timestamp: string; // ISO-8601
+  timestamp: string;
   isRead: boolean;
   action?: NotificationAction;
 }
@@ -76,71 +68,45 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = {
   },
 };
 
-// ── Transforms ──────────────────────────────────────────────────────────────
+export const transformNotification = (api: ApiNotification): Notification => ({
+  id: api.id,
+  type: api.type,
+  title: api.title,
+  message: api.body,
+  timestamp: api.created_at,
+  isRead: api.read,
+  action: api.action ? { label: api.action.label, route: api.action.url } : undefined,
+});
 
-export function transformNotification(api: ApiNotification): Notification {
-  return {
-    id: api.id,
-    type: api.type,
-    title: api.title,
-    message: api.body,
-    timestamp: api.created_at,
-    isRead: api.read,
-    action: api.action
-      ? { label: api.action.label, route: api.action.url }
-      : undefined,
-  };
-}
+export const transformListResponse = (api: ApiNotificationListResponse): NotificationListPage => ({
+  notifications: (api.notifications || []).map(transformNotification),
+  page: api.meta.page,
+  totalPages: api.meta.total_pages,
+  total: api.meta.total,
+  unreadCount: api.meta.unread_count,
+});
 
-export function transformListResponse(
-  api: ApiNotificationListResponse,
-): NotificationListPage {
-  return {
-    notifications: (api.notifications || []).map(transformNotification),
-    page: api.meta.page,
-    totalPages: api.meta.total_pages,
-    total: api.meta.total,
-    unreadCount: api.meta.unread_count,
-  };
-}
+export const transformPreferences = (api: ApiNotificationPreferences): NotificationPreferences => ({
+  pushEnabled: api.push_enabled,
+  categories: { ...DEFAULT_PREFERENCES.categories, ...api.categories },
+});
 
-export function transformPreferences(
-  api: ApiNotificationPreferences,
-): NotificationPreferences {
-  return {
-    pushEnabled: api.push_enabled,
-    categories: { ...DEFAULT_PREFERENCES.categories, ...api.categories },
-  };
-}
-
-export function serializePreferencesPatch(
+export const serializePreferencesPatch = (
   patch: Partial<NotificationPreferences>,
-): Partial<ApiNotificationPreferences> {
-  const out: Partial<ApiNotificationPreferences> = {};
-  if (patch.pushEnabled !== undefined) out.push_enabled = patch.pushEnabled;
-  if (patch.categories !== undefined) out.categories = patch.categories;
-  return out;
-}
-
-// ── Display helpers ─────────────────────────────────────────────────────────
+): Partial<ApiNotificationPreferences> => ({
+  ...(patch.pushEnabled !== undefined ? { push_enabled: patch.pushEnabled } : {}),
+  ...(patch.categories !== undefined ? { categories: patch.categories } : {}),
+});
 
 export function getRelativeTime(isoTimestamp: string): string {
   const then = new Date(isoTimestamp).getTime();
   if (Number.isNaN(then)) return "";
-
-  const diffMs = Date.now() - then;
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes}m ago`;
-
-  const hours = Math.floor(minutes / 60);
+  const mins = Math.floor((Date.now() - then) / 60_000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours}h ago`;
-
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-
-  return new Date(isoTimestamp).toLocaleDateString("en-NG", {
-    day: "numeric",
-    month: "short",
-  });
+  return formatDate(isoTimestamp, { day: "numeric", month: "short" });
 }

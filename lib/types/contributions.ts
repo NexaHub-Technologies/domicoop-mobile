@@ -1,6 +1,13 @@
 export type ContributionStatus = "pending" | "verified" | "rejected";
 export type PaymentStatus = "success" | "pending" | "failed";
 
+export interface ContributionAllocation {
+  shares: number;
+  social: number;
+  savings: number;
+  deposit: number;
+}
+
 export interface Contribution {
   id: string;
   amount: number;
@@ -8,7 +15,6 @@ export interface Contribution {
   status: ContributionStatus;
   proof_url?: string;
   notes?: string;
-  /** How the server split this payment. */
   allocation: ContributionAllocation;
   created_at: string;
   updated_at: string;
@@ -31,7 +37,7 @@ export interface ApiContribution {
   notes: string | null;
   created_at: string;
   updated_at: string;
-  transactions: any[];
+  transactions: unknown[];
 }
 
 export interface ApiContributionsResponse {
@@ -43,13 +49,6 @@ export interface ApiContributionsResponse {
   total_deposit?: number;
   year_balance: number;
   monthly_breakdown: Record<string, number>;
-}
-
-export interface CreateContributionInput {
-  amount: number;
-  month: string;
-  proof_url?: string;
-  notes?: string;
 }
 
 export interface GetContributionsParams {
@@ -66,90 +65,64 @@ export interface ContributionListResponse {
   limit: number;
   totalBalance: number;
   yearBalance: number;
-  /** What the member has in each pot, from the server. */
   allocationTotals: ContributionAllocation;
 }
 
-export interface ContributionAllocation {
-  shares: number;
-  social: number;
-  savings: number;
-  deposit: number;
-}
-
-// Sent to POST /contributions/verify. The month and amount were fixed when the
-// payment was started (POST /payments/intents); the server checks the
-// reference with Paystack and creates the contribution.
 export interface VerifyContributionInput {
   reference: string;
 }
 
-// Envelope returned by POST /contributions/verify.
 export interface VerifyContributionResponse {
   verified: boolean;
   contribution?: ApiContribution;
-  // Paystack charge status when verified is false — safe to retry.
   status?: string;
-  // True when the server had already handled this reference (a repeat call).
   already_processed?: boolean;
-  // "being_checked": the money arrived but the office must look at it first.
   reason?: string;
 }
 
-export function mapPaymentStatusToContributionStatus(
-  paymentStatus: PaymentStatus | string,
-): ContributionStatus {
-  switch (paymentStatus) {
-    case "success":
-      return "verified";
-    case "pending":
-      return "pending";
-    case "failed":
-      return "rejected";
-    default:
-      return "pending";
-  }
-}
+const STATUS_MAP: Record<string, ContributionStatus> = {
+  success: "verified",
+  pending: "pending",
+  failed: "rejected",
+};
 
-export function transformContribution(apiContribution: ApiContribution): Contribution {
-  const contributionId = apiContribution.id || apiContribution.transaction_ref;
-  const createdAt = apiContribution.created_at || `${apiContribution.month}-01T00:00:00.000Z`;
-  const updatedAt = apiContribution.updated_at || createdAt;
+export const mapPaymentStatusToContributionStatus = (s: PaymentStatus | string): ContributionStatus =>
+  STATUS_MAP[s] ?? "pending";
 
+export const transformContribution = (c: ApiContribution): Contribution => {
+  const created_at = c.created_at || `${c.month}-01T00:00:00.000Z`;
   return {
-    id: contributionId,
-    // API amounts are naira — kobo→naira happens once, at Paystack verification.
-    amount: apiContribution.amount,
-    month: apiContribution.month,
-    status: mapPaymentStatusToContributionStatus(apiContribution.payment_status),
+    id: c.id || c.transaction_ref,
+    amount: c.amount,
+    month: c.month,
+    status: mapPaymentStatusToContributionStatus(c.payment_status),
     allocation: {
-      shares: Number(apiContribution.shares ?? 0),
-      social: Number(apiContribution.social ?? 0),
-      savings: Number(apiContribution.savings ?? 0),
-      deposit: Number(apiContribution.deposit ?? 0),
+      shares: Number(c.shares ?? 0),
+      social: Number(c.social ?? 0),
+      savings: Number(c.savings ?? 0),
+      deposit: Number(c.deposit ?? 0),
     },
-    created_at: createdAt,
-    updated_at: updatedAt,
+    created_at,
+    updated_at: c.updated_at || created_at,
   };
-}
+};
 
-export function transformContributionsResponse(
-  apiResponse: ApiContributionsResponse,
-): ContributionListResponse {
-  const contributions = (apiResponse.contributions || []).map(transformContribution);
-
+export const transformContributionsResponse = (
+  res: ApiContributionsResponse,
+): ContributionListResponse => {
+  const data = (res.contributions || []).map(transformContribution);
   return {
-    data: contributions,
-    total: apiResponse.contributions?.length || 0,
+    data,
+    total: data.length,
     page: 0,
     limit: 0,
-    totalBalance: apiResponse.total_balance || 0,
-    yearBalance: apiResponse.year_balance || 0,
+    totalBalance: res.total_balance || 0,
+    yearBalance: res.year_balance || 0,
     allocationTotals: {
-      shares: apiResponse.total_shares || 0,
-      social: apiResponse.total_social || 0,
-      savings: apiResponse.total_savings || 0,
-      deposit: apiResponse.total_deposit || 0,
+      shares: res.total_shares || 0,
+      social: res.total_social || 0,
+      savings: res.total_savings || 0,
+      deposit: res.total_deposit || 0,
     },
   };
-}
+};

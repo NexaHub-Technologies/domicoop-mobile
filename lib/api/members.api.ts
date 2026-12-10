@@ -23,43 +23,29 @@ export interface ClosureStatus {
   blockers: ClosureBlocker[];
 }
 
-/** `bank_usable_from`: set when the bank account changed and payouts must wait. */
 type UpdatedProfile = Profile & { bank_usable_from: string | null };
 
 export const members = {
-  getProfile: async (): Promise<Profile> => {
-    return await authedRequest<Profile>("/members/me", {
-      method: "GET",
-    });
-  },
+  getProfile: () => authedRequest<Profile>("/members/me"),
 
-  getClosureStatus: async (): Promise<ClosureStatus> =>
-    authedRequest<ClosureStatus>("/members/me/closure-request"),
+  getClosureStatus: () => authedRequest<ClosureStatus>("/members/me/closure-request"),
 
-  requestClosure: async (confirmToken: string, reason = ""): Promise<ClosureStatus> =>
+  requestClosure: (confirmToken: string, reason = "") =>
     authedRequest<ClosureStatus>("/members/me/closure-request", {
       method: "POST",
       body: reason.trim() ? { reason: reason.trim() } : {},
       headers: { "x-money-confirm": confirmToken },
     }),
 
-  cancelClosure: async (): Promise<{ request: ClosureRequest }> =>
+  cancelClosure: () =>
     authedRequest<{ request: ClosureRequest }>("/members/me/closure-request", { method: "DELETE" }),
 
-  /**
-   * Changing the bank account needs `confirmToken`, from auth.confirmPassword.
-   * Without it the server answers 403 with reason "confirm_password".
-   */
-  updateProfile: async (
-    data: UpdateProfileRequest,
-    confirmToken?: string,
-  ): Promise<UpdatedProfile> => {
-    return await authedRequest<UpdatedProfile>("/members/me", {
+  updateProfile: (data: UpdateProfileRequest, confirmToken?: string) =>
+    authedRequest<UpdatedProfile>("/members/me", {
       method: "PATCH",
       body: data,
       ...(confirmToken && { headers: { "x-money-confirm": confirmToken } }),
-    });
-  },
+    }),
 };
 
 export default members;

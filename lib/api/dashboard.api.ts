@@ -1,17 +1,9 @@
 import { authedRequest } from "../http";
-import {
-  transformDashboardSummary,
-  ApiDashboardSummary,
-  DashboardSummary,
-} from "../types/dashboard";
+import { transformDashboardSummary, ApiDashboardSummary, DashboardSummary } from "../types/dashboard";
 
 export const dashboard = {
-  getSummary: async (): Promise<DashboardSummary> => {
-    const raw = await authedRequest<ApiDashboardSummary>("/dashboard/summary", {
-      method: "GET",
-    });
-    return transformDashboardSummary(raw);
-  },
+  getSummary: async (): Promise<DashboardSummary> =>
+    transformDashboardSummary(await authedRequest<ApiDashboardSummary>("/dashboard/summary")),
 };
 
 export default dashboard;

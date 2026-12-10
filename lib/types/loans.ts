@@ -1,26 +1,13 @@
 import type { IconName } from "@/components/common/Icon";
 import type { Tone } from "@/components/common/IconTile";
+import { formatDate } from "@/lib/utils/format";
 
-// Loan category, per the /loans API contract (drives icon/colour in the UI).
-export type LoanType =
-  | "emergency"
-  | "personal"
-  | "housing"
-  | "education"
-  | "business";
-
-// Server statuses collapse to these display buckets.
-export type LoanStatus =
-  | "on_track"
-  | "pending"
-  | "completed"
-  | "overdue"
-  | "rejected";
+export type LoanType = "emergency" | "personal" | "housing" | "education" | "business";
+export type LoanStatus = "on_track" | "pending" | "completed" | "overdue" | "rejected";
 
 export interface Loan {
   id: string;
   type: LoanType;
-  /** Free-text description the member entered when applying. */
   purpose: string;
   title: string;
   loanId: string;
@@ -28,11 +15,7 @@ export interface Loan {
   remainingBalance: number;
   status: LoanStatus;
   progress: number;
-  nextPayment: {
-    date: string;
-    amount: number;
-    daysLeft: number;
-  };
+  nextPayment: { date: string; amount: number; daysLeft: number };
   interestRate: number;
   termMonths: number;
   monthlyPayment: number;
@@ -46,9 +29,23 @@ export interface LoanTypeConfig {
   tone: Tone;
 }
 
-// Wire shape of the /loans endpoints (see LOANS_API_CONTRACT.md). Amounts are
-// in naira. GET /loans/me returns a bare array; POST /loans/apply and
-// GET /loans/:id return a single object.
+export interface ApiLoanGuarantor {
+  position: number;
+  full_name: string;
+  bank_name: string;
+  bank_account: string;
+  phone: string;
+  signed_at: string | null;
+}
+
+export interface ApiLoanInstallment {
+  installment_no: number;
+  due_on: string;
+  amount: number;
+  paid_amount: number;
+  status: "pending" | "paid" | "late";
+}
+
 export interface ApiLoan {
   id: string;
   member_id?: string;
@@ -65,8 +62,6 @@ export interface ApiLoan {
   disbursed_at?: string | null;
   created_at?: string;
   updated_at?: string;
-
-  // Paper-form fields, present on GET /loans/:id.
   amount_in_words?: string | null;
   applicant_address?: string | null;
   applicant_bank_name?: string | null;
@@ -75,58 +70,30 @@ export interface ApiLoan {
   grace_months?: number;
   first_installment_on?: string | null;
   approved_at?: string | null;
-  /** SHORT-LIVED signed URL minted per request — the bucket is private. Do not cache. */
   bond_url?: string | null;
   bond_cancelled_at?: string | null;
   loan_guarantors?: ApiLoanGuarantor[];
   loan_installments?: ApiLoanInstallment[];
 }
 
-/** Part B. Signatures are not returned to the borrower — they are other people's handwriting. */
-export interface ApiLoanGuarantor {
-  position: number;
-  full_name: string;
-  bank_name: string;
-  bank_account: string;
-  phone: string;
-  signed_at: string | null;
-}
-
-/** One dated row of Part A item 8. */
-export interface ApiLoanInstallment {
-  installment_no: number;
-  due_on: string;
-  amount: number;
-  paid_amount: number;
-  status: "pending" | "paid" | "late";
-}
-
 export interface ApiLoansResponse {
   loans?: ApiLoan[];
 }
 
-/** GET /loans/terms: what the cooperative lends at right now. Amounts in naira. */
 export interface LoanTerms {
   interest_rate: number;
   min_amount: number;
   max_amount: number;
-  /** A loan may be at most this many times the member's savings; null is off. */
   savings_multiple: number | null;
   min_contribution_months: number;
   min_tenure_months: number;
   max_tenure_months: number;
 }
 
-// --- Loan application error responses ---
-
 export interface InsufficientContributionsError {
   success: false;
   reason: "insufficient_contributions";
-  eligibility: {
-    verified_count: number;
-    required_count: number;
-    short_by: number;
-  };
+  eligibility: { verified_count: number; required_count: number; short_by: number };
 }
 
 export interface ActiveLoanExistsError {
@@ -135,19 +102,8 @@ export interface ActiveLoanExistsError {
   active_loan_id: string;
 }
 
-export type LoanApplicationError =
-  | InsufficientContributionsError
-  | ActiveLoanExistsError;
-
+export type LoanApplicationError = InsufficientContributionsError | ActiveLoanExistsError;
 export type LoanApplicationReason = LoanApplicationError["reason"];
-
-const VALID_TYPES: LoanType[] = [
-  "emergency",
-  "personal",
-  "housing",
-  "education",
-  "business",
-];
 
 const TYPE_LABELS: Record<LoanType, string> = {
   emergency: "Emergency",
@@ -157,60 +113,32 @@ const TYPE_LABELS: Record<LoanType, string> = {
   business: "Business",
 };
 
-// Contract statuses: pending → under_review → approved → disbursed → repaying
-// → closed, plus rejected and disbursement_failed.
-function mapLoanStatus(status: string | undefined, balance: number): LoanStatus {
-  switch (status) {
-    case "approved":
-    case "disbursed":
-    case "repaying":
-      return "on_track";
-    case "closed":
-      return "completed";
-    case "rejected":
-      return "rejected";
-    case "pending":
-    case "under_review":
-    // No money moved — the member is waiting on the cooperative (and may
-    // reapply: the server excludes this status from the active-loan block).
-    case "disbursement_failed":
-      return "pending";
-    default:
-      return balance <= 0 ? "completed" : "on_track";
-  }
-}
+const STATUS_MAP: Record<string, LoanStatus> = {
+  approved: "on_track",
+  disbursed: "on_track",
+  repaying: "on_track",
+  closed: "completed",
+  rejected: "rejected",
+  pending: "pending",
+  under_review: "pending",
+  disbursement_failed: "pending",
+};
 
-function formatDisplayDate(iso: string | undefined | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-NG", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+const formatDisplayDate = (iso?: string | null): string =>
+  iso && !Number.isNaN(new Date(iso).getTime()) ? formatDate(iso) : "";
 
-function daysUntil(iso: string | undefined | null): number {
-  if (!iso) return 0;
-  const due = new Date(iso).getTime();
-  if (isNaN(due)) return 0;
-  return Math.max(0, Math.ceil((due - Date.now()) / (24 * 60 * 60 * 1000)));
-}
+const daysUntil = (iso?: string | null): number => {
+  const due = iso ? new Date(iso).getTime() : NaN;
+  return Number.isNaN(due) ? 0 : Math.max(0, Math.ceil((due - Date.now()) / 86_400_000));
+};
 
 export function transformLoan(api: ApiLoan): Loan {
-  const type = VALID_TYPES.includes(api.type) ? api.type : "personal";
+  const type: LoanType = api.type in TYPE_LABELS ? api.type : "personal";
   const totalAmount = api.amount_approved ?? api.amount_requested ?? 0;
   const remainingBalance = api.balance ?? totalAmount;
   const progress =
     totalAmount > 0
-      ? Math.min(
-          100,
-          Math.max(
-            0,
-            Math.round(((totalAmount - remainingBalance) / totalAmount) * 100),
-          ),
-        )
+      ? Math.min(100, Math.max(0, Math.round(((totalAmount - remainingBalance) / totalAmount) * 100)))
       : 0;
 
   return {
@@ -221,7 +149,7 @@ export function transformLoan(api: ApiLoan): Loan {
     loanId: api.id.slice(0, 8).toUpperCase(),
     totalAmount,
     remainingBalance,
-    status: mapLoanStatus(api.status, remainingBalance),
+    status: (api.status && STATUS_MAP[api.status]) || (remainingBalance <= 0 ? "completed" : "on_track"),
     progress,
     nextPayment: {
       date: formatDisplayDate(api.due_date),
@@ -235,7 +163,5 @@ export function transformLoan(api: ApiLoan): Loan {
   };
 }
 
-export function transformLoansResponse(raw: ApiLoansResponse | ApiLoan[]): Loan[] {
-  const loans = Array.isArray(raw) ? raw : raw.loans || [];
-  return loans.map(transformLoan);
-}
+export const transformLoansResponse = (raw: ApiLoansResponse | ApiLoan[]): Loan[] =>
+  (Array.isArray(raw) ? raw : raw.loans || []).map(transformLoan);

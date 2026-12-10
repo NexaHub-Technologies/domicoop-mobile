@@ -5,6 +5,17 @@ export interface User {
   email_verified: boolean;
 }
 
+export interface UserPreferences {
+  theme?: "light" | "dark" | "system";
+  notifications_enabled?: boolean;
+  notification_types?: {
+    payments?: boolean;
+    loans?: boolean;
+    announcements?: boolean;
+    messages?: boolean;
+  };
+}
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -23,58 +34,14 @@ export interface Profile {
   updated_at: string | null;
 }
 
-export interface UserPreferences {
-  theme?: "light" | "dark" | "system";
-  notifications_enabled?: boolean;
-  notification_types?: {
-    payments?: boolean;
-    loans?: boolean;
-    announcements?: boolean;
-    messages?: boolean;
-  };
-}
-
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface LoginResponse {
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
-  user: User;
-}
-
-export interface RefreshResponse {
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
-}
-
-export interface PasswordResetRequest {
-  email: string;
-}
-
-/** Same message for any address, so the server never reveals who is registered. */
-export interface PasswordResetResponse {
-  message: string;
-}
-
-export interface ConfirmPasswordResetRequest {
-  email: string;
-  /** The 6-digit code from the reset email. */
-  otp: string;
-  password: string;
-}
-
-export interface ConfirmPasswordResetResponse {
-  success: boolean;
-}
-
-export interface LogoutResponse {
-  success: boolean;
-}
+export interface LoginRequest { email: string; password: string }
+export interface LoginResponse { access_token: string; refresh_token: string; expires_in: number; user: User }
+export interface RefreshResponse { access_token: string; refresh_token: string; expires_in: number }
+export interface PasswordResetRequest { email: string }
+export interface PasswordResetResponse { message: string }
+export interface ConfirmPasswordResetRequest { email: string; otp: string; password: string }
+export interface ConfirmPasswordResetResponse { success: boolean }
+export interface LogoutResponse { success: boolean }
 
 export interface UpdateProfileRequest {
   full_name?: string;
