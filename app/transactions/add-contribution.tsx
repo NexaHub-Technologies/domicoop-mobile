@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { radius, spacing } from "@/constants/theme";
@@ -13,12 +13,11 @@ import { DropdownSelect } from "@/components/forms/DropdownSelect";
 import { InfoModal } from "@/components/modals/InfoModal";
 import { FundSplit } from "@/components/savings/FundSplit";
 import { getContributionMonths, MIN_CONTRIBUTION_AMOUNT } from "@/constants/contributions";
-import { usePaystackPayment } from "@/hooks/usePaystackPayment";
 import { useContributions } from "@/hooks/useContributions";
+import { usePaymentFlow } from "@/hooks/usePaymentFlow";
 import { contributionsApi } from "@/lib/api/contributions.api";
 import { paymentsApi } from "@/lib/api/payments.api";
-import { beingChecked, couldNotStart, refusalReason, verifyWithRetry } from "@/lib/payments";
-import type { Checkout } from "@/lib/types/payments";
+import { refusalReason } from "@/lib/payments";
 import { calculateAllocation, sumAllocations } from "@/lib/utils/contributionAllocation";
 import { parseNairaInput } from "@/lib/utils/currency";
 import { formatMoney } from "@/lib/utils/format";
@@ -32,190 +31,84 @@ const PRESETS = [
 
 export default function AddContributionScreen() {
   const router = useRouter();
-  const { pay } = usePaystackPayment();
   const { contributions } = useContributions();
+  const { isBusy, run } = usePaymentFlow();
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorModal, setErrorModal] = useState<{
-    visible: boolean;
-    title: string;
-    message: string;
-  }>({
-    visible: false,
-    title: "",
-    message: "",
-  });
-
-  // Form state
   const [amount, setAmount] = useState("");
   const [month, setMonth] = useState("");
   const [notes, setNotes] = useState("");
-  const [errors, setErrors] = useState<{
-    amount?: string;
-    month?: string;
-  }>({});
+  const [errors, setErrors] = useState<{ amount?: string; month?: string }>({});
+  const [errorModal, setErrorModal] = useState<{ title: string; message: string } | null>(null);
 
-  const contributionMonths = getContributionMonths();
-
-  const validateForm = () => {
-    const newErrors: { amount?: string; month?: string } = {};
-    const numericAmount = parseNairaInput(amount) || 0;
-
-    if (!amount || numericAmount < MIN_CONTRIBUTION_AMOUNT) {
-      newErrors.amount = `Minimum contribution is ${formatMoney(MIN_CONTRIBUTION_AMOUNT)}`;
-    }
-
-    if (!month) {
-      newErrors.month = "Please select a contribution month";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async () => {
-    if (!validateForm()) return;
-
-    setIsSubmitting(true);
-
-    const numericAmount = parseNairaInput(amount) || 0;
-    const selectedMonthLabel =
-      contributionMonths.find((m) => m.value === month)?.label || month;
-
-    let checkout: Checkout;
-    try {
-      checkout = await paymentsApi.startContribution({
-        amount: numericAmount,
-        month,
-        ...(notes.trim() && { notes: notes.trim() }),
-      });
-    } catch (error) {
-      setIsSubmitting(false);
-      setErrorModal({
-        visible: true,
-        title: "Payment Not Started",
-        message: couldNotStart(error),
-      });
-      return;
-    }
-
-    pay({
-      checkout,
-      title: "Contribution",
-      details: { Month: selectedMonthLabel },
-      onSuccess: async ({ reference }) => {
-        // The server checks the reference with Paystack and credits the
-        // amount and month it wrote down when the payment was started.
-        let stored = false;
-        let checking = false;
-        let suspended = false;
-        try {
-          const result = await verifyWithRetry(() =>
-            contributionsApi.verifyContribution({ reference }),
-          );
-          stored = result.verified;
-          checking = result.beingChecked;
-        } catch (storeError) {
-          suspended = refusalReason(storeError) === "suspended";
-          console.error("Failed to verify contribution:", storeError);
-        }
-
-        setIsSubmitting(false);
-        if (stored) {
-          router.replace({
-            pathname: "/success",
-            params: {
-              title: "Contribution recorded",
-              message: `Your payment of ${formatMoney(numericAmount)} was received and added to your account for ${selectedMonthLabel}.`,
-              reference,
-              next: "contributions",
-            },
-          });
-        } else if (checking) {
-          setErrorModal({
-            visible: true,
-            title: "Payment Being Checked",
-            message: beingChecked(reference),
-          });
-        } else if (suspended) {
-          setErrorModal({
-            visible: true,
-            title: "Account Suspended",
-            message:
-              `Your account is suspended, so this contribution couldn't be recorded. ` +
-              `Please contact support for assistance and share this transaction reference: ${reference}`,
-          });
-        } else {
-          // Money left the member's account but the contribution wasn't
-          // recorded — never present this as a plain success. The server also
-          // checks every open payment itself, so it is not lost.
-          setErrorModal({
-            visible: true,
-            title: "Payment Not Yet Recorded",
-            message:
-              "Paystack has not confirmed your payment to us yet. We will add it once it does, so you do not need to pay again. " +
-              `If it is not on your account tomorrow, contact support with this reference: ${reference}`,
-          });
-        }
-      },
-      onCancel: () => {
-        setIsSubmitting(false);
-        setErrorModal({
-          visible: true,
-          title: "Payment Cancelled",
-          message: "You cancelled the payment. Please try again when ready.",
-        });
-      },
-      onError: (error) => {
-        setIsSubmitting(false);
-        setErrorModal({
-          visible: true,
-          title: "Payment Failed",
-          message: "There was an error processing your payment. Please try again.",
-        });
-        console.error("Payment error:", error);
-      },
-    });
-  };
-
-  const handleBack = () => {
-    router.back();
-  };
-
+  const contributionMonths = useMemo(() => getContributionMonths(), []);
   const numericAmount = parseNairaInput(amount) || 0;
   const hasTypedAmount = amount.length > 0;
-  const isBelowMinimum =
-    hasTypedAmount && numericAmount > 0 && numericAmount < MIN_CONTRIBUTION_AMOUNT;
+  const isBelowMinimum = hasTypedAmount && numericAmount > 0 && numericAmount < MIN_CONTRIBUTION_AMOUNT;
   const isAmountValid = !hasTypedAmount || numericAmount >= MIN_CONTRIBUTION_AMOUNT;
-  // What this month's earlier payments already put in each pot.
-  const alreadyThisMonth = sumAllocations(
-    contributions
-      .filter((c) => c.month === month && c.status === "verified")
-      .map((c) => c.allocation ?? { shares: 0, social: 0, savings: 0, deposit: 0 }),
-  );
-  const allocation =
-    numericAmount > 0 && !isBelowMinimum
-      ? calculateAllocation(numericAmount, alreadyThisMonth)
-      : null;
+
+  const allocation = useMemo(() => {
+    if (numericAmount <= 0 || isBelowMinimum) return null;
+    const already = sumAllocations(
+      contributions
+        .filter((c) => c.month === month && c.status === "verified")
+        .map((c) => c.allocation ?? { shares: 0, social: 0, savings: 0, deposit: 0 }),
+    );
+    return calculateAllocation(numericAmount, already);
+  }, [numericAmount, isBelowMinimum, contributions, month]);
+
+  const handleSubmit = () => {
+    const next: { amount?: string; month?: string } = {};
+    if (!amount || numericAmount < MIN_CONTRIBUTION_AMOUNT) {
+      next.amount = `Minimum contribution is ${formatMoney(MIN_CONTRIBUTION_AMOUNT)}`;
+    }
+    if (!month) next.month = "Please select a contribution month";
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    const monthLabel = contributionMonths.find((m) => m.value === month)?.label || month;
+    void run({
+      start: () =>
+        paymentsApi.startContribution({
+          amount: numericAmount,
+          month,
+          ...(notes.trim() && { notes: notes.trim() }),
+        }),
+      title: "Contribution",
+      details: { Month: monthLabel },
+      verify: (reference) => contributionsApi.verifyContribution({ reference }),
+      invalidateKeys: [["contributions"], ["dashboard-summary"]],
+      success: {
+        title: "Contribution recorded",
+        message: `Your payment of ${formatMoney(numericAmount)} was received and added to your account for ${monthLabel}.`,
+        next: "contributions",
+      },
+      onVerifyError: (err, reference) =>
+        refusalReason(err) === "suspended"
+          ? {
+              title: "Account Suspended",
+              message: `Your account is suspended, so this contribution couldn't be recorded. Please contact support for assistance and share this transaction reference: ${reference}`,
+            }
+          : null,
+      unrecordedMessage: (reference) =>
+        `Paystack has not confirmed your payment to us yet. We will add it once it does, so you do not need to pay again. If it is not on your account tomorrow, contact support with this reference: ${reference}`,
+      cancelMessage: "You cancelled the payment. Please try again when ready.",
+      onMessage: setErrorModal,
+    });
+  };
 
   return (
     <>
       <Screen
         keyboard
-        header={<TopBar title="Add contribution" onBack={handleBack} />}
+        header={<TopBar title="Add contribution" onBack={() => router.back()} />}
+        contentStyle={styles.content}
         footer={
           <>
             <Button
-              title={
-                isSubmitting
-                  ? "Opening Paystack..."
-                  : allocation
-                    ? `Pay ${formatMoney(numericAmount)}`
-                    : "Pay with Paystack"
-              }
+              title={isBusy ? "Opening Paystack..." : allocation ? `Pay ${formatMoney(numericAmount)}` : "Pay with Paystack"}
               icon="lock"
               onPress={handleSubmit}
-              disabled={!isAmountValid || isSubmitting}
+              disabled={!isAmountValid || isBusy}
               fullWidth
             />
             <Text variant="caption" color="muted" align="center">
@@ -223,7 +116,6 @@ export default function AddContributionScreen() {
             </Text>
           </>
         }
-        contentStyle={styles.content}
       >
         <Card style={styles.amount}>
           <AmountInput
@@ -265,22 +157,14 @@ export default function AddContributionScreen() {
           </Card>
         )}
 
-        <Input
-          label="Notes (optional)"
-          placeholder="Add any additional notes…"
-          value={notes}
-          onChangeText={setNotes}
-          autoCapitalize="sentences"
-          multiline
-          numberOfLines={3}
-        />
+        <Input label="Notes (optional)" placeholder="Add any additional notes…" value={notes} onChangeText={setNotes} autoCapitalize="sentences" multiline numberOfLines={3} />
       </Screen>
 
       <InfoModal
-        visible={errorModal.visible}
-        title={errorModal.title}
-        message={errorModal.message}
-        onClose={() => setErrorModal((prev) => ({ ...prev, visible: false }))}
+        visible={errorModal !== null}
+        title={errorModal?.title ?? ""}
+        message={errorModal?.message ?? ""}
+        onClose={() => setErrorModal(null)}
         icon="info"
         tone="terracotta"
       />

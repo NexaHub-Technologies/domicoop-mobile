@@ -36,7 +36,7 @@ const VARIANTS: Record<ButtonVariant, { fill: keyof Palette | null; text: keyof 
   ghost: { fill: null, text: "primaryText" },
 };
 
-export const Button: React.FC<ButtonProps> = React.memo(({
+export const Button: React.FC<ButtonProps> = React.memo(function Button({
   title,
   onPress,
   variant = "primary",
@@ -48,7 +48,7 @@ export const Button: React.FC<ButtonProps> = React.memo(({
   fullWidth = false,
   style,
   testID,
-}) => {
+}) {
   const { colors } = useTheme();
   const look = VARIANTS[variant];
   const inactive = disabled || loading;

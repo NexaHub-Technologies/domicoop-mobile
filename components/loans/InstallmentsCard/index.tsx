@@ -22,7 +22,7 @@ const LONG_MONTH_FMT = new Intl.DateTimeFormat("en-GB", { month: "long", year: "
 export const InstallmentsCard: React.FC<{
   installments: ApiLoanInstallment[];
   graceMonths: number;
-}> = React.memo(({ installments, graceMonths }) => {
+}> = React.memo(function InstallmentsCard({ installments, graceMonths }) {
   const { colors } = useTheme();
   const [showAll, setShowAll] = useState(false);
 

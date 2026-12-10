@@ -14,7 +14,7 @@ export const ScheduleCard: React.FC<{
   schedule: { installment_no: number; due_on: Date; amount: number }[];
   graceMonths: number;
   total: number;
-}> = React.memo(({ schedule, graceMonths, total }) => {
+}> = React.memo(function ScheduleCard({ schedule, graceMonths, total }) {
   const { colors } = useTheme();
   const [showAll, setShowAll] = useState(false);
 

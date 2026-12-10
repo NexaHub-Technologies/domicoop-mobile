@@ -131,7 +131,7 @@ interface IconProps {
 }
 
 export const Icon: React.FC<IconProps> = React.memo(
-  ({ name, size = 20, color = "ink", strokeWidth = 2 }) => {
+  function Icon({ name, size = 20, color = "ink", strokeWidth = 2 }) {
     const { colors } = useTheme();
     const Glyph = ICONS[name];
     return <Glyph size={size} color={colors[color]} strokeWidth={strokeWidth} />;

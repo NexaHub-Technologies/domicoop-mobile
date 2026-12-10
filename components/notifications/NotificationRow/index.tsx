@@ -21,7 +21,7 @@ export const NotificationRow: React.FC<{
   notification: Notification;
   onPress: () => void;
   onActionPress: (route: string) => void;
-}> = React.memo(({ notification, onPress, onActionPress }) => {
+}> = React.memo(function NotificationRow({ notification, onPress, onActionPress }) {
   const { colors } = useTheme();
   const { title, message, timestamp, isRead, type, action } = notification;
   const look = LOOK[type] ?? LOOK.announcement;

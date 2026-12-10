@@ -28,7 +28,7 @@ export const loanSummary = (loan: Loan) =>
     .filter(Boolean)
     .join(" · ");
 
-export const LoanCard: React.FC<{ loan: Loan }> = React.memo(({ loan }) => {
+export const LoanCard: React.FC<{ loan: Loan }> = React.memo(function LoanCard({ loan }) {
   const router = useRouter();
   const type = getLoanTypeConfig(loan.type);
   const status = LOAN_STATUS[loan.status];

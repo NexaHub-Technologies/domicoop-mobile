@@ -18,7 +18,7 @@ interface InputProps extends Omit<TextInputProps, "style" | "editable" | "secure
   style?: StyleProp<ViewStyle>;
 }
 
-export const Input: React.FC<InputProps> = React.memo(({
+export const Input: React.FC<InputProps> = React.memo(function Input({
   label,
   error,
   helper,
@@ -31,7 +31,7 @@ export const Input: React.FC<InputProps> = React.memo(({
   onFocus,
   onBlur,
   ...rest
-}) => {
+}) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);

@@ -14,7 +14,7 @@ export const CONTRIBUTION_STATUS: Record<ContributionStatus, { label: string; ba
   rejected: { label: "Failed", badge: "loan" },
 };
 
-export const MonthTile: React.FC<{ month: string }> = React.memo(({ month }) => {
+export const MonthTile: React.FC<{ month: string }> = React.memo(function MonthTile({ month }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.tile, { backgroundColor: colors.primaryTint }]}>
@@ -29,7 +29,7 @@ export const ContributionRow: React.FC<{
   contribution: Contribution;
   named?: boolean;
   onPress: () => void;
-}> = React.memo(({ contribution, named = false, onPress }) => {
+}> = React.memo(function ContributionRow({ contribution, named = false, onPress }) {
   const status = CONTRIBUTION_STATUS[contribution.status];
   const title = named
     ? `${formatMonth(contribution.month, { month: "long" })} contribution`

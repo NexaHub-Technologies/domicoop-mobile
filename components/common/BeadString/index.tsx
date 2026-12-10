@@ -13,7 +13,7 @@ const LOOK: Record<BeadState, { fill: keyof Palette; ring: keyof Palette }> = {
   none: { fill: "surface", ring: "lineStrong" },
 };
 
-export const Bead: React.FC<{ state: BeadState; dense?: boolean }> = React.memo(({ state, dense = false }) => {
+export const Bead: React.FC<{ state: BeadState; dense?: boolean }> = React.memo(function Bead({ state, dense = false }) {
   const { colors } = useTheme();
   const d = dense ? 16 : size.bead;
   return (
@@ -34,7 +34,7 @@ export const BeadString: React.FC<{
   beads: { state: BeadState; label?: string }[];
   accessibilityLabel: string;
   dense?: boolean;
-}> = React.memo(({ beads, accessibilityLabel, dense = false }) => {
+}> = React.memo(function BeadString({ beads, accessibilityLabel, dense = false }) {
   const { colors } = useTheme();
   const rows: (typeof beads)[] = [];
   for (let i = 0; i < beads.length; i += 12) rows.push(beads.slice(i, i + 12));
@@ -66,7 +66,7 @@ export const BeadString: React.FC<{
   );
 });
 
-export const BeadLegend: React.FC<{ items: { state: BeadState; label: string }[] }> = React.memo(({ items }) => (
+export const BeadLegend: React.FC<{ items: { state: BeadState; label: string }[] }> = React.memo(function BeadLegend({ items }) { return (
   <View style={styles.legend}>
     {items.map((item) => (
       <View key={item.state} style={styles.legendItem}>
@@ -79,7 +79,7 @@ export const BeadLegend: React.FC<{ items: { state: BeadState; label: string }[]
       </View>
     ))}
   </View>
-));
+); });
 
 const styles = StyleSheet.create({
   rows: { gap: spacing[3] },

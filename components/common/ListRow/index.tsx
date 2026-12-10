@@ -20,7 +20,7 @@ interface ListRowProps {
 }
 
 export const ListRow: React.FC<ListRowProps> = React.memo(
-  ({
+  function ListRow({
     title,
     subtitle,
     icon,
@@ -32,7 +32,7 @@ export const ListRow: React.FC<ListRowProps> = React.memo(
     destructive = false,
     disabled = false,
     accessibilityLabel,
-  }) => {
+  }) {
     const content = (
       <>
         {leading ?? (icon && <IconTile icon={icon} tone={destructive ? "terracotta" : iconTone} />)}

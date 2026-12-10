@@ -11,7 +11,7 @@ export interface TextProps extends RNTextProps {
 }
 
 export const Text: React.FC<TextProps> = React.memo(
-  ({ variant = "body", color = "ink", weight, align, style, ...rest }) => {
+  function Text({ variant = "body", color = "ink", weight, align, style, ...rest }) {
     const { colors } = useTheme();
     return (
       <RNText

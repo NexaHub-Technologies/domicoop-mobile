@@ -25,7 +25,7 @@ const INK = lightColors.ink;
 
 /** Native SVG signature pad — 0 WebViews, exports base64 PNG via Svg.toDataURL. */
 export const SignaturePad: React.FC<SignaturePadProps> = React.memo(
-  ({ label = "Signature", helper, value, onChange, error, onBegin, onEnd, testID }) => {
+  function SignaturePad({ label = "Signature", helper, value, onChange, error, onBegin, onEnd, testID }) {
     const { colors } = useTheme();
     const svgRef = useRef<Svg | null>(null);
     const [paths, setPaths] = useState<string[]>([]);

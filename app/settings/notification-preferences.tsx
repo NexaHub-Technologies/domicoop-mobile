@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -20,51 +20,16 @@ import { TextLink } from "@/components/common/TextLink";
 import { TopBar } from "@/components/common/TopBar";
 import { ToggleItem } from "@/components/settings/ToggleItem";
 import { notificationsApi } from "@/lib/api/notifications.api";
-import {
-  DEFAULT_PREFERENCES,
-  NotificationPreferences,
-  NotificationType,
-} from "@/lib/types/notifications";
+import { DEFAULT_PREFERENCES, NotificationPreferences, NotificationType } from "@/lib/types/notifications";
 
 const PREFERENCES_QUERY_KEY = ["notification-preferences"] as const;
-// Local fallback used while the backend preferences endpoint isn't deployed.
 const LOCAL_PREFS_KEY = "notif_prefs_v2";
 
-const CATEGORY_ROWS: {
-  key: NotificationType;
-  label: string;
-  subtitle: string;
-  icon: IconName;
-  tone: Tone;
-}[] = [
-  {
-    key: "loan",
-    label: "Loans",
-    subtitle: "Approvals, payouts and repayment reminders",
-    icon: "credit-card",
-    tone: "terracotta",
-  },
-  {
-    key: "contribution",
-    label: "Contributions",
-    subtitle: "Due reminders and payment confirmations",
-    icon: "plus",
-    tone: "primary",
-  },
-  {
-    key: "dividend",
-    label: "Dividends",
-    subtitle: "Payout announcements",
-    icon: "hand-coins",
-    tone: "kola",
-  },
-  {
-    key: "meeting",
-    label: "Meetings",
-    subtitle: "AGM and general meeting notices",
-    icon: "calendar",
-    tone: "ochre",
-  },
+const CATEGORY_ROWS: { key: NotificationType; label: string; subtitle: string; icon: IconName; tone: Tone }[] = [
+  { key: "loan", label: "Loans", subtitle: "Approvals, payouts and repayment reminders", icon: "credit-card", tone: "terracotta" },
+  { key: "contribution", label: "Contributions", subtitle: "Due reminders and payment confirmations", icon: "plus", tone: "primary" },
+  { key: "dividend", label: "Dividends", subtitle: "Payout announcements", icon: "hand-coins", tone: "kola" },
+  { key: "meeting", label: "Meetings", subtitle: "AGM and general meeting notices", icon: "calendar", tone: "ochre" },
 ];
 
 export default function NotificationPreferencesScreen() {
@@ -72,48 +37,37 @@ export default function NotificationPreferencesScreen() {
   const queryClient = useQueryClient();
   const { colors } = useTheme();
 
-  const { data: serverPrefs, isPending } = useQuery({
+  const { data: loadedPrefs, isPending } = useQuery({
     queryKey: PREFERENCES_QUERY_KEY,
-    queryFn: notificationsApi.getPreferences,
+    queryFn: async (): Promise<NotificationPreferences> => {
+      const server = await notificationsApi.getPreferences();
+      if (server) return server;
+      try {
+        const stored = await AsyncStorage.getItem(LOCAL_PREFS_KEY);
+        if (stored) return JSON.parse(stored) as NotificationPreferences;
+      } catch {
+        // ignore
+      }
+      return DEFAULT_PREFERENCES;
+    },
     staleTime: 5 * 60_000,
   });
 
-  const [draft, setDraft] = useState<NotificationPreferences>(DEFAULT_PREFERENCES);
+  const [edits, setEdits] = useState<NotificationPreferences | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const draft = edits ?? loadedPrefs ?? DEFAULT_PREFERENCES;
 
-  // Seed the draft once loading settles: server prefs win; otherwise the
-  // local fallback from a previous device-only save; otherwise defaults.
-  useEffect(() => {
-    if (isPending) return;
-    if (serverPrefs) {
-      setDraft(serverPrefs);
-      return;
-    }
-    AsyncStorage.getItem(LOCAL_PREFS_KEY)
-      .then((stored) => {
-        if (stored) setDraft(JSON.parse(stored) as NotificationPreferences);
-      })
-      .catch(() => {
-        // keep defaults
-      });
-  }, [isPending, serverPrefs]);
-
-  const setCategory = (key: NotificationType, value: boolean) => {
-    setDraft((prev) => ({
-      ...prev,
-      categories: { ...prev.categories, [key]: value },
-    }));
-  };
+  const setCategory = (key: NotificationType, value: boolean) =>
+    setEdits({ ...draft, categories: { ...draft.categories, [key]: value } });
 
   const handleSave = async () => {
     setIsSaving(true);
     try {
       const updated = await notificationsApi.updatePreferences(draft);
       queryClient.setQueryData(PREFERENCES_QUERY_KEY, updated);
-      setDraft(updated);
+      setEdits(null);
       Alert.alert("Saved", "Your notification preferences have been updated.");
     } catch {
-      // Endpoint missing or unreachable — keep the choice on this device.
       try {
         await AsyncStorage.setItem(LOCAL_PREFS_KEY, JSON.stringify(draft));
         Alert.alert("Saved on this device", "Preferences will sync once you're back online.");
@@ -125,21 +79,12 @@ export default function NotificationPreferencesScreen() {
     }
   };
 
-  const handleRestoreDefaults = () => {
-    setDraft(DEFAULT_PREFERENCES);
-  };
-
   return (
     <Screen
       header={<TopBar title="Notifications" onBack={() => router.back()} />}
       footer={
         !isPending && (
-          <Button
-            title={isSaving ? "Saving..." : "Save preferences"}
-            onPress={handleSave}
-            disabled={isSaving}
-            fullWidth
-          />
+          <Button title={isSaving ? "Saving..." : "Save preferences"} onPress={handleSave} disabled={isSaving} fullWidth />
         )
       }
     >
@@ -167,7 +112,7 @@ export default function NotificationPreferencesScreen() {
               onPrimary
               label="Push notifications"
               value={draft.pushEnabled}
-              onValueChange={(value) => setDraft((prev) => ({ ...prev, pushEnabled: value }))}
+              onValueChange={(pushEnabled) => setEdits({ ...draft, pushEnabled })}
             />
           </View>
 
@@ -201,7 +146,7 @@ export default function NotificationPreferencesScreen() {
             </ListCard>
           </View>
 
-          <TextLink title="Restore default settings" onPress={handleRestoreDefaults} style={styles.restore} />
+          <TextLink title="Restore default settings" onPress={() => setEdits(DEFAULT_PREFERENCES)} style={styles.restore} />
         </>
       )}
     </Screen>

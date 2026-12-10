@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Clipboard from "expo-clipboard";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
 import { Badge } from "@/components/common/Badge";
@@ -21,11 +21,9 @@ import { CONTRIBUTION_STATUS } from "@/components/savings/ContributionRow";
 import { FUNDS } from "@/components/savings/FundSplit";
 import { useProfile } from "@/hooks/useProfile";
 import { contributionsApi } from "@/lib/api/contributions.api";
-import { Contribution } from "@/lib/types/contributions";
-import { formatMoney, formatMonth } from "@/lib/utils/format";
+import type { ContributionListResponse } from "@/lib/types/contributions";
+import { formatDate, formatMoney, formatMonth } from "@/lib/utils/format";
 import { downloadReceipt, generateReceipt, shareReceipt } from "@/utils/receiptGenerator";
-
-const CACHE_KEY_PREFIX = "cached_contribution_v2_";
 
 const FUND_TONES: Record<(typeof FUNDS)[number]["key"], Tone> = {
   shares: "primary",
@@ -34,62 +32,36 @@ const FUND_TONES: Record<(typeof FUNDS)[number]["key"], Tone> = {
   deposit: "ochre",
 };
 
+const TIME_FMT = new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit" });
+
 export default function TransactionDetailScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
   const { data: profile } = useProfile();
-  const [contribution, setContribution] = useState<Contribution | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 
-  const fetchContribution = useCallback(async () => {
-    if (!id) return;
-    setIsLoading(true);
-    setError(null);
+  const { data: contribution, isPending, error, refetch } = useQuery({
+    queryKey: ["contribution", id],
+    enabled: Boolean(id),
+    queryFn: () => contributionsApi.getContribution(id!),
+    initialData: () => {
+      const cachedList = queryClient.getQueryData<ContributionListResponse>([
+        "contributions",
+        new Date().getFullYear(),
+      ]);
+      return cachedList?.data.find((c) => c.id === id);
+    },
+    initialDataUpdatedAt: () =>
+      queryClient.getQueryState(["contributions", new Date().getFullYear()])?.dataUpdatedAt,
+  });
 
-    try {
-      const cacheKey = `${CACHE_KEY_PREFIX}${id}`;
-      const cached = await AsyncStorage.getItem(cacheKey);
-      if (cached) {
-        setContribution(JSON.parse(cached));
-      }
-    } catch {
-      // ignore cache read errors
-    }
-
-    try {
-      const data = await contributionsApi.getContribution(id);
-      setContribution(data);
-      const cacheKey = `${CACHE_KEY_PREFIX}${id}`;
-      await AsyncStorage.setItem(cacheKey, JSON.stringify(data));
-    } catch (err: any) {
-      if (!contribution) {
-        setError(err?.message || "Failed to load contribution");
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, CACHE_KEY_PREFIX, contributionsApi, AsyncStorage]);
-
-  useEffect(() => {
-    fetchContribution();
-  }, [fetchContribution]);
-
-  const handleBack = () => {
-    router.back();
-  };
-
-  const handleRetry = () => {
-    fetchContribution();
-  };
-
+  const handleBack = () => router.back();
   const header = <TopBar title="Receipt" onBack={handleBack} />;
 
-  if (isLoading && !contribution) {
+  if (isPending && !contribution) {
     return (
       <Screen header={header}>
         <Skeleton height={480} borderRadius={radius.hero} />
@@ -100,7 +72,7 @@ export default function TransactionDetailScreen() {
   if (error && !contribution) {
     return (
       <Screen header={header}>
-        <LoadError message={error} onRetry={handleRetry} />
+        <LoadError message={(error as Error).message || "Failed to load contribution"} onRetry={() => void refetch()} />
       </Screen>
     );
   }
@@ -119,15 +91,8 @@ export default function TransactionDetailScreen() {
   }
 
   const status = CONTRIBUTION_STATUS[contribution.status];
-  const formattedDate = new Date(contribution.created_at).toLocaleDateString("en-NG", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  const formattedTime = new Date(contribution.created_at).toLocaleTimeString("en-NG", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const formattedDate = formatDate(contribution.created_at, { day: "numeric", month: "long", year: "numeric" });
+  const formattedTime = TIME_FMT.format(new Date(contribution.created_at));
   const formattedMonth = formatMonth(contribution.month);
   const funds = FUNDS.filter((fund) => contribution.allocation[fund.key] > 0);
 
@@ -149,25 +114,22 @@ export default function TransactionDetailScreen() {
     try {
       setIsDownloading(true);
       await downloadReceipt(receipt);
-      setIsDownloading(false);
-      Alert.alert("Receipt Downloaded", "Your receipt has been saved successfully.", [
-        { text: "OK" },
-      ]);
+      Alert.alert("Receipt Downloaded", "Your receipt has been saved successfully.", [{ text: "OK" }]);
     } catch {
-      setIsDownloading(false);
       Alert.alert("Error", "Failed to download receipt. Please try again.");
+    } finally {
+      setIsDownloading(false);
     }
   };
 
   const handleShareReceipt = async () => {
     try {
       setIsSharing(true);
-      const receiptUri = await generateReceipt(receipt);
-      await shareReceipt(receiptUri);
+      await shareReceipt(await generateReceipt(receipt));
+    } catch (err) {
+      console.error("Error sharing receipt:", err);
+    } finally {
       setIsSharing(false);
-    } catch (error) {
-      setIsSharing(false);
-      console.error("Error sharing receipt:", error);
     }
   };
 
@@ -188,21 +150,8 @@ export default function TransactionDetailScreen() {
       header={header}
       footer={
         <View style={styles.actions}>
-          <Button
-            title="Share"
-            icon="share"
-            variant="secondary"
-            onPress={handleShareReceipt}
-            loading={isSharing}
-            style={styles.action}
-          />
-          <Button
-            title="Download"
-            icon="download"
-            onPress={handleDownloadReceipt}
-            loading={isDownloading}
-            style={styles.action}
-          />
+          <Button title="Share" icon="share" variant="secondary" onPress={handleShareReceipt} loading={isSharing} style={styles.action} />
+          <Button title="Download" icon="download" onPress={handleDownloadReceipt} loading={isDownloading} style={styles.action} />
         </View>
       }
     >
@@ -226,37 +175,24 @@ export default function TransactionDetailScreen() {
           </View>
         </View>
 
-        {/* The tear line of a paper receipt */}
         <View style={styles.tear}>
-          <View
-            style={[
-              styles.notch,
-              styles.notchLeft,
-              { backgroundColor: colors.sand, borderColor: colors.line },
-            ]}
-          />
+          <View style={[styles.notch, styles.notchLeft, { backgroundColor: colors.sand, borderColor: colors.line }]} />
           <View style={styles.dashes}>
             <View style={[styles.dashLine, { borderColor: colors.line }]} />
           </View>
-          <View
-            style={[
-              styles.notch,
-              styles.notchRight,
-              { backgroundColor: colors.sand, borderColor: colors.line },
-            ]}
-          />
+          <View style={[styles.notch, styles.notchRight, { backgroundColor: colors.sand, borderColor: colors.line }]} />
         </View>
 
         <View style={styles.details}>
-          {rows.map((row) => (
-            <View key={row.label} style={[styles.row, { borderBottomColor: colors.divider }]}>
+          {rows.map((r) => (
+            <View key={r.label} style={[styles.row, { borderBottomColor: colors.divider }]}>
               <Text variant="body" color="muted">
-                {row.label}
+                {r.label}
               </Text>
               <Text variant="body" weight="semibold" align="right" selectable style={styles.value}>
-                {row.value}
+                {r.value}
               </Text>
-              {"action" in row && row.action}
+              {"action" in r && r.action}
             </View>
           ))}
           {funds.length > 0 && (
@@ -297,7 +233,6 @@ const styles = StyleSheet.create({
   notch: { width: 14, height: 28, borderWidth: 1 },
   notchLeft: { marginLeft: -1, borderLeftWidth: 0, borderTopRightRadius: 14, borderBottomRightRadius: 14 },
   notchRight: { marginRight: -1, borderRightWidth: 0, borderTopLeftRadius: 14, borderBottomLeftRadius: 14 },
-  // Android only dashes a border that goes all the way round, so three sides are hidden.
   dashes: { flex: 1, height: 2, overflow: "hidden" },
   dashLine: { height: 8, borderWidth: 2, borderStyle: "dashed" },
   details: { paddingHorizontal: spacing[5], paddingTop: spacing[2], paddingBottom: spacing[4] },
