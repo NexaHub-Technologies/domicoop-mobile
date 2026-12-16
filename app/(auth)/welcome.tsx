@@ -4,9 +4,8 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
-import { spacing } from "@/constants/theme";
+import { sharedStyles as S, spacing } from "@/constants/theme";
 import { AdirePattern, Button, Logo, Text } from "@/components/ui";
-
 import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
 
 export default function WelcomeScreen() {
@@ -15,18 +14,13 @@ export default function WelcomeScreen() {
   const { height } = useWindowDimensions();
   const { isOpen, window: win, isLoading } = useRegistrationWindow();
 
-  // The cooperative only registers members during an intake. Route to the
-  // closed screen rather than disabling the button outright — an explanation
-  // and a next date are more useful than a dead control.
-  const handleCreateAccount = () => {
-    router.push(isOpen ? "/sign-up" : "/registration-closed");
-  };
-
   return (
-    <View style={[styles.page, { backgroundColor: colors.sand }]}>
+    <View style={[S.flex, { backgroundColor: colors.sand }]}>
       <StatusBar style="light" />
       <View
         style={[
+          S.center,
+          S.hidden,
           styles.hero,
           { backgroundColor: colors.primary, height: Math.min(400, height * 0.44) },
         ]}
@@ -35,7 +29,7 @@ export default function WelcomeScreen() {
         <Logo size={height < 700 ? 120 : 156} />
       </View>
 
-      <View style={styles.text}>
+      <View style={[S.flex, S.gap3, styles.text]}>
         <Text variant="eyebrow" weight="bold" color="terracottaText">
           Dominion Co-operative Society
         </Text>
@@ -47,7 +41,7 @@ export default function WelcomeScreen() {
         </Text>
       </View>
 
-      <SafeAreaView edges={["bottom"]} style={styles.actions}>
+      <SafeAreaView edges={["bottom"]} style={[S.gap3, styles.actions]}>
         {!isLoading && (
           <Text variant="caption" color="muted" align="center">
             {isOpen && win
@@ -57,7 +51,7 @@ export default function WelcomeScreen() {
         )}
         <Button
           title={isLoading ? "Checking registration…" : "Become a member"}
-          onPress={handleCreateAccount}
+          onPress={() => router.push(isOpen ? "/sign-up" : "/registration-closed")}
           disabled={isLoading}
           fullWidth
         />
@@ -86,15 +80,8 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
-  hero: {
-    borderBottomLeftRadius: 40,
-    borderBottomRightRadius: 40,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  text: { flex: 1, paddingHorizontal: spacing[6], paddingTop: spacing[8], gap: spacing[3] },
-  actions: { paddingHorizontal: spacing[6], gap: spacing[3] },
+  hero: { borderBottomLeftRadius: 40, borderBottomRightRadius: 40 },
+  text: { paddingHorizontal: spacing[6], paddingTop: spacing[8] },
+  actions: { paddingHorizontal: spacing[6] },
   terms: { paddingVertical: spacing[3] },
 });

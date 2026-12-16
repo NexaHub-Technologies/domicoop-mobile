@@ -1,39 +1,54 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { spacing } from "@/constants/theme";
+import { sharedStyles as S, spacing } from "@/constants/theme";
 import { profileSettings } from "@/constants/profile";
 import {
   Button,
+  ConfirmationModal,
   ListCard,
   ListRow,
   Screen,
   SectionHeader,
   TabTitle,
   Text,
-  ConfirmationModal,
 } from "@/components/ui";
 import { ProfileCard } from "@/components/features/app";
-
 import { useLogout } from "@/hooks/useLogout";
 import { useProfile } from "@/hooks/useProfile";
+
+type ModalKind = "logout" | "delete";
 
 export default function ProfileScreen() {
   const router = useRouter();
   const logout = useLogout();
   const { data: profile, isRefetching, refetch } = useProfile();
-  const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [modal, setModal] = useState<ModalKind | null>(null);
 
-  const confirmLogout = async () => {
-    setShowLogoutModal(false);
-    await logout();
-  };
-
-  const openClosureRequest = () => {
-    setShowDeleteModal(false);
-    router.push("/settings/account-closure");
-  };
+  const modalConfig =
+    modal === "delete"
+      ? {
+          title: "Request account closure",
+          message:
+            "Your account and records will stay active while the cooperative reviews your request. An administrator will close it after any outstanding balances and obligations are settled.",
+          confirmText: "Continue",
+          isDestructive: true,
+          onConfirm: () => {
+            setModal(null);
+            router.push("/settings/account-closure");
+          },
+        }
+      : {
+          title: "Log out",
+          message:
+            "Are you sure you want to log out? You'll need to sign in again to access your account.",
+          confirmText: "Log Out",
+          isDestructive: false,
+          onConfirm: async () => {
+            setModal(null);
+            await logout();
+          },
+        };
 
   return (
     <>
@@ -46,7 +61,7 @@ export default function ProfileScreen() {
         <ProfileCard profile={profile ?? null} />
 
         {profileSettings.map((section) => (
-          <View key={section.title} style={styles.section}>
+          <View key={section.title} style={S.gap3}>
             <SectionHeader title={section.title} />
             <ListCard>
               {section.items.map((item) => (
@@ -63,17 +78,17 @@ export default function ProfileScreen() {
           </View>
         ))}
 
-        <View style={styles.actions}>
+        <View style={[S.row, styles.actions]}>
           <Button
             title="Log out"
             variant="secondary"
-            onPress={() => setShowLogoutModal(true)}
+            onPress={() => setModal("logout")}
             style={styles.action}
           />
           <Button
             title="Request account closure"
             variant="danger"
-            onPress={() => setShowDeleteModal(true)}
+            onPress={() => setModal("delete")}
             style={styles.action}
           />
         </View>
@@ -83,31 +98,16 @@ export default function ProfileScreen() {
       </Screen>
 
       <ConfirmationModal
-        visible={showLogoutModal}
-        title="Log out"
-        message="Are you sure you want to log out? You'll need to sign in again to access your account."
-        confirmText="Log Out"
+        visible={modal !== null}
         cancelText="Cancel"
-        onConfirm={confirmLogout}
-        onCancel={() => setShowLogoutModal(false)}
-      />
-
-      <ConfirmationModal
-        visible={showDeleteModal}
-        title="Request account closure"
-        message="Your account and records will stay active while the cooperative reviews your request. An administrator will close it after any outstanding balances and obligations are settled."
-        confirmText="Continue"
-        cancelText="Cancel"
-        onConfirm={openClosureRequest}
-        onCancel={() => setShowDeleteModal(false)}
-        isDestructive
+        onCancel={() => setModal(null)}
+        {...modalConfig}
       />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing[3] },
-  actions: { flexDirection: "row", gap: 10 },
+  actions: { gap: 10 },
   action: { flex: 1, paddingHorizontal: spacing[2] },
 });

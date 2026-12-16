@@ -13,13 +13,27 @@ import { Stack } from "expo-router";
 import { PaystackProvider } from "react-native-paystack-webview";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, sharedStyles as S, size, spacing } from "@/constants/theme";
+import { radius, sharedStyles as S, size, spacing, type Palette } from "@/constants/theme";
 import type { IconName } from "./Icon";
 import { Card, Skeleton, StepBar, Text, type Tone } from "./primitives";
 import { IconButton, TextLink } from "./controls";
 import { EmptyState, LoadError, OfflineNote } from "./feedback";
 
 const PAYSTACK_PUBLIC_KEY = (process.env.EXPO_PUBLIC_PAYSTACK_PUBLIC_KEY as string) || "";
+
+export const renderRefreshControl = (
+  colors: Palette,
+  refreshing: boolean,
+  onRefresh: () => void,
+) => (
+  <RefreshControl
+    refreshing={refreshing}
+    onRefresh={onRefresh}
+    tintColor={colors.primaryText}
+    colors={[colors.primary]}
+    progressBackgroundColor={colors.surface}
+  />
+);
 
 export function BottomBar({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
@@ -79,17 +93,7 @@ export function Screen({
       contentContainerStyle={[styles.scrollContent, { paddingBottom }, contentStyle]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      refreshControl={
-        onRefresh && (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primaryText}
-            colors={[colors.primary]}
-            progressBackgroundColor={colors.surface}
-          />
-        )
-      }
+      refreshControl={onRefresh && renderRefreshControl(colors, refreshing, onRefresh)}
     >
       {children}
     </ScrollView>
@@ -259,6 +263,7 @@ export function AsyncState({
   onRetry,
   offline,
   empty,
+  emptyCard = true,
   emptyProps,
   children,
 }: {
@@ -268,6 +273,7 @@ export function AsyncState({
   onRetry?: () => void;
   offline?: boolean;
   empty?: boolean;
+  emptyCard?: boolean;
   emptyProps?: {
     icon: IconName;
     tone?: Tone;
@@ -283,9 +289,13 @@ export function AsyncState({
     <>
       {offline && <OfflineNote />}
       {empty && emptyProps ? (
-        <Card padded={false}>
+        emptyCard ? (
+          <Card padded={false}>
+            <EmptyState {...emptyProps} />
+          </Card>
+        ) : (
           <EmptyState {...emptyProps} />
-        </Card>
+        )
       ) : (
         children
       )}

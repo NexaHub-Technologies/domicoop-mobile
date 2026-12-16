@@ -2,7 +2,14 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
-import { darkColors, lightColors, radius, spacing, type Palette } from "@/constants/theme";
+import {
+  darkColors,
+  lightColors,
+  radius,
+  sharedStyles as S,
+  spacing,
+  type Palette,
+} from "@/constants/theme";
 import { Button, RadioCard, Screen, Text, TopBar } from "@/components/ui";
 
 const OPTIONS: { value: ThemePreference; title: string; subtitle: string; preview: Palette[] }[] = [
@@ -21,16 +28,22 @@ const OPTIONS: { value: ThemePreference; title: string; subtitle: string; previe
   },
 ];
 
+const STRIPES: [number, keyof Palette][] = [
+  [2, "ochre"],
+  [1, "terracotta"],
+  [2, "kola"],
+];
+
 export default function ThemePreferenceScreen() {
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, colors } = useTheme();
   const close = () => router.back();
 
   return (
     <Screen
       header={<TopBar title="Theme" onBack={close} />}
       footer={<Button title="Save preference" onPress={close} fullWidth />}
-      contentStyle={styles.content}
+      contentStyle={S.gap3}
     >
       <Text variant="body" color="muted" style={styles.lead}>
         Pick the look that suits where you use the app.
@@ -42,48 +55,34 @@ export default function ThemePreferenceScreen() {
           subtitle={option.subtitle}
           selected={theme === option.value}
           onSelect={() => setTheme(option.value)}
-          leading={<Preview palettes={option.preview} />}
+          leading={
+            <View style={[S.row, S.hidden, styles.preview, { borderColor: colors.line }]}>
+              {option.preview.map((palette, i) => (
+                <View key={i} style={[S.flex, styles.half, { backgroundColor: palette.sand }]}>
+                  <View style={[styles.hero, { backgroundColor: palette.primary }]} />
+                  <View style={[S.row, styles.stripe]}>
+                    {STRIPES.map(([flex, key]) => (
+                      <View key={key} style={{ flex, backgroundColor: palette[key] }} />
+                    ))}
+                  </View>
+                  {[0, 1, 2].map((r) => (
+                    <View key={r} style={[styles.row, { backgroundColor: palette.surface }]} />
+                  ))}
+                </View>
+              ))}
+            </View>
+          }
         />
       ))}
     </Screen>
   );
 }
 
-/** A tiny Home screen. With two palettes, half of it is in each. */
-const Preview: React.FC<{ palettes: Palette[] }> = ({ palettes }) => {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.preview, { borderColor: colors.line }]}>
-      {palettes.map((palette, index) => (
-        <View key={index} style={[styles.half, { backgroundColor: palette.sand }]}>
-          <View style={[styles.hero, { backgroundColor: palette.primary }]} />
-          <View style={styles.stripe}>
-            <View style={{ flex: 2, backgroundColor: palette.ochre }} />
-            <View style={{ flex: 1, backgroundColor: palette.terracotta }} />
-            <View style={{ flex: 2, backgroundColor: palette.kola }} />
-          </View>
-          {[1, 2, 3].map((row) => (
-            <View key={row} style={[styles.row, { backgroundColor: palette.surface }]} />
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-};
-
 const styles = StyleSheet.create({
-  content: { gap: spacing[3] },
   lead: { paddingHorizontal: spacing[2], marginBottom: spacing[2] },
-  preview: {
-    width: 64,
-    height: 84,
-    flexDirection: "row",
-    borderRadius: radius.md,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  half: { flex: 1, gap: 5, padding: 7 },
+  preview: { width: 64, height: 84, borderRadius: radius.md, borderWidth: 1 },
+  half: { gap: 5, padding: 7 },
   hero: { height: 22, borderRadius: 5 },
-  stripe: { height: 4, flexDirection: "row" },
+  stripe: { height: 4 },
   row: { height: 10, borderRadius: 3 },
 });

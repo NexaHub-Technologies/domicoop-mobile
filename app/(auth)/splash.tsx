@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, spacing } from "@/constants/theme";
+import { sharedStyles as S, spacing } from "@/constants/theme";
 import { AdirePattern, Button, KenteStripe, Logo, Text } from "@/components/ui";
 
 export default function SplashScreen() {
@@ -13,15 +13,14 @@ export default function SplashScreen() {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.page, { backgroundColor: colors.primary }]}>
+    <View style={[S.flex, { backgroundColor: colors.primary }]}>
       <StatusBar style="light" />
       <AdirePattern tile={56} />
 
-      <View style={styles.center}>
-        {/* A plain disc, so the pattern stays clear of the name. */}
-        <View style={[styles.disc, { backgroundColor: colors.primary }]}>
+      <View style={[S.flex, S.center]}>
+        <View style={[S.center, S.pill, styles.disc, { backgroundColor: colors.primary }]}>
           <Logo size={132} />
-          <View style={styles.name}>
+          <View style={[S.alignCenter, styles.name]}>
             <Text variant="amountLg" color="onPrimary" style={styles.wordmark}>
               DOMICOOP
             </Text>
@@ -47,17 +46,8 @@ export default function SplashScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  disc: {
-    width: 320,
-    height: 320,
-    borderRadius: radius.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing[5],
-  },
-  name: { alignItems: "center", gap: 6 },
+  disc: { width: 320, height: 320, gap: spacing[5] },
+  name: { gap: 6 },
   wordmark: { letterSpacing: 2 },
   footer: { paddingHorizontal: spacing[6], paddingBottom: spacing[8] },
 });

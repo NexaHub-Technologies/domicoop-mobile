@@ -1,15 +1,17 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, size, spacing, type Palette } from "@/constants/theme";
+import { radius, sharedStyles as S, size, spacing, type Palette } from "@/constants/theme";
 import {
+  AsyncState,
   Button,
   Card,
-  EmptyState,
+  CardListItem,
   Icon,
-  LoadError,
+  ListSkeleton,
   OfflineNote,
+  renderRefreshControl,
   Screen,
   SectionHeader,
   Skeleton,
@@ -17,7 +19,6 @@ import {
   Text,
 } from "@/components/ui";
 import { ContributionRow, YearBeads } from "@/components/features/savings";
-
 import { useContributions } from "@/hooks/useContributions";
 import { useSavingsSummary } from "@/hooks/useSavingsSummary";
 import { formatMoney } from "@/lib/utils/format";
@@ -60,6 +61,12 @@ export default function SavingsScreen() {
   const loading = isLoading && contributions.length === 0;
   const hasMoreToggle = contributions.length > VISIBLE_COUNT;
 
+  const counts: [string, number, keyof Palette, keyof Palette][] = [
+    ["This year", contributions.length, "sand", "ink"],
+    ["Verified", verifiedCount, "kolaTint", "kolaText"],
+    ["Pending", pendingCount, "ochreTint", "ochreText"],
+  ];
+
   return (
     <Screen
       tab
@@ -80,21 +87,13 @@ export default function SavingsScreen() {
         removeClippedSubviews
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={refreshAll}
-            tintColor={colors.primaryText}
-            colors={[colors.primary]}
-            progressBackgroundColor={colors.surface}
-          />
-        }
+        refreshControl={renderRefreshControl(colors, isRefreshing, refreshAll)}
         ListHeaderComponent={
           <View style={styles.headerBlock}>
             {isOffline && !loading && <OfflineNote />}
 
             <Card style={styles.summary}>
-              <View style={styles.total}>
+              <View style={S.gap1}>
                 <Text variant="eyebrow" color="muted">
                   Total contributions
                 </Text>
@@ -111,16 +110,27 @@ export default function SavingsScreen() {
                   </Text>
                 )}
               </View>
-              <View style={styles.counts}>
-                <Count label="This year" value={contributions.length} fill="sand" text="ink" />
-                <Count label="Verified" value={verifiedCount} fill="kolaTint" text="kolaText" />
-                <Count label="Pending" value={pendingCount} fill="ochreTint" text="ochreText" />
+              <View style={[S.row, S.gap2]}>
+                {counts.map(([label, value, fill, text]) => (
+                  <View
+                    key={label}
+                    accessible
+                    style={[S.flex, styles.count, { backgroundColor: colors[fill] }]}
+                  >
+                    <Text variant="caption" color={text === "ink" ? "muted" : text}>
+                      {label}
+                    </Text>
+                    <Text variant="titleSm" color={text}>
+                      {value}
+                    </Text>
+                  </View>
+                ))}
               </View>
               <YearBeads year={new Date().getFullYear()} contributions={contributions} />
             </Card>
 
             {owedBack > 0 && (
-              <Card testID="owed-back-card" style={styles.owed}>
+              <Card testID="owed-back-card" style={S.gap1}>
                 <Text variant="titleSm">Money owed back to you</Text>
                 <Text variant="amountLg" color="kolaText" adjustsFontSizeToFit numberOfLines={1}>
                   {formatMoney(owedBack)}
@@ -132,54 +142,23 @@ export default function SavingsScreen() {
             )}
 
             <SectionHeader title="Transaction history" />
-
-            {loading && (
-              <Card style={styles.loading}>
-                <Skeleton height={40} />
-                <Skeleton height={40} />
-                <Skeleton height={40} />
-              </Card>
-            )}
           </View>
         }
-        renderItem={({ item, index }) => {
-          const isFirst = index === 0;
-          const isLast = index === shown.length - 1 && !hasMoreToggle;
-          return (
-            <View
-              style={[
-                styles.itemWrap,
-                { backgroundColor: colors.surface, borderColor: colors.line },
-                isFirst && styles.itemFirst,
-                isLast && styles.itemLast,
-                !isFirst && { borderTopWidth: 1, borderTopColor: colors.divider },
-              ]}
-            >
-              <ContributionRow
-                contribution={item}
-                onPress={() => router.push(`/contributions/${item.id}`)}
-              />
-            </View>
-          );
-        }}
+        renderItem={({ item, index }) => (
+          <CardListItem first={index === 0} last={index === shown.length - 1 && !hasMoreToggle}>
+            <ContributionRow
+              contribution={item}
+              onPress={() => router.push(`/contributions/${item.id}`)}
+            />
+          </CardListItem>
+        )}
         ListFooterComponent={
           !loading && hasMoreToggle ? (
-            <View
-              style={[
-                styles.itemWrap,
-                styles.itemLast,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.line,
-                  borderTopWidth: 1,
-                  borderTopColor: colors.divider,
-                },
-              ]}
-            >
+            <CardListItem last>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setShowAll((c) => !c)}
-                style={({ pressed }) => [styles.more, pressed && styles.pressed]}
+                style={({ pressed }) => [S.rowCenter, S.center, styles.more, pressed && S.pressed]}
               >
                 <Text variant="body" weight="semibold" color="primaryText">
                   {showAll ? "Show less" : `Show all ${contributions.length}`}
@@ -190,78 +169,34 @@ export default function SavingsScreen() {
                   color="primaryText"
                 />
               </Pressable>
-            </View>
+            </CardListItem>
           ) : undefined
         }
         ListEmptyComponent={
-          !loading ? (
-            error ? (
-              <LoadError message={error} onRetry={refresh} />
-            ) : (
-              <Card padded={false}>
-                <EmptyState
-                  icon="wallet"
-                  tone="primary"
-                  title="No contributions yet"
-                  message="Make your first contribution to start saving with DOMICOOP."
-                  action={{ label: "Add a contribution", onPress: addContribution }}
-                />
-              </Card>
-            )
-          ) : undefined
+          <AsyncState
+            loading={loading}
+            skeleton={<ListSkeleton />}
+            error={error}
+            onRetry={refresh}
+            empty
+            emptyProps={{
+              icon: "wallet",
+              tone: "primary",
+              title: "No contributions yet",
+              message: "Make your first contribution to start saving with DOMICOOP.",
+              action: { label: "Add a contribution", onPress: addContribution },
+            }}
+          />
         }
       />
     </Screen>
   );
 }
 
-const Count: React.FC<{ label: string; value: number; fill: keyof Palette; text: keyof Palette }> =
-  React.memo(function Count({ label, value, fill, text }) {
-    const { colors } = useTheme();
-    return (
-      <View accessible style={[styles.count, { backgroundColor: colors[fill] }]}>
-        <Text variant="caption" color={text === "ink" ? "muted" : text}>
-          {label}
-        </Text>
-        <Text variant="titleSm" color={text}>
-          {value}
-        </Text>
-      </View>
-    );
-  });
-
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing[4], paddingBottom: spacing[6] },
   headerBlock: { gap: spacing[5], marginBottom: spacing[3] },
   summary: { borderRadius: radius.hero, padding: spacing[5], gap: 18 },
-  total: { gap: spacing[1] },
-  owed: { gap: spacing[1] },
-  counts: { flexDirection: "row", gap: spacing[2] },
-  count: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: spacing[3],
-    borderRadius: radius.input,
-    gap: 2,
-  },
-  loading: { gap: spacing[4] },
-  itemWrap: { borderLeftWidth: 1, borderRightWidth: 1, overflow: "hidden" },
-  itemFirst: {
-    borderTopWidth: 1,
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-  },
-  itemLast: {
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: radius.card,
-    borderBottomRightRadius: radius.card,
-  },
-  more: {
-    minHeight: size.touchMin + 4,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  pressed: { opacity: 0.6 },
+  count: { paddingVertical: 10, paddingHorizontal: spacing[3], borderRadius: radius.input, gap: 2 },
+  more: { minHeight: size.touchMin + 4, gap: 6 },
 });

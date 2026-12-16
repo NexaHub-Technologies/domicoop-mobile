@@ -109,6 +109,39 @@ export function ListCard({
   );
 }
 
+export function CardListItem({
+  first,
+  last,
+  children,
+}: {
+  first?: boolean;
+  last?: boolean;
+  children: React.ReactNode;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={[
+        styles.cardItem,
+        { backgroundColor: colors.surface, borderColor: colors.line },
+        first && styles.cardItemFirst,
+        last && styles.cardItemLast,
+        !first && [S.borderTop, { borderTopColor: colors.divider }],
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+export const ListSkeleton = ({ count = 3, height = 40 }: { count?: number; height?: number }) => (
+  <Card style={S.gap4}>
+    {Array.from({ length: count }, (_, i) => (
+      <Skeleton key={i} height={height} />
+    ))}
+  </Card>
+);
+
 export type Tone = "primary" | "terracotta" | "kola" | "ochre" | "neutral";
 
 export const TONES: Record<Tone, { fill: keyof Palette; text: keyof Palette }> = {
@@ -534,6 +567,17 @@ export const BeadLegend = React.memo(function BeadLegend({
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, overflow: "hidden" },
+  cardItem: { borderLeftWidth: 1, borderRightWidth: 1, overflow: "hidden" },
+  cardItemFirst: {
+    borderTopWidth: 1,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+  },
+  cardItemLast: {
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
+  },
   padded: { padding: spacing[4] },
   badge: { gap: 4, paddingHorizontal: 10, paddingVertical: 3 },
   ring: { borderWidth: 3, borderStyle: "dashed" },

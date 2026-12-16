@@ -1,25 +1,24 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Alert, RefreshControl, SectionList, StyleSheet, View } from "react-native";
+import { Alert, SectionList, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, spacing, type Palette } from "@/constants/theme";
+import { radius, sharedStyles as S, spacing, type Palette } from "@/constants/theme";
 import {
+  AsyncState,
   Button,
-  Card,
-  EmptyState,
-  LoadError,
+  CardListItem,
+  ConfirmationModal,
   OfflineNote,
+  renderRefreshControl,
   Screen,
   SectionHeader,
   Skeleton,
   Text,
   TextLink,
   TopBar,
-  ConfirmationModal,
 } from "@/components/ui";
 import { NotificationRow } from "@/components/features/app";
-
 import { announcementHref } from "@/hooks/useAnnouncements";
 import { useNotifications } from "@/hooks/useNotifications";
 import type { Notification } from "@/lib/types/notifications";
@@ -58,34 +57,34 @@ export default function NotificationsScreen() {
     ];
   }, [notifications]);
 
-  const open = useCallback(
-    async (n: Notification) => {
+  const markReadSafe = useCallback(
+    async (id: string) => {
       try {
-        await markRead(n.id);
+        await markRead(id);
       } catch (err) {
         Alert.alert(
           "Could not mark as read",
           err instanceof Error ? err.message : "Please try again.",
         );
       }
+    },
+    [markRead],
+  );
+
+  const open = useCallback(
+    async (n: Notification) => {
+      await markReadSafe(n.id);
       if (n.type === "announcement") router.push(announcementHref(n));
     },
-    [markRead, router],
+    [markReadSafe, router],
   );
 
   const followAction = useCallback(
     async (n: Notification, route: string) => {
-      try {
-        await markRead(n.id);
-      } catch (err) {
-        Alert.alert(
-          "Could not mark as read",
-          err instanceof Error ? err.message : "Please try again.",
-        );
-      }
+      await markReadSafe(n.id);
       if (route.startsWith("/")) router.push(route as Href);
     },
-    [markRead, router],
+    [markReadSafe, router],
   );
 
   const handleMarkAllRead = useCallback(async () => {
@@ -99,6 +98,11 @@ export default function NotificationsScreen() {
     }
   }, [markAllRead]);
 
+  const pills: [string, keyof Palette, keyof Palette][] = [
+    [`${unreadCount} unread`, "primary", "onPrimary"],
+    [`${Math.max(total, notifications.length)} total`, "surfaceSunken", "inkSoft"],
+  ];
+
   return (
     <>
       <Screen scroll={false} header={<TopBar title="Notifications" onBack={() => router.back()} />}>
@@ -110,27 +114,23 @@ export default function NotificationsScreen() {
           maxToRenderPerBatch={10}
           removeClippedSubviews
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[6] }]}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefreshing}
-              onRefresh={refresh}
-              tintColor={colors.primaryText}
-              colors={[colors.primary]}
-              progressBackgroundColor={colors.surface}
-            />
-          }
+          refreshControl={renderRefreshControl(colors, isRefreshing, refresh)}
           ListHeaderComponent={
             <View style={styles.headerBlock}>
               {isOffline && !loading && <OfflineNote />}
               {hasNotifications && (
-                <View style={styles.summary}>
-                  <Pill label={`${unreadCount} unread`} fill="primary" text="onPrimary" />
-                  <Pill
-                    label={`${Math.max(total, notifications.length)} total`}
-                    fill="surfaceSunken"
-                    text="inkSoft"
-                  />
-                  <View style={styles.spacer} />
+                <View style={[S.rowCenter, S.gap2]}>
+                  {pills.map(([label, fill, text]) => (
+                    <View
+                      key={label}
+                      style={[S.pill, styles.pill, { backgroundColor: colors[fill] }]}
+                    >
+                      <Text variant="label" color={text}>
+                        {label}
+                      </Text>
+                    </View>
+                  ))}
+                  <View style={S.flex} />
                   <TextLink
                     title="Clear all"
                     variant="label"
@@ -139,22 +139,21 @@ export default function NotificationsScreen() {
                   />
                 </View>
               )}
-              {loading && <Skeleton height={220} borderRadius={radius.card} />}
-              {!loading && !hasNotifications && error && (
-                <LoadError message={error} onRetry={refresh} />
-              )}
             </View>
           }
           ListEmptyComponent={
-            !loading && !error ? (
-              <Card padded={false}>
-                <EmptyState
-                  icon="bell-off"
-                  title="No notifications"
-                  message="You're all caught up. News from your cooperative will show here."
-                />
-              </Card>
-            ) : undefined
+            <AsyncState
+              loading={loading}
+              skeleton={<Skeleton height={220} borderRadius={radius.card} />}
+              error={!hasNotifications ? error : null}
+              onRetry={refresh}
+              empty
+              emptyProps={{
+                icon: "bell-off",
+                title: "No notifications",
+                message: "You're all caught up. News from your cooperative will show here.",
+              }}
+            />
           }
           renderSectionHeader={({ section }) => (
             <View style={styles.sectionHead}>
@@ -168,27 +167,15 @@ export default function NotificationsScreen() {
               />
             </View>
           )}
-          renderItem={({ item, index, section }) => {
-            const isFirst = index === 0;
-            const isLast = index === section.data.length - 1;
-            return (
-              <View
-                style={[
-                  styles.itemWrap,
-                  { backgroundColor: colors.surface, borderColor: colors.line },
-                  isFirst && styles.itemFirst,
-                  isLast && styles.itemLast,
-                  !isFirst && { borderTopWidth: 1, borderTopColor: colors.divider },
-                ]}
-              >
-                <NotificationRow
-                  notification={item}
-                  onPress={() => open(item)}
-                  onActionPress={(r) => followAction(item, r)}
-                />
-              </View>
-            );
-          }}
+          renderItem={({ item, index, section }) => (
+            <CardListItem first={index === 0} last={index === section.data.length - 1}>
+              <NotificationRow
+                notification={item}
+                onPress={() => open(item)}
+                onActionPress={(r) => followAction(item, r)}
+              />
+            </CardListItem>
+          )}
           ListFooterComponent={
             hasNotifications && hasMore ? (
               <View style={styles.footer}>
@@ -222,36 +209,10 @@ export default function NotificationsScreen() {
   );
 }
 
-const Pill: React.FC<{ label: string; fill: keyof Palette; text: keyof Palette }> = React.memo(
-  function Pill({ label, fill, text }) {
-    const { colors } = useTheme();
-    return (
-      <View style={[styles.pill, { backgroundColor: colors[fill] }]}>
-        <Text variant="label" color={text}>
-          {label}
-        </Text>
-      </View>
-    );
-  },
-);
-
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing[4] },
   headerBlock: { gap: spacing[4], marginBottom: spacing[3] },
-  summary: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  spacer: { flex: 1 },
-  pill: { paddingVertical: 6, paddingHorizontal: spacing[3], borderRadius: radius.pill },
+  pill: { paddingVertical: 6, paddingHorizontal: spacing[3] },
   sectionHead: { marginTop: spacing[4], marginBottom: spacing[3] },
-  itemWrap: { borderLeftWidth: 1, borderRightWidth: 1, overflow: "hidden" },
-  itemFirst: {
-    borderTopWidth: 1,
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-  },
-  itemLast: {
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: radius.card,
-    borderBottomRightRadius: radius.card,
-  },
   footer: { marginTop: spacing[4] },
 });

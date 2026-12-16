@@ -4,8 +4,9 @@ import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, spacing } from "@/constants/theme";
+import { radius, sharedStyles as S, spacing } from "@/constants/theme";
 import {
+  AsyncState,
   Badge,
   Button,
   ListCard,
@@ -21,7 +22,6 @@ import {
   type Tone,
 } from "@/components/ui";
 import { ToggleItem } from "@/components/features/app";
-
 import { notificationsApi } from "@/lib/api/notifications.api";
 import {
   DEFAULT_PREFERENCES,
@@ -134,81 +134,73 @@ export default function NotificationPreferencesScreen() {
         Choose how and when DOMICOOP reaches you.
       </Text>
 
-      {isPending ? (
-        <>
-          <Skeleton height={92} borderRadius={radius.card} />
-          <Skeleton height={280} borderRadius={radius.card} />
-        </>
-      ) : (
-        <>
-          <View style={[styles.push, { backgroundColor: colors.primary }]}>
-            <View style={styles.pushText}>
-              <Text variant="titleSm" color="onPrimary">
-                Push notifications
-              </Text>
-              <Text variant="caption" color="onPrimaryMuted">
-                Alerts on this phone. Your history stays in the app if you turn this off.
-              </Text>
-            </View>
-            <Switch
-              onPrimary
-              label="Push notifications"
-              value={draft.pushEnabled}
-              onValueChange={(pushEnabled) => setEdits({ ...draft, pushEnabled })}
-            />
+      <AsyncState
+        loading={isPending}
+        skeleton={
+          <>
+            <Skeleton height={92} borderRadius={radius.card} />
+            <Skeleton height={280} borderRadius={radius.card} />
+          </>
+        }
+      >
+        <View style={[S.rowCenter, styles.push, { backgroundColor: colors.primary }]}>
+          <View style={[S.flex, S.gap1]}>
+            <Text variant="titleSm" color="onPrimary">
+              Push notifications
+            </Text>
+            <Text variant="caption" color="onPrimaryMuted">
+              Alerts on this phone. Your history stays in the app if you turn this off.
+            </Text>
           </View>
-
-          <View style={styles.group}>
-            <SectionHeader title="What you hear about" />
-            <ListCard>
-              {CATEGORY_ROWS.map((row) => (
-                <ToggleItem
-                  key={row.key}
-                  icon={row.icon}
-                  iconTone={row.tone}
-                  label={row.label}
-                  subtitle={row.subtitle}
-                  value={draft.categories[row.key]}
-                  onValueChange={(value) => setCategory(row.key, value)}
-                />
-              ))}
-            </ListCard>
-          </View>
-
-          <View style={styles.group}>
-            <SectionHeader title="Always on" />
-            <ListCard>
-              <ListRow
-                icon="shield"
-                iconTone="neutral"
-                title="Security alerts"
-                subtitle="Sign-ins and password changes"
-                trailing={<Badge label="Required" />}
-              />
-            </ListCard>
-          </View>
-
-          <TextLink
-            title="Restore default settings"
-            onPress={() => setEdits(DEFAULT_PREFERENCES)}
-            style={styles.restore}
+          <Switch
+            onPrimary
+            label="Push notifications"
+            value={draft.pushEnabled}
+            onValueChange={(pushEnabled) => setEdits({ ...draft, pushEnabled })}
           />
-        </>
-      )}
+        </View>
+
+        <View style={S.gap3}>
+          <SectionHeader title="What you hear about" />
+          <ListCard>
+            {CATEGORY_ROWS.map((row) => (
+              <ToggleItem
+                key={row.key}
+                icon={row.icon}
+                iconTone={row.tone}
+                label={row.label}
+                subtitle={row.subtitle}
+                value={draft.categories[row.key]}
+                onValueChange={(value) => setCategory(row.key, value)}
+              />
+            ))}
+          </ListCard>
+        </View>
+
+        <View style={S.gap3}>
+          <SectionHeader title="Always on" />
+          <ListCard>
+            <ListRow
+              icon="shield"
+              iconTone="neutral"
+              title="Security alerts"
+              subtitle="Sign-ins and password changes"
+              trailing={<Badge label="Required" />}
+            />
+          </ListCard>
+        </View>
+
+        <TextLink
+          title="Restore default settings"
+          onPress={() => setEdits(DEFAULT_PREFERENCES)}
+          style={S.selfCenter}
+        />
+      </AsyncState>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   intro: { paddingHorizontal: spacing[2] },
-  push: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    padding: spacing[4],
-    borderRadius: radius.card,
-  },
-  pushText: { flex: 1, gap: spacing[1] },
-  group: { gap: spacing[3] },
-  restore: { alignSelf: "center" },
+  push: { gap: 14, padding: spacing[4], borderRadius: radius.card },
 });
