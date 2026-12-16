@@ -3,16 +3,18 @@ import { Pressable, StyleSheet, View, type ScrollViewInstance } from "react-nati
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, size, spacing } from "@/constants/theme";
-import { DetailRows } from "@/components/common/DetailRows";
-import { Icon } from "@/components/common/Icon";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { OptionSheet } from "@/components/common/OptionSheet";
-import { ProgressBar } from "@/components/common/ProgressBar";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { AgreeFooter } from "@/components/settings/AgreeFooter";
-import { ProspectusBlocks } from "@/components/settings/ProspectusBlocks";
+import {
+  DetailRows,
+  Icon,
+  KenteStripe,
+  OptionSheet,
+  ProgressBar,
+  Screen,
+  Text,
+  TopBar,
+} from "@/components/ui";
+import { AgreeFooter, ProspectusBlocks } from "@/components/features/app";
+
 import {
   PROSPECTUS_MOTTO,
   PROSPECTUS_OVERVIEW,

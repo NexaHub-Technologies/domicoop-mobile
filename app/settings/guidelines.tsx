@@ -3,13 +3,9 @@ import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, size, spacing } from "@/constants/theme";
-import { Card } from "@/components/common/Card";
-import { TONES, type Tone } from "@/components/common/IconTile";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { AgreeFooter } from "@/components/settings/AgreeFooter";
+import { Card, TONES, KenteStripe, Screen, Text, TopBar, type Tone } from "@/components/ui";
+import { AgreeFooter } from "@/components/features/app";
+
 import {
   GUIDELINE_SECTIONS,
   GUIDELINES_OFFICE_ADDRESS,

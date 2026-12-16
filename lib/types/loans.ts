@@ -1,5 +1,5 @@
-import type { IconName } from "@/components/common/Icon";
-import type { Tone } from "@/components/common/IconTile";
+import type { IconName, Tone } from "@/components/ui";
+
 import { formatDate } from "@/lib/utils/format";
 
 export type LoanType = "emergency" | "personal" | "housing" | "education" | "business";

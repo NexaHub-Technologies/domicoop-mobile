@@ -3,13 +3,9 @@ import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { MotifTile } from "@/components/auth/MotifTile";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
+import { MotifTile } from "@/components/features/app";
+import { Button, Card, KenteStripe, Screen, Text, TopBar } from "@/components/ui";
+
 import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
 import type { RegistrationClosedReason } from "@/lib/types/registration";
 import { formatDate } from "@/lib/utils/format";

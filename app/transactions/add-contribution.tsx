@@ -2,16 +2,19 @@ import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { radius, spacing } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { Input } from "@/components/common/Input";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { AmountInput } from "@/components/forms/AmountInput";
-import { DropdownSelect } from "@/components/forms/DropdownSelect";
-import { InfoModal } from "@/components/modals/InfoModal";
-import { FundSplit } from "@/components/savings/FundSplit";
+import {
+  Button,
+  Card,
+  Input,
+  Screen,
+  Text,
+  TopBar,
+  AmountInput,
+  DropdownSelect,
+  InfoModal,
+} from "@/components/ui";
+import { FundSplit } from "@/components/features/savings";
+
 import { getContributionMonths, MIN_CONTRIBUTION_AMOUNT } from "@/constants/contributions";
 import { useContributions } from "@/hooks/useContributions";
 import { usePaymentFlow } from "@/hooks/usePaymentFlow";

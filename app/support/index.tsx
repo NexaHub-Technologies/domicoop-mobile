@@ -3,17 +3,20 @@ import { Linking, StyleSheet, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, size, spacing, textStyles } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { EmptyState } from "@/components/common/EmptyState";
-import { FormHeading } from "@/components/common/FormHeading";
-import { Icon } from "@/components/common/Icon";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { FAQAccordion } from "@/components/support/FAQAccordion";
+import {
+  Button,
+  Card,
+  EmptyState,
+  FormHeading,
+  Icon,
+  KenteStripe,
+  Screen,
+  SectionHeader,
+  Text,
+  TopBar,
+} from "@/components/ui";
+import { FAQAccordion } from "@/components/features/app";
+
 import { faqData } from "@/constants/support";
 
 export default function SupportHelpScreen() {

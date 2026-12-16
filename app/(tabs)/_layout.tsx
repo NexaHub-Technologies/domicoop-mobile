@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Tabs, useRouter } from "expo-router";
 import { useIsFocused } from "expo-router/react-navigation";
-import { TabBar } from "@/components/tabs/TabBar";
-import { GuidelinesGate } from "@/components/modals/GuidelinesGate";
+import { TabBar } from "@/components/features/app";
+import { GuidelinesGate } from "@/components/ui";
+
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { session } from "@/lib/session";
 

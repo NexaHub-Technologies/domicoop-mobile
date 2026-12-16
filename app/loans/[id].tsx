@@ -5,20 +5,23 @@ import * as Linking from "expo-linking";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Badge } from "@/components/common/Badge";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { DetailRows } from "@/components/common/DetailRows";
-import { EmptyState } from "@/components/common/EmptyState";
-import { Icon } from "@/components/common/Icon";
-import { IconTile, TONES, type Tone } from "@/components/common/IconTile";
-import { Screen } from "@/components/common/Screen";
-import { Skeleton } from "@/components/common/Skeleton";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { InstallmentsCard } from "@/components/loans/InstallmentsCard";
-import { LOAN_STATUS } from "@/components/loans/LoanCard";
-import { RepaymentRing } from "@/components/loans/RepaymentRing";
+import {
+  Badge,
+  Button,
+  Card,
+  DetailRows,
+  EmptyState,
+  Icon,
+  IconTile,
+  TONES,
+  Screen,
+  Skeleton,
+  Text,
+  TopBar,
+  type Tone,
+} from "@/components/ui";
+import { InstallmentsCard, LOAN_STATUS, RepaymentRing } from "@/components/features/loans";
+
 import { getLoanTypeConfig, getRepayment } from "@/constants/loans";
 import { useLoans } from "@/hooks/useLoans";
 import { loansApi } from "@/lib/api/loans.api";

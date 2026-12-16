@@ -2,11 +2,8 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { radius, spacing } from "@/constants/theme";
-import { Card } from "@/components/common/Card";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
+import { Card, KenteStripe, Screen, Text, TopBar } from "@/components/ui";
+
 import { getRelativeTime } from "@/lib/types/notifications";
 
 export default function AnnouncementDetailScreen() {

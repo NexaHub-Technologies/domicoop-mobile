@@ -4,23 +4,26 @@ import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { NIGERIAN_BANKS } from "@/constants/banks";
 import { spacing } from "@/constants/theme";
-import { PasswordStrength } from "@/components/auth/PasswordStrength";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { CheckRow } from "@/components/common/CheckRow";
-import { DetailRows } from "@/components/common/DetailRows";
-import { FormHeading } from "@/components/common/FormHeading";
-import { Input } from "@/components/common/Input";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { Notice } from "@/components/common/Notice";
-import { Screen } from "@/components/common/Screen";
-import { SegmentedControl } from "@/components/common/SegmentedControl";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { DropdownSelect } from "@/components/forms/DropdownSelect";
-import { ProfileImagePicker } from "@/components/forms/ProfileImagePicker";
-import { SignaturePad } from "@/components/forms/SignaturePad";
-import { InfoModal } from "@/components/modals/InfoModal";
+import { PasswordStrength } from "@/components/features/app";
+import {
+  Button,
+  Card,
+  CheckRow,
+  DetailRows,
+  FormHeading,
+  Input,
+  KenteStripe,
+  Notice,
+  Screen,
+  SegmentedControl,
+  Text,
+  TopBar,
+  DropdownSelect,
+  ProfileImagePicker,
+  SignaturePad,
+  InfoModal,
+} from "@/components/ui";
+
 import type { SignUpData, SignUpErrors, SignUpStep } from "@/types";
 import { auth } from "@/lib/api/auth.api";
 import { registration } from "@/lib/api/registration.api";

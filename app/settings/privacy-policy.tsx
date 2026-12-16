@@ -3,11 +3,7 @@ import { Linking, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { TONES, type Tone } from "@/components/common/IconTile";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
+import { Button, TONES, Screen, Text, TopBar, type Tone } from "@/components/ui";
 
 const CONTACT_EMAIL = "domicorp14@gmail.com";
 

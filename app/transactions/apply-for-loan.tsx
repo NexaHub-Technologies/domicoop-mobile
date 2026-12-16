@@ -3,28 +3,30 @@ import { StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { spacing } from "@/constants/theme";
-import { Avatar } from "@/components/common/Avatar";
-import { Badge } from "@/components/common/Badge";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { DetailRows } from "@/components/common/DetailRows";
-import { FormHeading } from "@/components/common/FormHeading";
-import { Icon } from "@/components/common/Icon";
-import type { Tone } from "@/components/common/IconTile";
-import { Input } from "@/components/common/Input";
-import { Notice } from "@/components/common/Notice";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { AmountInput } from "@/components/forms/AmountInput";
-import { PurposeSelector } from "@/components/forms/PurposeSelector";
-import { TermSlider } from "@/components/forms/TermSlider";
-import { SignaturePad } from "@/components/forms/SignaturePad";
-import { LoanPlanCard } from "@/components/loans/LoanPlanCard";
-import { ScheduleCard } from "@/components/loans/ScheduleCard";
-import { SuccessModal } from "@/components/modals/SuccessModal";
-import { InfoModal } from "@/components/modals/InfoModal";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  DetailRows,
+  FormHeading,
+  Icon,
+  Input,
+  Notice,
+  Screen,
+  SectionHeader,
+  Text,
+  TopBar,
+  AmountInput,
+  PurposeSelector,
+  TermSlider,
+  SignaturePad,
+  SuccessModal,
+  InfoModal,
+  type Tone,
+} from "@/components/ui";
+import { LoanPlanCard, ScheduleCard } from "@/components/features/loans";
+
 import {
   loanConfig,
   calculateLoan,

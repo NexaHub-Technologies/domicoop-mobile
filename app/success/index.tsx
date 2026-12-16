@@ -4,9 +4,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
+import { Button, Screen, Text } from "@/components/ui";
 
 const NEXT = {
   contributions: { label: "View my savings", route: "/(tabs)/contributions" },

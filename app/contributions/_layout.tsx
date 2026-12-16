@@ -1,1 +1,1 @@
-export { StackLayout as default } from "@/components/common/StackLayout";
+export { StackLayout as default } from "@/components/ui";

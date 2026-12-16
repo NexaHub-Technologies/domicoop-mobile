@@ -3,11 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { darkColors, lightColors, radius, spacing, type Palette } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { RadioCard } from "@/components/common/RadioCard";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
+import { Button, RadioCard, Screen, Text, TopBar } from "@/components/ui";
 
 const OPTIONS: { value: ThemePreference; title: string; subtitle: string; preview: Palette[] }[] = [
   {

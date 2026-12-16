@@ -5,20 +5,24 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Badge } from "@/components/common/Badge";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { EmptyState } from "@/components/common/EmptyState";
-import { IconButton } from "@/components/common/IconButton";
-import { IconTile, TONES, type Tone } from "@/components/common/IconTile";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { LoadError } from "@/components/common/LoadError";
-import { Screen } from "@/components/common/Screen";
-import { Skeleton } from "@/components/common/Skeleton";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { CONTRIBUTION_STATUS } from "@/components/savings/ContributionRow";
-import { FUNDS } from "@/components/savings/FundSplit";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  IconButton,
+  IconTile,
+  TONES,
+  KenteStripe,
+  LoadError,
+  Screen,
+  Skeleton,
+  Text,
+  TopBar,
+  type Tone,
+} from "@/components/ui";
+import { CONTRIBUTION_STATUS, FUNDS } from "@/components/features/savings";
+
 import { useProfile } from "@/hooks/useProfile";
 import { contributionsApi } from "@/lib/api/contributions.api";
 import type { ContributionListResponse } from "@/lib/types/contributions";

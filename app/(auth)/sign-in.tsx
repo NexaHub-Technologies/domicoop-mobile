@@ -3,16 +3,19 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { lightColors, radius, spacing } from "@/constants/theme";
-import { AuthHeading } from "@/components/auth/AuthHeading";
-import { Button } from "@/components/common/Button";
-import { IconButton } from "@/components/common/IconButton";
-import { Input } from "@/components/common/Input";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { Notice } from "@/components/common/Notice";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TextLink } from "@/components/common/TextLink";
-import { InfoModal } from "@/components/modals/InfoModal";
+import { AuthHeading } from "@/components/features/app";
+import {
+  Button,
+  IconButton,
+  Input,
+  KenteStripe,
+  Notice,
+  Screen,
+  Text,
+  TextLink,
+  InfoModal,
+} from "@/components/ui";
+
 import { auth } from "@/lib/api/auth.api";
 
 export default function SignInScreen() {

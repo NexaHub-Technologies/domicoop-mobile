@@ -2,22 +2,27 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { spacing } from "@/constants/theme";
-import { Card } from "@/components/common/Card";
-import { EmptyState } from "@/components/common/EmptyState";
-import { ListCard } from "@/components/common/ListCard";
-import { LoadError } from "@/components/common/LoadError";
-import { OfflineNote } from "@/components/common/OfflineNote";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Skeleton } from "@/components/common/Skeleton";
-import { AllocationCard } from "@/components/dashboard/AllocationCard";
-import { AnnouncementStrip } from "@/components/dashboard/AnnouncementStrip";
-import { BalanceHero } from "@/components/dashboard/BalanceHero";
-import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
-import { DuesNotice } from "@/components/dashboard/DuesNotice";
-import { QuickActions } from "@/components/dashboard/QuickActions";
-import { ConfirmationModal } from "@/components/modals/ConfirmationModal";
-import { ContributionRow } from "@/components/savings/ContributionRow";
+import {
+  Card,
+  EmptyState,
+  ListCard,
+  LoadError,
+  OfflineNote,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  ConfirmationModal,
+} from "@/components/ui";
+import {
+  AllocationCard,
+  AnnouncementStrip,
+  BalanceHero,
+  DashboardHeader,
+  DuesNotice,
+  QuickActions,
+} from "@/components/features/dashboard";
+import { ContributionRow } from "@/components/features/savings";
+
 import { announcementHref } from "@/hooks/useAnnouncements";
 import { useContributions } from "@/hooks/useContributions";
 import { useExitConfirmation } from "@/hooks/useExitConfirmation";

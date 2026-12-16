@@ -3,19 +3,21 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-nat
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, size, spacing, type Palette } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { EmptyState } from "@/components/common/EmptyState";
-import { Icon } from "@/components/common/Icon";
-import { LoadError } from "@/components/common/LoadError";
-import { OfflineNote } from "@/components/common/OfflineNote";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Skeleton } from "@/components/common/Skeleton";
-import { TabTitle } from "@/components/common/TabTitle";
-import { Text } from "@/components/common/Text";
-import { ContributionRow } from "@/components/savings/ContributionRow";
-import { YearBeads } from "@/components/savings/YearBeads";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  LoadError,
+  OfflineNote,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  TabTitle,
+  Text,
+} from "@/components/ui";
+import { ContributionRow, YearBeads } from "@/components/features/savings";
+
 import { useContributions } from "@/hooks/useContributions";
 import { useSavingsSummary } from "@/hooks/useSavingsSummary";
 import { formatMoney } from "@/lib/utils/format";

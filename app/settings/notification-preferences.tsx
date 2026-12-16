@@ -5,20 +5,23 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Badge } from "@/components/common/Badge";
-import { Button } from "@/components/common/Button";
-import type { IconName } from "@/components/common/Icon";
-import type { Tone } from "@/components/common/IconTile";
-import { ListCard } from "@/components/common/ListCard";
-import { ListRow } from "@/components/common/ListRow";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Skeleton } from "@/components/common/Skeleton";
-import { Switch } from "@/components/common/Switch";
-import { Text } from "@/components/common/Text";
-import { TextLink } from "@/components/common/TextLink";
-import { TopBar } from "@/components/common/TopBar";
-import { ToggleItem } from "@/components/settings/ToggleItem";
+import {
+  Badge,
+  Button,
+  ListCard,
+  ListRow,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  Switch,
+  Text,
+  TextLink,
+  TopBar,
+  type IconName,
+  type Tone,
+} from "@/components/ui";
+import { ToggleItem } from "@/components/features/app";
+
 import { notificationsApi } from "@/lib/api/notifications.api";
 import {
   DEFAULT_PREFERENCES,

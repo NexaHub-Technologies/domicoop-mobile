@@ -3,18 +3,21 @@ import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Badge } from "@/components/common/Badge";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { EmptyState } from "@/components/common/EmptyState";
-import { Icon } from "@/components/common/Icon";
-import { RadioCard } from "@/components/common/RadioCard";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Skeleton } from "@/components/common/Skeleton";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { AmountInput } from "@/components/forms/AmountInput";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  RadioCard,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  Text,
+  TopBar,
+  AmountInput,
+} from "@/components/ui";
+
 import { getLoanTypeConfig } from "@/constants/loans";
 import { useLoans } from "@/hooks/useLoans";
 import { usePaymentFlow } from "@/hooks/usePaymentFlow";

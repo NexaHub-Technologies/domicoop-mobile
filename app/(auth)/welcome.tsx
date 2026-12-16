@@ -5,10 +5,8 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
 import { spacing } from "@/constants/theme";
-import { AdirePattern } from "@/components/common/AdirePattern";
-import { Button } from "@/components/common/Button";
-import { Logo } from "@/components/common/Logo";
-import { Text } from "@/components/common/Text";
+import { AdirePattern, Button, Logo, Text } from "@/components/ui";
+
 import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
 
 export default function WelcomeScreen() {

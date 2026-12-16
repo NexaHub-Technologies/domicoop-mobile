@@ -5,11 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { AdirePattern } from "@/components/common/AdirePattern";
-import { Button } from "@/components/common/Button";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { Logo } from "@/components/common/Logo";
-import { Text } from "@/components/common/Text";
+import { AdirePattern, Button, KenteStripe, Logo, Text } from "@/components/ui";
 
 export default function SplashScreen() {
   const router = useRouter();

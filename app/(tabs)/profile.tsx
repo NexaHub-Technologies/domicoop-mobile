@@ -3,15 +3,18 @@ import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { spacing } from "@/constants/theme";
 import { profileSettings } from "@/constants/profile";
-import { Button } from "@/components/common/Button";
-import { ListCard } from "@/components/common/ListCard";
-import { ListRow } from "@/components/common/ListRow";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { TabTitle } from "@/components/common/TabTitle";
-import { Text } from "@/components/common/Text";
-import { ConfirmationModal } from "@/components/modals/ConfirmationModal";
-import { ProfileCard } from "@/components/profile/ProfileCard";
+import {
+  Button,
+  ListCard,
+  ListRow,
+  Screen,
+  SectionHeader,
+  TabTitle,
+  Text,
+  ConfirmationModal,
+} from "@/components/ui";
+import { ProfileCard } from "@/components/features/app";
+
 import { useLogout } from "@/hooks/useLogout";
 import { useProfile } from "@/hooks/useProfile";
 

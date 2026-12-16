@@ -3,13 +3,8 @@ import { Alert, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { Icon } from "@/components/common/Icon";
-import { Input } from "@/components/common/Input";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
+import { Button, Card, Icon, Input, Screen, Text, TopBar } from "@/components/ui";
+
 import { auth } from "@/lib/api/auth.api";
 import { ApiError } from "@/lib/http";
 

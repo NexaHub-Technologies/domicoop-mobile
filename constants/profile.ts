@@ -1,8 +1,7 @@
 // The rows on the Profile tab.
 
 import type { Href } from "expo-router";
-import type { IconName } from "@/components/common/Icon";
-import type { Tone } from "@/components/common/IconTile";
+import type { IconName, Tone } from "@/components/ui";
 
 export interface SettingsItem {
   title: string;

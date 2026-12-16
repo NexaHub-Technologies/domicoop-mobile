@@ -1,5 +1,5 @@
-import type { IconName } from "@/components/common/Icon";
-import type { Tone } from "@/components/common/IconTile";
+import type { IconName, Tone } from "@/components/ui";
+
 import { MIN_CONTRIBUTION_AMOUNT } from "@/constants/contributions";
 import { formatMoney } from "@/lib/utils/format";
 

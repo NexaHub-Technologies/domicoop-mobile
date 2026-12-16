@@ -3,15 +3,17 @@ import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Icon } from "@/components/common/Icon";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { ListCard } from "@/components/common/ListCard";
-import { ListRow } from "@/components/common/ListRow";
-import { Notice } from "@/components/common/Notice";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
+import {
+  Icon,
+  KenteStripe,
+  ListCard,
+  ListRow,
+  Notice,
+  Screen,
+  SectionHeader,
+  Text,
+  TopBar,
+} from "@/components/ui";
 
 export default function SecuritySettingsScreen() {
   const router = useRouter();

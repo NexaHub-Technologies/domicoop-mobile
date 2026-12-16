@@ -2,16 +2,9 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { spacing } from "@/constants/theme";
-import { AuthHeading } from "@/components/auth/AuthHeading";
-import { PasswordStrength } from "@/components/auth/PasswordStrength";
-import { Button } from "@/components/common/Button";
-import { Input } from "@/components/common/Input";
-import { Notice } from "@/components/common/Notice";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TextLink } from "@/components/common/TextLink";
-import { TopBar } from "@/components/common/TopBar";
-import { CodeInput } from "@/components/forms/CodeInput";
+import { AuthHeading, PasswordStrength } from "@/components/features/app";
+import { Button, Input, Notice, Screen, Text, TextLink, TopBar, CodeInput } from "@/components/ui";
+
 import { auth } from "@/lib/api/auth.api";
 import { ApiError } from "@/lib/http";
 

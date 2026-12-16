@@ -4,18 +4,21 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { NIGERIAN_BANKS } from "@/constants/banks";
 import { radius, spacing } from "@/constants/theme";
-import { Avatar } from "@/components/common/Avatar";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { Icon } from "@/components/common/Icon";
-import { Input } from "@/components/common/Input";
-import { Screen } from "@/components/common/Screen";
-import { Skeleton } from "@/components/common/Skeleton";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
-import { DropdownSelect } from "@/components/forms/DropdownSelect";
-import { InfoModal } from "@/components/modals/InfoModal";
-import { PasswordModal } from "@/components/modals/PasswordModal";
+import {
+  Avatar,
+  Button,
+  Card,
+  Icon,
+  Input,
+  Screen,
+  Skeleton,
+  Text,
+  TopBar,
+  DropdownSelect,
+  InfoModal,
+  PasswordModal,
+} from "@/components/ui";
+
 import { PROFILE_QUERY_KEY, useProfile } from "@/hooks/useProfile";
 import { auth } from "@/lib/api/auth.api";
 import { members } from "@/lib/api/members.api";

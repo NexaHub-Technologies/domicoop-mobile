@@ -2,15 +2,18 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { radius, spacing } from "@/constants/theme";
-import { AnnouncementCard, LatestAnnouncement } from "@/components/announcements/AnnouncementCard";
-import { Card } from "@/components/common/Card";
-import { EmptyState } from "@/components/common/EmptyState";
-import { LoadError } from "@/components/common/LoadError";
-import { OfflineNote } from "@/components/common/OfflineNote";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Skeleton } from "@/components/common/Skeleton";
-import { TabTitle } from "@/components/common/TabTitle";
+import { AnnouncementCard, LatestAnnouncement } from "@/components/features/app";
+import {
+  Card,
+  EmptyState,
+  LoadError,
+  OfflineNote,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  TabTitle,
+} from "@/components/ui";
+
 import { announcementHref, useAnnouncements } from "@/hooks/useAnnouncements";
 
 export default function AnnouncementsScreen() {

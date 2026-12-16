@@ -1,4 +1,4 @@
-import { StackLayout, WithPaystack } from "@/components/common/StackLayout";
+import { StackLayout, WithPaystack } from "@/components/ui";
 
 export default function TransactionsLayout() {
   return (

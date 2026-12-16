@@ -4,19 +4,22 @@ import { useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing, type Palette } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { EmptyState } from "@/components/common/EmptyState";
-import { LoadError } from "@/components/common/LoadError";
-import { OfflineNote } from "@/components/common/OfflineNote";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Skeleton } from "@/components/common/Skeleton";
-import { Text } from "@/components/common/Text";
-import { TextLink } from "@/components/common/TextLink";
-import { TopBar } from "@/components/common/TopBar";
-import { ConfirmationModal } from "@/components/modals/ConfirmationModal";
-import { NotificationRow } from "@/components/notifications/NotificationRow";
+import {
+  Button,
+  Card,
+  EmptyState,
+  LoadError,
+  OfflineNote,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  Text,
+  TextLink,
+  TopBar,
+  ConfirmationModal,
+} from "@/components/ui";
+import { NotificationRow } from "@/components/features/app";
+
 import { announcementHref } from "@/hooks/useAnnouncements";
 import { useNotifications } from "@/hooks/useNotifications";
 import type { Notification } from "@/lib/types/notifications";
