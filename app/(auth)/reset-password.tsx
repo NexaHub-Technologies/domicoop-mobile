@@ -1,24 +1,28 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { spacing } from "@/constants/theme";
-import { AuthHeading, PasswordStrength } from "@/components/features/app";
-import { Button, Input, Notice, Screen, Text, TextLink, TopBar, CodeInput } from "@/components/ui";
-
+import { sharedStyles as S } from "@/constants/theme";
+import {
+  CodeInput,
+  FormScreen,
+  Input,
+  Notice,
+  PasswordStrength,
+  Text,
+  TextLink,
+} from "@/components/ui";
 import { auth } from "@/lib/api/auth.api";
 import { ApiError } from "@/lib/http";
 
 const CODE_LENGTH = 6;
 
-const WRONG_CODE_MESSAGE = "That code is wrong or has expired. Check it, or send a new code.";
-const TOO_MANY_ATTEMPTS_MESSAGE = "Too many wrong codes. Send a new code to try again.";
-
-/** Maps the server's plain-text 400s to member-facing copy. */
 const describeResetError = (err: unknown): string => {
   if (err instanceof ApiError) {
     if (err.status === 400) {
-      if (err.message === "Invalid OTP") return WRONG_CODE_MESSAGE;
-      if (err.message === "Too many attempts") return TOO_MANY_ATTEMPTS_MESSAGE;
+      if (err.message === "Invalid OTP")
+        return "That code is wrong or has expired. Check it, or send a new code.";
+      if (err.message === "Too many attempts")
+        return "Too many wrong codes. Send a new code to try again.";
     }
     return err.message;
   }
@@ -27,42 +31,27 @@ const describeResetError = (err: unknown): string => {
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ email?: string }>();
-  const email = params.email ?? "";
+  const email = useLocalSearchParams<{ email?: string }>().email ?? "";
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [error, setError] = useState<string | undefined>(undefined);
-  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<string | undefined>();
+  const [notice, setNotice] = useState<string | undefined>();
 
   const passwordsMatch = newPassword === confirmPassword && newPassword !== "";
-  const codeComplete = code.length === CODE_LENGTH;
   const canSubmit =
-    !!email && codeComplete && passwordsMatch && newPassword.length >= 8 && !isSubmitting;
-
-  const handleCodeChange = (text: string) => {
-    setCode(text.replace(/\D/g, "").slice(0, CODE_LENGTH));
-    if (error) setError(undefined);
-  };
+    !!email && code.length === CODE_LENGTH && passwordsMatch && newPassword.length >= 8;
 
   const handleUpdatePassword = async () => {
     setError(undefined);
     setNotice(undefined);
-    setIsSubmitting(true);
     try {
       await auth.confirmPasswordReset(email, code, newPassword);
-      router.replace({
-        pathname: "/sign-in",
-        params: { email, notice: "password-set" },
-      });
+      router.replace({ pathname: "/sign-in", params: { email, notice: "password-set" } });
     } catch (err) {
       setError(describeResetError(err));
-      // A wrong or dead code can't be retried as-is; clear it for the next one.
       if (err instanceof ApiError && err.status === 400) setCode("");
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -81,33 +70,40 @@ export default function ResetPasswordScreen() {
     }
   };
 
-  const handleSignIn = () => {
-    router.push({ pathname: "/sign-in", params: { email } });
-  };
-
   return (
-    <Screen
-      keyboard
-      header={<TopBar title="" onBack={() => router.back()} />}
-      contentStyle={styles.content}
+    <FormScreen
+      auth
+      heading="Reset password"
+      subtitle={
+        <>
+          Enter the code we emailed to{" "}
+          <Text variant="bodyLg" weight="semibold">
+            {email || "you"}
+          </Text>{" "}
+          and choose a new password.
+        </>
+      }
+      submitTitle="Update password"
+      submitDisabled={!canSubmit}
+      onSubmit={handleUpdatePassword}
+      bottomLink={{
+        prompt: "Remembered it?",
+        action: "Back to sign in",
+        onPress: () => router.push({ pathname: "/sign-in", params: { email } }),
+      }}
     >
-      <AuthHeading title="Reset password">
-        Enter the code we emailed to{" "}
-        <Text variant="bodyLg" weight="semibold">
-          {email || "you"}
-        </Text>{" "}
-        and choose a new password.
-      </AuthHeading>
-
-      <View style={styles.code}>
+      <View style={S.gap2}>
         <CodeInput
           label="Reset code"
           value={code}
-          onChangeText={handleCodeChange}
+          onChangeText={(text) => {
+            setCode(text.replace(/\D/g, "").slice(0, CODE_LENGTH));
+            if (error) setError(undefined);
+          }}
           length={CODE_LENGTH}
           error={error}
         />
-        <View style={styles.resend}>
+        <View style={S.rowBetween}>
           <Text variant="label" weight="regular" color="muted">
             Expires in 5 minutes
           </Text>
@@ -124,7 +120,7 @@ export default function ResetPasswordScreen() {
         />
       </View>
 
-      <View style={styles.field}>
+      <View style={S.gap2}>
         <Input
           label="New password"
           placeholder="Enter new password"
@@ -137,6 +133,7 @@ export default function ResetPasswordScreen() {
         />
         <PasswordStrength password={newPassword} />
       </View>
+
       <Input
         label="Confirm password"
         placeholder="Re-enter new password"
@@ -147,32 +144,6 @@ export default function ResetPasswordScreen() {
         autoComplete="new-password"
         error={confirmPassword && !passwordsMatch ? "Passwords do not match" : undefined}
       />
-
-      <View style={styles.spacer} />
-      <Button
-        title="Update password"
-        onPress={handleUpdatePassword}
-        loading={isSubmitting}
-        disabled={!canSubmit}
-        fullWidth
-      />
-      <Pressable accessibilityRole="button" onPress={handleSignIn} style={styles.link}>
-        <Text variant="body" color="muted" align="center">
-          Remembered it?{" "}
-          <Text variant="body" weight="bold" color="primaryText">
-            Back to sign in
-          </Text>
-        </Text>
-      </Pressable>
-    </Screen>
+    </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: spacing[6], paddingTop: spacing[4], gap: spacing[5] },
-  code: { gap: spacing[2] },
-  resend: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  field: { gap: spacing[2] },
-  spacer: { flex: 1 },
-  link: { minHeight: 44, justifyContent: "center" },
-});

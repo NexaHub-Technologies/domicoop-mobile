@@ -2,55 +2,61 @@ import React, { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, spacing } from "@/constants/theme";
-import { Button, Card, Icon, Input, Screen, Text, TopBar } from "@/components/ui";
-
+import { sharedStyles as S, spacing } from "@/constants/theme";
+import {
+  Card,
+  FormFields,
+  FormScreen,
+  Icon,
+  Text,
+  validateFields,
+  type FieldSpec,
+} from "@/components/ui";
 import { auth } from "@/lib/api/auth.api";
 import { ApiError } from "@/lib/http";
 
+type Passwords = { current: string; new: string; confirm: string };
+
+const PASSWORD_FIELDS: FieldSpec<Passwords>[] = [
+  {
+    key: "current",
+    kind: "currentPassword",
+    label: "Current password",
+    placeholder: "Enter current password",
+    rules: { required: "Current password is required" },
+  },
+  {
+    key: "new",
+    kind: "password",
+    label: "New password",
+    placeholder: "Enter new password",
+    rules: {
+      required: "New password is required",
+      minLen: [8, "Password must be at least 8 characters"],
+    },
+  },
+  {
+    key: "confirm",
+    kind: "password",
+    label: "Confirm new password",
+    placeholder: "Re-enter new password",
+    rules: {
+      required: "Please confirm your new password",
+      custom: (v, all) => (v !== all.new ? "Passwords do not match" : undefined),
+    },
+  },
+];
+
 export default function ChangePasswordScreen() {
   const router = useRouter();
-  const [isSaving, setIsSaving] = useState(false);
-
-  const [passwords, setPasswords] = useState({
-    current: "",
-    new: "",
-    confirm: "",
-  });
-
-  const [errors, setErrors] = useState<{
-    current?: string;
-    new?: string;
-    confirm?: string;
-  }>({});
-
-  const validateForm = () => {
-    const newErrors: { current?: string; new?: string; confirm?: string } = {};
-
-    if (!passwords.current) {
-      newErrors.current = "Current password is required";
-    }
-
-    if (!passwords.new) {
-      newErrors.new = "New password is required";
-    } else if (passwords.new.length < 8) {
-      newErrors.new = "Password must be at least 8 characters";
-    }
-
-    if (!passwords.confirm) {
-      newErrors.confirm = "Please confirm your new password";
-    } else if (passwords.new !== passwords.confirm) {
-      newErrors.confirm = "Passwords do not match";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+  const { colors } = useTheme();
+  const [passwords, setPasswords] = useState<Passwords>({ current: "", new: "", confirm: "" });
+  const [errors, setErrors] = useState<Partial<Record<keyof Passwords, string>>>({});
 
   const handleSave = async () => {
-    if (!validateForm()) return;
-
-    setIsSaving(true);
+    const next = validateFields(PASSWORD_FIELDS, passwords);
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
 
     try {
       await auth.changePassword(passwords.current, passwords.new);
@@ -71,13 +77,7 @@ export default function ChangePasswordScreen() {
             ? error.message
             : "Your password was not changed. Please try again.";
       Alert.alert("Could not change password", message);
-    } finally {
-      setIsSaving(false);
     }
-  };
-
-  const handleBack = () => {
-    router.back();
   };
 
   const checks = [
@@ -90,78 +90,45 @@ export default function ChangePasswordScreen() {
   ];
 
   return (
-    <Screen
-      keyboard
-      header={<TopBar title="Change password" onBack={handleBack} />}
-      footer={<Button title="Update password" onPress={handleSave} loading={isSaving} fullWidth />}
-      contentStyle={styles.content}
+    <FormScreen
+      title="Change password"
+      stickySubmit
+      submitTitle="Update password"
+      onSubmit={handleSave}
+      contentStyle={{ gap: 14 }}
     >
-      <Text variant="body" color="muted" style={styles.lead}>
+      <Text variant="body" color="muted" style={{ paddingHorizontal: spacing[2] }}>
         Choose a strong password to keep your passbook safe. Use at least 8 characters.
       </Text>
-      <Input
-        label="Current password"
-        placeholder="Enter current password"
-        value={passwords.current}
-        onChangeText={(text) => setPasswords({ ...passwords, current: text })}
-        secureTextEntry
-        textContentType="password"
-        autoComplete="current-password"
-        error={errors.current}
+      <FormFields
+        specs={PASSWORD_FIELDS}
+        values={passwords}
+        errors={errors}
+        onChange={(key, value) => setPasswords((prev) => ({ ...prev, [key]: value }))}
       />
-      <Input
-        label="New password"
-        placeholder="Enter new password"
-        value={passwords.new}
-        onChangeText={(text) => setPasswords({ ...passwords, new: text })}
-        secureTextEntry
-        textContentType="newPassword"
-        autoComplete="new-password"
-        error={errors.new}
-      />
-      <Input
-        label="Confirm new password"
-        placeholder="Re-enter new password"
-        value={passwords.confirm}
-        onChangeText={(text) => setPasswords({ ...passwords, confirm: text })}
-        secureTextEntry
-        textContentType="newPassword"
-        autoComplete="new-password"
-        error={errors.confirm}
-      />
-      <Card style={styles.checks}>
-        {checks.map((check) => (
-          <CheckLine key={check.label} {...check} />
+      <Card style={S.gap2}>
+        {checks.map(({ label, done }) => (
+          <View
+            key={label}
+            accessible
+            accessibilityLabel={`${label}: ${done ? "done" : "not yet"}`}
+            style={[S.rowCenter, S.gap2]}
+          >
+            {done ? (
+              <Icon name="check" size={16} color="kolaText" strokeWidth={2.6} />
+            ) : (
+              <View style={[S.pill, styles.circle, { borderColor: colors.controlLine }]} />
+            )}
+            <Text variant="label" weight="regular" color={done ? "kolaText" : "muted"}>
+              {label}
+            </Text>
+          </View>
         ))}
       </Card>
-    </Screen>
+    </FormScreen>
   );
 }
 
-const CheckLine: React.FC<{ label: string; done: boolean }> = ({ label, done }) => {
-  const { colors } = useTheme();
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${label}: ${done ? "done" : "not yet"}`}
-      style={styles.check}
-    >
-      {done ? (
-        <Icon name="check" size={16} color="kolaText" strokeWidth={2.6} />
-      ) : (
-        <View style={[styles.circle, { borderColor: colors.controlLine }]} />
-      )}
-      <Text variant="label" weight="regular" color={done ? "kolaText" : "muted"}>
-        {label}
-      </Text>
-    </View>
-  );
-};
-
 const styles = StyleSheet.create({
-  content: { gap: 14 },
-  lead: { paddingHorizontal: spacing[2] },
-  checks: { gap: spacing[2] },
-  check: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  circle: { width: 16, height: 16, borderRadius: radius.pill, borderWidth: 2 },
+  circle: { width: 16, height: 16, borderWidth: 2 },
 });

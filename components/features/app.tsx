@@ -1,9 +1,19 @@
-import React, { useEffect, useState } from "react";
-import { LayoutAnimation, Pressable, StyleSheet, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  LayoutAnimation,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { useRouter } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, sharedStyles as S, spacing, type Palette } from "@/constants/theme";
+import { radius, sharedStyles as S, size, spacing, type Palette } from "@/constants/theme";
 import {
   Avatar,
   Badge,
@@ -12,13 +22,17 @@ import {
   CheckRow,
   Icon,
   IconTile,
+  Input,
   KenteStripe,
   ListCard,
   ListRow,
+  Screen,
   Skeleton,
   Switch,
+  TONES,
   Text,
   TextLink,
+  TopBar,
   type IconName,
   type Tone,
 } from "@/components/ui";
@@ -265,14 +279,112 @@ export const ToggleItem = ({
   />
 );
 
-const PROSPECTUS_BARS: (keyof Palette)[] = ["primary", "ochre", "kola", "terracotta"];
+const DOC_BARS: (keyof Palette)[] = ["primary", "ochre", "kola", "terracotta"];
+const DOC_TONES: Tone[] = ["primary", "terracotta", "kola", "ochre"];
 
-export function ProspectusBlocks({ blocks }: { blocks: ProspectusBlock[] }) {
+export type DocumentItem = { id: string | number; title: string; text: string };
+export type DocumentSection = { id: number; title: string; data: DocumentItem[] };
+
+type DocumentScreenProps = {
+  title: string;
+  onBack?: () => void;
+  step?: string;
+  headerExtra?: React.ReactNode;
+  searchable?: boolean;
+  hero?: React.ReactNode;
+  blocks?: ProspectusBlock[];
+  sections?: DocumentSection[];
+  items?: DocumentItem[];
+  agree?: { label: string; onContinue: () => void };
+  after?: React.ReactNode;
+  contentStyle?: StyleProp<ViewStyle>;
+  scrollRef?: React.RefObject<ScrollViewInstance | null>;
+  children?: React.ReactNode;
+};
+
+export function DocumentScreen(p: DocumentScreenProps) {
+  const router = useRouter();
   const { colors } = useTheme();
-  const large = blocks.length === 1;
+  const [agreed, setAgreed] = useState(false);
+  const [query, setQuery] = useState("");
+  const internalRef = useRef<ScrollViewInstance>(null);
+  const ref = p.scrollRef ?? internalRef;
+  const listTop = useRef(0);
+  const sectionTops = useRef<Record<number, number>>({});
+  const [current, setCurrent] = useState(p.sections?.[0]?.id ?? 0);
+
+  const q = query.trim().toLowerCase();
+  const match = (item: DocumentItem) =>
+    !q || item.title.toLowerCase().includes(q) || item.text.toLowerCase().includes(q);
+  const sections = p.sections
+    ?.map((s) => ({ ...s, data: s.data.filter(match) }))
+    .filter((s) => s.data.length);
+  const items = p.items?.filter(match);
+  const large = p.blocks?.length === 1;
+
+  const jumpTo = (id: number) => {
+    setCurrent(id);
+    ref.current?.scrollTo({
+      y: Math.max(0, listTop.current + (sectionTops.current[id] ?? 0) - spacing[3]),
+      animated: true,
+    });
+  };
+
   return (
-    <>
-      {blocks.map((block, index) => {
+    <Screen
+      scrollRef={ref}
+      contentStyle={p.contentStyle}
+      header={
+        <>
+          <TopBar title={p.title} onBack={p.onBack ?? (() => router.back())} right={p.step} />
+          {p.searchable && (
+            <View style={styles.docSearch}>
+              <Input placeholder="Search…" value={query} onChangeText={setQuery} />
+            </View>
+          )}
+          {p.headerExtra}
+          {!!sections?.length && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.chips}
+              contentContainerStyle={styles.chipsContent}
+            >
+              {sections.map((section) => {
+                const selected = section.id === current;
+                return (
+                  <Pressable
+                    key={section.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Go to ${section.title}`}
+                    accessibilityState={{ selected }}
+                    onPress={() => jumpTo(section.id)}
+                    style={[
+                      styles.chip,
+                      { backgroundColor: selected ? colors.ink : colors.surfaceSunken },
+                    ]}
+                  >
+                    <Text variant="label" color={selected ? "sand" : "inkSoft"}>
+                      {section.title}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+        </>
+      }
+      footer={
+        p.agree ? (
+          <>
+            <CheckRow label={p.agree.label} checked={agreed} onChange={setAgreed} />
+            <Button title="Continue" onPress={p.agree.onContinue} disabled={!agreed} fullWidth />
+          </>
+        ) : undefined
+      }
+    >
+      {p.hero}
+      {p.blocks?.map((block, index) => {
         if (block.type === "paragraph") {
           return large && block.text.length < 260 ? (
             <Text key={index} variant="titleMd">
@@ -309,10 +421,7 @@ export function ProspectusBlocks({ blocks }: { blocks: ProspectusBlock[] }) {
               {block.items.map((item, i) => (
                 <Card key={item.term} style={[S.row, styles.definition]}>
                   <View
-                    style={[
-                      styles.bar,
-                      { backgroundColor: colors[PROSPECTUS_BARS[i % PROSPECTUS_BARS.length]] },
-                    ]}
+                    style={[styles.bar, { backgroundColor: colors[DOC_BARS[i % DOC_BARS.length]] }]}
                   />
                   <View style={[S.flex, S.gap1]}>
                     <Text variant="bodyLg" weight="bold">
@@ -371,39 +480,107 @@ export function ProspectusBlocks({ blocks }: { blocks: ProspectusBlock[] }) {
           </Card>
         );
       })}
-    </>
+      {sections && (
+        <View
+          style={{ gap: spacing[6] }}
+          onLayout={(e) => {
+            listTop.current = e.nativeEvent.layout.y;
+          }}
+        >
+          {sections.map((section) => (
+            <View
+              key={section.id}
+              style={{ gap: 10 }}
+              onLayout={(e) => {
+                sectionTops.current[section.id] = e.nativeEvent.layout.y;
+              }}
+            >
+              <Text
+                variant="titleSm"
+                accessibilityRole="header"
+                style={{ paddingHorizontal: spacing[1] }}
+              >
+                {section.id}. {section.title}
+              </Text>
+              {section.data.map((rule, i) => {
+                const tone = TONES[DOC_TONES[i % DOC_TONES.length]];
+                return (
+                  <Card key={rule.id} style={[S.row, styles.definition]}>
+                    <View
+                      style={[S.center, styles.ruleNum, { backgroundColor: colors[tone.fill] }]}
+                    >
+                      <Text
+                        variant="label"
+                        weight="bold"
+                        color={tone.text}
+                        maxFontSizeMultiplier={1.1}
+                      >
+                        {rule.id}
+                      </Text>
+                    </View>
+                    <View style={[S.flex, { gap: 3 }]}>
+                      <Text variant="bodyLg" weight="semibold">
+                        {rule.title}
+                      </Text>
+                      <Text variant="label" weight="regular" color="muted" style={styles.small}>
+                        {rule.text}
+                      </Text>
+                    </View>
+                  </Card>
+                );
+              })}
+            </View>
+          ))}
+        </View>
+      )}
+      {items && (
+        <View>
+          {items.map((item, i) => {
+            const tone = TONES[DOC_TONES[i % DOC_TONES.length]];
+            return (
+              <View
+                key={item.id}
+                style={[
+                  S.row,
+                  styles.policyRow,
+                  i > 0 && [S.borderTop, { borderTopColor: colors.line }],
+                ]}
+              >
+                <View
+                  style={[
+                    S.center,
+                    S.pill,
+                    styles.policyNum,
+                    { backgroundColor: colors[tone.fill] },
+                  ]}
+                >
+                  <Text
+                    variant="caption"
+                    weight="bold"
+                    color={tone.text}
+                    maxFontSizeMultiplier={1.1}
+                  >
+                    {item.id}
+                  </Text>
+                </View>
+                <View style={[S.flex, { gap: 6 }]}>
+                  <Text variant="bodyLg" weight="bold" accessibilityRole="header">
+                    {item.title}
+                  </Text>
+                  <Text variant="body" color="inkSoft">
+                    {item.text}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
+      {p.children}
+      {p.after}
+    </Screen>
   );
 }
-
-export const AgreeFooter = ({
-  label,
-  agreed,
-  onChange,
-  onContinue,
-}: {
-  label: string;
-  agreed: boolean;
-  onChange: (agreed: boolean) => void;
-  onContinue: () => void;
-}) => (
-  <>
-    <CheckRow label={label} checked={agreed} onChange={onChange} />
-    <Button title="Continue" onPress={onContinue} disabled={!agreed} fullWidth />
-  </>
-);
-
-export { PasswordStrength } from "@/components/ui";
-
-export const AuthHeading = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <View style={S.gap2}>
-    <Text variant="titleXl" accessibilityRole="header">
-      {title}
-    </Text>
-    <Text variant="bodyLg" color="muted">
-      {children}
-    </Text>
-  </View>
-);
 
 export function MotifTile({ icon }: { icon: IconName }) {
   const { colors } = useTheme();
@@ -547,6 +724,18 @@ const styles = StyleSheet.create({
   bar: { width: 6, borderRadius: radius.xs },
   small: { lineHeight: 20 },
   tableRow: { paddingVertical: spacing[3], paddingHorizontal: spacing[4] },
+  docSearch: { paddingHorizontal: spacing[4], paddingBottom: spacing[2] },
+  chips: { flexGrow: 0, marginBottom: spacing[3] },
+  chipsContent: { paddingHorizontal: spacing[4], gap: spacing[2] },
+  chip: {
+    minHeight: size.touchMin,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+  },
+  ruleNum: { minWidth: 34, height: 30, paddingHorizontal: 5, borderRadius: radius.sm },
+  policyRow: { gap: 14, paddingVertical: spacing[4] },
+  policyNum: { width: 28, height: 28 },
   motif: { width: 88, height: 88, borderRadius: 28 },
   nightCard: { borderRadius: radius.hero },
   nightBody: { padding: spacing[5], gap: 10 },

@@ -1,13 +1,6 @@
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
+  Pressable,
   StyleSheet,
   View,
   type ScrollViewInstance,
@@ -15,10 +8,12 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
-import { sharedStyles as S } from "@/constants/theme";
+import { useRouter } from "expo-router";
+import { sharedStyles as S, spacing } from "@/constants/theme";
 import { Button, SegmentedControl } from "./controls";
 import { DropdownSelect, Field, Input, PasswordStrength, SignaturePad } from "./forms";
 import { FormHeading, Screen, TopBar } from "./layout";
+import { Text } from "./primitives";
 
 export type FieldOption = { value: string; label: string };
 
@@ -31,21 +26,26 @@ export type FieldRule<T> = {
   custom?: (value: string, values: T) => string | undefined;
 };
 
-type InputKind =
-  | "text"
-  | "email"
-  | "password"
-  | "phone"
-  | "numeric"
-  | "words"
-  | "sentences"
-  | "chars"
-  | "date"
-  | "multiline";
+const INPUT_PRESETS = {
+  email: { keyboardType: "email-address", textContentType: "username", autoComplete: "email" },
+  password: { secureTextEntry: true, textContentType: "newPassword", autoComplete: "new-password" },
+  currentPassword: {
+    secureTextEntry: true,
+    textContentType: "password",
+    autoComplete: "current-password",
+  },
+  phone: { keyboardType: "phone-pad", textContentType: "telephoneNumber", autoComplete: "tel" },
+  numeric: { keyboardType: "numeric" },
+  words: { autoCapitalize: "words" },
+  sentences: { autoCapitalize: "sentences" },
+  chars: { autoCapitalize: "characters" },
+  date: { keyboardType: "numbers-and-punctuation" },
+  multiline: { multiline: true, autoCapitalize: "sentences" },
+} satisfies Record<string, Partial<TextInputProps>>;
 
 export type FieldSpec<T extends object> = {
   key: Extract<keyof T, string>;
-  kind?: InputKind | "select" | "segmented" | "signature" | "custom";
+  kind?: keyof typeof INPUT_PRESETS | "text" | "select" | "segmented" | "signature" | "custom";
   label?: string;
   placeholder?: string;
   helper?: string;
@@ -70,133 +70,103 @@ export const field = <T extends object>(
   opts?: Omit<FieldSpec<T>, "key" | "label" | "placeholder">,
 ): FieldSpec<T> => ({ key, label, placeholder, ...opts });
 
-const INPUT_PRESETS: Partial<Record<InputKind, Partial<TextInputProps>>> = {
-  email: { keyboardType: "email-address", textContentType: "username", autoComplete: "email" },
-  password: { textContentType: "newPassword", autoComplete: "new-password" },
-  phone: { keyboardType: "phone-pad", textContentType: "telephoneNumber", autoComplete: "tel" },
-  numeric: { keyboardType: "numeric" },
-  words: { autoCapitalize: "words" },
-  sentences: { autoCapitalize: "sentences" },
-  chars: { autoCapitalize: "characters" },
-  date: { keyboardType: "numbers-and-punctuation" },
-  multiline: { multiline: true, autoCapitalize: "sentences" },
-};
-
 export function validateFields<T extends object>(
   specs: readonly FieldSpec<T>[],
   values: T,
 ): Partial<Record<Extract<keyof T, string>, string>> {
   const errors: Partial<Record<Extract<keyof T, string>, string>> = {};
-  const record = values as Record<string, unknown>;
-  for (const spec of specs) {
-    const r = spec.rules;
+  const rec = values as Record<string, unknown>;
+  for (const { key, rules: r } of specs) {
     if (!r) continue;
-    const raw = typeof record[spec.key] === "string" ? (record[spec.key] as string) : "";
+    const raw = typeof rec[key] === "string" ? (rec[key] as string) : "";
     const val = r.trim ? raw.trim() : raw;
-    let err: string | undefined;
-    if (r.required && !val) err = r.required;
-    else if (r.email && !val.includes("@")) err = r.email;
-    else if (r.isoDate) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) err = r.isoDate[0];
-      else if (Number.isNaN(Date.parse(val))) err = r.isoDate[1];
-    } else if (r.minLen && val.length < r.minLen[0]) err = r.minLen[1];
-    if (!err && r.custom) err = r.custom(raw, values);
-    if (err) errors[spec.key] = err;
+    const err =
+      (r.required && !val && r.required) ||
+      (r.email && !val.includes("@") && r.email) ||
+      (r.isoDate &&
+        (!/^\d{4}-\d{2}-\d{2}$/.test(val)
+          ? r.isoDate[0]
+          : Number.isNaN(Date.parse(val)) && r.isoDate[1])) ||
+      (r.minLen && val.length < r.minLen[0] && r.minLen[1]) ||
+      r.custom?.(raw, values);
+    if (err) errors[key] = err;
   }
   return errors;
 }
 
-type WizardScroll = { onBeginSigning: () => void; onEndSigning: () => void };
-const WizardScrollContext = createContext<WizardScroll | null>(null);
-export const useWizardScroll = () => useContext(WizardScrollContext);
+const ScrollLockContext = createContext<((locked: boolean) => void) | null>(null);
 
-export function FormFields<T extends object>({
-  specs,
-  values,
-  errors,
-  onChange,
-  onBeginSigning,
-  onEndSigning,
-}: {
+export function FormFields<T extends object>(p: {
   specs: readonly FieldSpec<T>[];
   values: T;
   errors?: Partial<Record<string, string>>;
   onChange: (key: Extract<keyof T, string>, value: string) => void;
-  onBeginSigning?: () => void;
-  onEndSigning?: () => void;
 }) {
-  const scroll = useWizardScroll();
-  const record = values as Record<string, unknown>;
-  const begin = onBeginSigning ?? scroll?.onBeginSigning;
-  const end = onEndSigning ?? scroll?.onEndSigning;
-
+  const setLocked = useContext(ScrollLockContext);
+  const rec = p.values as Record<string, unknown>;
   return (
     <>
-      {specs.map((s) => {
-        const value = typeof record[s.key] === "string" ? (record[s.key] as string) : "";
-        const error = errors?.[s.key];
-        const update = (v: string) => onChange(s.key, v);
+      {p.specs.map((s) => {
+        const value = typeof rec[s.key] === "string" ? (rec[s.key] as string) : "";
+        const error = p.errors?.[s.key];
+        const update = (v: string) => p.onChange(s.key, v);
+        const base = { label: s.label, error, helper: s.helper };
 
-        if (s.kind === "custom") {
+        if (s.kind === "custom")
           return (
             <React.Fragment key={s.key}>
               {s.render?.({ value, error, onChange: update })}
             </React.Fragment>
           );
-        }
-        if (s.kind === "select") {
+        if (s.kind === "select")
           return (
             <DropdownSelect
               key={s.key}
+              {...base}
               label={s.label ?? ""}
               value={value}
               options={s.options ?? []}
               placeholder={s.placeholder}
-              error={error}
-              helper={s.helper}
               onSelect={(v) => {
                 update(v);
                 s.onSelect?.(v);
               }}
             />
           );
-        }
-        if (s.kind === "segmented") {
+        if (s.kind === "segmented")
           return (
-            <Field key={s.key} label={s.label} error={error} helper={s.helper}>
+            <Field key={s.key} {...base}>
               <SegmentedControl options={s.options ?? []} value={value} onChange={update} />
             </Field>
           );
-        }
-        if (s.kind === "signature") {
+        if (s.kind === "signature")
           return (
             <SignaturePad
               key={s.key}
-              label={s.label}
+              {...base}
               value={value || null}
               testID={s.testID}
-              helper={s.helper}
-              error={error}
               onChange={(sig) => update(sig ?? "")}
-              onBegin={begin}
-              onEnd={end}
+              onBegin={() => setLocked?.(true)}
+              onEnd={() => setLocked?.(false)}
             />
           );
-        }
+
+        const preset =
+          s.kind && s.kind in INPUT_PRESETS
+            ? INPUT_PRESETS[s.kind as keyof typeof INPUT_PRESETS]
+            : undefined;
         const input = (
           <Input
             key={s.key}
-            {...INPUT_PRESETS[(s.kind ?? "text") as InputKind]}
-            label={s.label}
+            {...preset}
+            {...base}
             placeholder={s.placeholder}
             value={value}
             onChangeText={update}
-            secureTextEntry={s.kind === "password"}
             numberOfLines={s.numberOfLines}
             testID={s.testID}
             editable={s.editable}
-            helper={s.helper}
-            error={error}
           />
         );
         return s.kind === "password" && s.strength ? (
@@ -212,22 +182,7 @@ export function FormFields<T extends object>({
   );
 }
 
-export function WizardScreen({
-  topTitle,
-  topRight,
-  step,
-  totalSteps,
-  title,
-  subtitle,
-  onBack,
-  onNext,
-  onSubmit,
-  submitTitle = "Submit",
-  submitting = false,
-  finalFooter,
-  contentStyle,
-  children,
-}: {
+export function WizardScreen(p: {
   topTitle: string;
   topRight?: React.ReactNode;
   step: number;
@@ -243,59 +198,133 @@ export function WizardScreen({
   contentStyle?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) {
-  const [signingStep, setSigningStep] = useState<number | null>(null);
+  const [lockedStep, setLockedStep] = useState<number | null>(null);
+  const setLocked = useCallback((v: boolean) => setLockedStep(v ? p.step : null), [p.step]);
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const onBeginSigning = useCallback(() => setSigningStep(step), [step]);
-  const onEndSigning = useCallback(() => setSigningStep(null), []);
-  const scrollCtx = useMemo(
-    () => ({ onBeginSigning, onEndSigning }),
-    [onBeginSigning, onEndSigning],
-  );
-
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [step]);
+  }, [p.step]);
 
-  const isLast = step >= totalSteps;
-  const footer =
-    isLast && finalFooter ? (
-      finalFooter
-    ) : (
-      <View style={styles.footer}>
-        {step > 1 && (
-          <Button title="Back" onPress={onBack} variant="secondary" style={styles.back} />
-        )}
-        {isLast && onSubmit ? (
-          <Button title={submitTitle} onPress={onSubmit} loading={submitting} style={styles.next} />
-        ) : (
-          <Button title="Continue" onPress={onNext} style={styles.next} />
-        )}
-      </View>
-    );
-
+  const isLast = p.step >= p.totalSteps;
+  const useSubmit = isLast && p.onSubmit;
   return (
-    <WizardScrollContext.Provider value={scrollCtx}>
+    <ScrollLockContext.Provider value={setLocked}>
       <Screen
         keyboard
         scrollRef={scrollRef}
-        scrollEnabled={signingStep !== step}
-        header={<TopBar title={topTitle} onBack={onBack} right={topRight} />}
-        contentStyle={contentStyle}
-        footer={footer}
+        scrollEnabled={lockedStep !== p.step}
+        header={<TopBar title={p.topTitle} onBack={p.onBack} right={p.topRight} />}
+        contentStyle={p.contentStyle}
+        footer={
+          isLast && p.finalFooter ? (
+            p.finalFooter
+          ) : (
+            <View style={[S.row, { gap: 10 }]}>
+              {p.step > 1 && (
+                <Button title="Back" onPress={p.onBack} variant="secondary" style={S.flex} />
+              )}
+              <Button
+                title={useSubmit ? (p.submitTitle ?? "Submit") : "Continue"}
+                onPress={useSubmit ? p.onSubmit! : p.onNext}
+                loading={useSubmit ? p.submitting : false}
+                style={{ flex: 2 }}
+              />
+            </View>
+          )
+        }
       >
         <FormHeading
-          title={title}
-          subtitle={subtitle}
-          step={{ current: step, total: totalSteps }}
+          title={p.title}
+          subtitle={p.subtitle}
+          step={{ current: p.step, total: p.totalSteps }}
         />
-        {children}
+        {p.children}
       </Screen>
-    </WizardScrollContext.Provider>
+    </ScrollLockContext.Provider>
+  );
+}
+
+export function FormScreen(p: {
+  title?: string;
+  header?: React.ReactNode;
+  onBack?: () => void;
+  auth?: boolean;
+  lead?: React.ReactNode;
+  heading?: string;
+  subtitle?: React.ReactNode;
+  contentStyle?: StyleProp<ViewStyle>;
+  submitTitle?: string;
+  onSubmit?: () => Promise<void> | void;
+  submitDisabled?: boolean;
+  stickySubmit?: boolean;
+  afterSubmit?: React.ReactNode;
+  bottomLink?: { prompt: string; action: string; onPress: () => void };
+  children?: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const handleSubmit = async () => {
+    if (!p.onSubmit || busy) return;
+    setBusy(true);
+    try {
+      await p.onSubmit();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const submitBtn = p.submitTitle ? (
+    <Button
+      title={p.submitTitle}
+      onPress={handleSubmit}
+      loading={busy}
+      disabled={p.submitDisabled}
+      fullWidth
+    />
+  ) : null;
+
+  return (
+    <Screen
+      keyboard
+      header={
+        p.header ?? <TopBar title={p.title ?? ""} onBack={p.onBack ?? (() => router.back())} />
+      }
+      footer={p.stickySubmit ? submitBtn : undefined}
+      contentStyle={[p.auth && styles.authContent, p.contentStyle]}
+    >
+      {p.lead}
+      {p.heading && (
+        <View style={S.gap2}>
+          <Text variant="titleXl" accessibilityRole="header">
+            {p.heading}
+          </Text>
+          {p.subtitle != null && (
+            <Text variant="bodyLg" color="muted">
+              {p.subtitle}
+            </Text>
+          )}
+        </View>
+      )}
+      {p.children}
+      {!p.stickySubmit && submitBtn}
+      {p.afterSubmit}
+      {p.bottomLink && (
+        <>
+          <View style={S.flex} />
+          <Pressable accessibilityRole="button" onPress={p.bottomLink.onPress} style={styles.link}>
+            <Text variant="body" color="muted" align="center">
+              {p.bottomLink.prompt}{" "}
+              <Text variant="body" weight="bold" color="primaryText">
+                {p.bottomLink.action}
+              </Text>
+            </Text>
+          </Pressable>
+        </>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  footer: { flexDirection: "row", gap: 10 },
-  back: { flex: 1 },
-  next: { flex: 2 },
+  authContent: { paddingHorizontal: spacing[6], paddingTop: spacing[4], gap: spacing[5] },
+  link: { minHeight: 44, justifyContent: "center" },
 });

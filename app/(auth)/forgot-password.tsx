@@ -1,10 +1,8 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { spacing } from "@/constants/theme";
-import { AuthHeading, MotifTile } from "@/components/features/app";
-import { Button, Input, Screen, Text, TopBar } from "@/components/ui";
-
+import { MotifTile } from "@/components/features/app";
+import { FormScreen, Input } from "@/components/ui";
 import { auth } from "@/lib/api/auth.api";
 import { ApiError } from "@/lib/http";
 
@@ -12,14 +10,11 @@ export default function ForgotPasswordScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(params.email ?? "");
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | undefined>(undefined);
-
+  const [error, setError] = useState<string | undefined>();
   const trimmedEmail = email.trim();
 
   const handleSendResetCode = async () => {
     setError(undefined);
-    setIsLoading(true);
     try {
       await auth.requestPasswordReset(trimmedEmail);
     } catch (err) {
@@ -29,26 +24,26 @@ export default function ForgotPasswordScreen() {
         setError(err.message);
         return;
       }
-    } finally {
-      setIsLoading(false);
     }
     router.push({ pathname: "/reset-password", params: { email: trimmedEmail } });
   };
 
-  const handleSignIn = () => {
-    router.push("/sign-in");
-  };
-
   return (
-    <Screen
-      keyboard
-      header={<TopBar title="" onBack={() => router.back()} />}
-      contentStyle={styles.content}
+    <FormScreen
+      auth
+      lead={<MotifTile icon="lock" />}
+      heading="Forgot password?"
+      subtitle="Enter your email and we’ll send you a 6-digit reset code."
+      contentStyle={{ paddingTop: spacing[6] }}
+      submitTitle="Send reset code"
+      submitDisabled={!trimmedEmail}
+      onSubmit={handleSendResetCode}
+      bottomLink={{
+        prompt: "Remembered it?",
+        action: "Back to sign in",
+        onPress: () => router.push("/sign-in"),
+      }}
     >
-      <MotifTile icon="lock" />
-      <AuthHeading title="Forgot password?">
-        Enter your email and we’ll send you a 6-digit reset code.
-      </AuthHeading>
       <Input
         label="Email address"
         placeholder="name@email.com"
@@ -62,28 +57,6 @@ export default function ForgotPasswordScreen() {
         autoComplete="email"
         error={error}
       />
-      <Button
-        title="Send reset code"
-        onPress={handleSendResetCode}
-        loading={isLoading}
-        disabled={!trimmedEmail}
-        fullWidth
-      />
-      <View style={styles.spacer} />
-      <Pressable accessibilityRole="button" onPress={handleSignIn} style={styles.link}>
-        <Text variant="body" color="muted" align="center">
-          Remembered it?{" "}
-          <Text variant="body" weight="bold" color="primaryText">
-            Back to sign in
-          </Text>
-        </Text>
-      </Pressable>
-    </Screen>
+    </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: spacing[6], paddingTop: spacing[6], gap: spacing[5] },
-  spacer: { flex: 1 },
-  link: { minHeight: 44, justifyContent: "center" },
-});
