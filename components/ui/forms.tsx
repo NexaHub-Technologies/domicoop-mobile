@@ -28,6 +28,7 @@ import {
   size as sizes,
   spacing,
   textStyles,
+  type Palette,
 } from "@/constants/theme";
 import { loanTypes } from "@/constants/loans";
 import type { LoanType } from "@/lib/types/loans";
@@ -35,7 +36,7 @@ import { Icon, type IconName } from "./Icon";
 import { Avatar, IconTile, Text } from "./primitives";
 import { Button, IconButton, TextLink } from "./controls";
 
-function Field({
+export function Field({
   label,
   labelId,
   header,
@@ -767,6 +768,52 @@ export const SignaturePad: React.FC<SignaturePadProps> = React.memo(function Sig
   );
 });
 
+const STRENGTH_LOOK: Record<
+  "weak" | "medium" | "strong",
+  { label: string; bars: number; fill: keyof Palette; text: keyof Palette }
+> = {
+  weak: { label: "Weak", bars: 1, fill: "terracotta", text: "terracottaText" },
+  medium: { label: "Medium", bars: 2, fill: "ochre", text: "ochreText" },
+  strong: { label: "Strong", bars: 3, fill: "kola", text: "kolaText" },
+};
+
+export function PasswordStrength({ password }: { password: string }) {
+  const { colors } = useTheme();
+  if (!password) return null;
+  const score = [
+    password.length >= 8,
+    password.length >= 12,
+    /[a-z]/.test(password),
+    /[A-Z]/.test(password),
+    /[0-9]/.test(password),
+    /[^a-zA-Z0-9]/.test(password),
+  ].filter(Boolean).length;
+  const look = STRENGTH_LOOK[score <= 2 ? "weak" : score <= 4 ? "medium" : "strong"];
+  return (
+    <View
+      style={[S.rowCenter, S.gap3]}
+      accessible
+      accessibilityLabel={`Password strength: ${look.label}`}
+    >
+      <View style={[S.flex, S.row, S.gap1]}>
+        {[1, 2, 3].map((b) => (
+          <View
+            key={b}
+            style={[
+              S.flex,
+              styles.strengthBar,
+              { backgroundColor: b <= look.bars ? colors[look.fill] : colors.line },
+            ]}
+          />
+        ))}
+      </View>
+      <Text variant="caption" weight="semibold" color={look.text}>
+        {look.label}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   inputBox: {
     minHeight: sizes.inputHeight,
@@ -820,4 +867,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
   },
   sigHint: { color: lightColors.muted },
+  strengthBar: { height: 6, borderRadius: 3 },
 });

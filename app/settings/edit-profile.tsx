@@ -8,17 +8,16 @@ import {
   Avatar,
   Button,
   Card,
+  FormFields,
   Icon,
-  Input,
+  InfoModal,
+  PasswordModal,
   Screen,
   Skeleton,
   Text,
   TopBar,
-  DropdownSelect,
-  InfoModal,
-  PasswordModal,
+  field,
 } from "@/components/ui";
-
 import { PROFILE_QUERY_KEY, useProfile } from "@/hooks/useProfile";
 import { auth } from "@/lib/api/auth.api";
 import { members } from "@/lib/api/members.api";
@@ -34,6 +33,23 @@ type FormState = {
   bank_account: string;
   next_of_kin: string;
 };
+
+const f = field<FormState>;
+
+const PERSONAL_FIELDS = [
+  f("full_name", "Full name", "Enter your full name", { kind: "words" }),
+  f("phone", "Phone number", "+234 801 234 5678", { kind: "phone" }),
+  f("address", "Address", "Enter your address", { kind: "multiline" }),
+  f("next_of_kin", "Next of kin", "Name – phone number", {
+    kind: "words",
+    helper: "We call this person in an emergency",
+  }),
+];
+
+const BANK_FIELDS = [
+  f("bank_code", "Bank", "Select your bank", { kind: "select", options: NIGERIAN_BANKS }),
+  f("bank_account", "Account number", "1234567890", { kind: "numeric", helper: "10 digits" }),
+];
 
 export default function EditProfileScreen() {
   const router = useRouter();
@@ -60,7 +76,18 @@ export default function EditProfileScreen() {
     next_of_kin: draft.next_of_kin ?? member?.next_of_kin ?? "",
   };
 
-  const update = (patch: Partial<FormState>) => setDraft((prev) => ({ ...prev, ...patch }));
+  const handleFieldChange = (key: keyof FormState, value: string) => {
+    if (key === "bank_code") {
+      const bank = NIGERIAN_BANKS.find((b) => b.value === value);
+      setDraft((prev) => ({
+        ...prev,
+        bank_code: value,
+        bank_name: bank?.label ?? formData.bank_name,
+      }));
+    } else {
+      setDraft((prev) => ({ ...prev, [key]: value }));
+    }
+  };
 
   const handleSave = async (confirmToken?: string) => {
     setIsSaving(true);
@@ -126,60 +153,14 @@ export default function EditProfileScreen() {
           <Text variant="titleSm" accessibilityRole="header">
             Personal information
           </Text>
-          <Input
-            label="Full name"
-            placeholder="Enter your full name"
-            value={formData.full_name}
-            onChangeText={(full_name) => update({ full_name })}
-            autoCapitalize="words"
-          />
-          <Input
-            label="Phone number"
-            placeholder="+234 801 234 5678"
-            value={formData.phone}
-            onChangeText={(phone) => update({ phone })}
-            keyboardType="phone-pad"
-          />
-          <Input
-            label="Address"
-            placeholder="Enter your address"
-            value={formData.address}
-            onChangeText={(address) => update({ address })}
-            autoCapitalize="sentences"
-            multiline
-          />
-          <Input
-            label="Next of kin"
-            placeholder="Name – phone number"
-            value={formData.next_of_kin}
-            onChangeText={(next_of_kin) => update({ next_of_kin })}
-            autoCapitalize="words"
-            helper="We call this person in an emergency"
-          />
+          <FormFields specs={PERSONAL_FIELDS} values={formData} onChange={handleFieldChange} />
         </Card>
 
         <Card style={styles.card}>
           <Text variant="titleSm" accessibilityRole="header">
             Bank details
           </Text>
-          <DropdownSelect
-            label="Bank"
-            value={formData.bank_code}
-            options={NIGERIAN_BANKS}
-            onSelect={(bank_code) => {
-              const bank = NIGERIAN_BANKS.find((b) => b.value === bank_code);
-              update({ bank_code, bank_name: bank?.label ?? formData.bank_name });
-            }}
-            placeholder="Select your bank"
-          />
-          <Input
-            label="Account number"
-            placeholder="1234567890"
-            value={formData.bank_account}
-            onChangeText={(bank_account) => update({ bank_account })}
-            keyboardType="numeric"
-            helper="10 digits"
-          />
+          <FormFields specs={BANK_FIELDS} values={formData} onChange={handleFieldChange} />
           <View style={styles.note}>
             <Icon name="lock" size={16} color="muted" />
             <Text variant="caption" color="muted" style={styles.noteText}>

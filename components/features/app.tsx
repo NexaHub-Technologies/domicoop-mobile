@@ -392,51 +392,7 @@ export const AgreeFooter = ({
   </>
 );
 
-const STRENGTH_LOOK: Record<
-  "weak" | "medium" | "strong",
-  { label: string; bars: number; fill: keyof Palette; text: keyof Palette }
-> = {
-  weak: { label: "Weak", bars: 1, fill: "terracotta", text: "terracottaText" },
-  medium: { label: "Medium", bars: 2, fill: "ochre", text: "ochreText" },
-  strong: { label: "Strong", bars: 3, fill: "kola", text: "kolaText" },
-};
-
-export function PasswordStrength({ password }: { password: string }) {
-  const { colors } = useTheme();
-  if (!password) return null;
-  const score = [
-    password.length >= 8,
-    password.length >= 12,
-    /[a-z]/.test(password),
-    /[A-Z]/.test(password),
-    /[0-9]/.test(password),
-    /[^a-zA-Z0-9]/.test(password),
-  ].filter(Boolean).length;
-  const look = STRENGTH_LOOK[score <= 2 ? "weak" : score <= 4 ? "medium" : "strong"];
-  return (
-    <View
-      style={[S.rowCenter, S.gap3]}
-      accessible
-      accessibilityLabel={`Password strength: ${look.label}`}
-    >
-      <View style={[S.flex, S.row, S.gap1]}>
-        {[1, 2, 3].map((b) => (
-          <View
-            key={b}
-            style={[
-              S.flex,
-              styles.strengthBar,
-              { backgroundColor: b <= look.bars ? colors[look.fill] : colors.line },
-            ]}
-          />
-        ))}
-      </View>
-      <Text variant="caption" weight="semibold" color={look.text}>
-        {look.label}
-      </Text>
-    </View>
-  );
-}
+export { PasswordStrength } from "@/components/ui";
 
 export const AuthHeading = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <View style={S.gap2}>
@@ -591,7 +547,6 @@ const styles = StyleSheet.create({
   bar: { width: 6, borderRadius: radius.xs },
   small: { lineHeight: 20 },
   tableRow: { paddingVertical: spacing[3], paddingHorizontal: spacing[4] },
-  strengthBar: { height: 6, borderRadius: 3 },
   motif: { width: 88, height: 88, borderRadius: 28 },
   nightCard: { borderRadius: radius.hero },
   nightBody: { padding: spacing[5], gap: 10 },
