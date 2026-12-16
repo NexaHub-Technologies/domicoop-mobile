@@ -25,5 +25,10 @@ export const BottomBar: React.FC<{ children: React.ReactNode }> = ({ children })
 };
 
 const styles = StyleSheet.create({
-  bar: { borderTopWidth: 1, paddingTop: spacing[4], paddingHorizontal: spacing[4], gap: spacing[3] },
+  bar: {
+    borderTopWidth: 1,
+    paddingTop: spacing[4],
+    paddingHorizontal: spacing[4],
+    gap: spacing[3],
+  },
 });

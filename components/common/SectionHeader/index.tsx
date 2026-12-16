@@ -30,7 +30,12 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({ title, action, not
 );
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing[3] },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing[3],
+  },
   title: { flexShrink: 1 },
   // The line stays short; hitSlop on the link keeps it easy to tap.
   link: { minHeight: 28 },

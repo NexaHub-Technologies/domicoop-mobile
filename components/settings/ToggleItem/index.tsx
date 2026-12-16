@@ -29,6 +29,8 @@ export const ToggleItem: React.FC<ToggleItemProps> = ({
     iconTone={iconTone}
     title={label}
     subtitle={subtitle}
-    trailing={<Switch value={value} onValueChange={onValueChange} label={label} disabled={disabled} />}
+    trailing={
+      <Switch value={value} onValueChange={onValueChange} label={label} disabled={disabled} />
+    }
   />
 );

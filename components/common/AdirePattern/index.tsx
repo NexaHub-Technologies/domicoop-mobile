@@ -22,7 +22,13 @@ export const AdirePattern: React.FC<AdirePatternProps> = ({ tile = 44, style }) 
     <View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
       <Svg width="100%" height="100%">
         <Defs>
-          <Pattern id={id} width={tile} height={tile} patternUnits="userSpaceOnUse" viewBox="0 0 44 44">
+          <Pattern
+            id={id}
+            width={tile}
+            height={tile}
+            patternUnits="userSpaceOnUse"
+            viewBox="0 0 44 44"
+          >
             <Circle cx={22} cy={22} r={9} {...line} />
             <Circle cx={22} cy={22} r={3} fill={colors.adireLine} />
             <Path d="M0 0L8 8M44 0L36 8M0 44L8 36M44 44L36 36" {...line} />

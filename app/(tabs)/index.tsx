@@ -106,7 +106,10 @@ export default function DashboardScreen() {
             </Card>
           )}
           {latest && (
-            <AnnouncementStrip title={latest.title} onPress={() => router.push(announcementHref(latest))} />
+            <AnnouncementStrip
+              title={latest.title}
+              onPress={() => router.push(announcementHref(latest))}
+            />
           )}
         </View>
       </Screen>

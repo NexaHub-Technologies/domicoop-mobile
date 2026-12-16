@@ -40,7 +40,9 @@ export type ApiDashboardSummary = Omit<
   DashboardSummary,
   "total_savings" | "owed_back" | "recent_transactions" | "announcements"
 > &
-  Partial<Pick<DashboardSummary, "total_savings" | "owed_back" | "recent_transactions" | "announcements">>;
+  Partial<
+    Pick<DashboardSummary, "total_savings" | "owed_back" | "recent_transactions" | "announcements">
+  >;
 
 export const transformDashboardSummary = (raw: ApiDashboardSummary): DashboardSummary => ({
   ...raw,

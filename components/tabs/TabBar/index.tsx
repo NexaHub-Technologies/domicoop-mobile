@@ -38,7 +38,11 @@ export const TabBar: React.FC<BottomTabBarProps> = ({ state, emitter, navigateTo
         const tint = focused ? "primaryText" : "muted";
 
         const onPress = () => {
-          const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+          const event = emitter.emit({
+            type: "tabPress",
+            target: route.key,
+            canPreventDefault: true,
+          });
           if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         };
 
@@ -51,12 +55,7 @@ export const TabBar: React.FC<BottomTabBarProps> = ({ state, emitter, navigateTo
             onPress={onPress}
             style={styles.tab}
           >
-            <View
-              style={[
-                styles.tabContent,
-                focused && { backgroundColor: colors.primaryTint },
-              ]}
-            >
+            <View style={[styles.tabContent, focused && { backgroundColor: colors.primaryTint }]}>
               <View style={styles.pill}>
                 <Icon name={tab.icon} color={tint} />
               </View>
@@ -78,7 +77,12 @@ export const TabBar: React.FC<BottomTabBarProps> = ({ state, emitter, navigateTo
 };
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", borderTopWidth: 1, paddingTop: spacing[2], paddingHorizontal: spacing[2] },
+  bar: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    paddingTop: spacing[2],
+    paddingHorizontal: spacing[2],
+  },
   tab: { flex: 1, alignItems: "center" },
   tabContent: {
     width: "100%",

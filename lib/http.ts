@@ -1,8 +1,7 @@
 import Constants from "expo-constants";
 import { session } from "./session";
 
-const BASE_URL =
-  Constants.expoConfig?.extra?.apiBaseUrl || process.env.EXPO_PUBLIC_API_BASE_URL;
+const BASE_URL = Constants.expoConfig?.extra?.apiBaseUrl || process.env.EXPO_PUBLIC_API_BASE_URL;
 
 if (!BASE_URL) {
   console.error("ERROR: EXPO_PUBLIC_API_BASE_URL is not defined.");
@@ -73,14 +72,19 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const isJson = res.headers.get("content-type")?.includes("application/json");
   if (!isJson) {
     const text = await res.text();
-    if (!res.ok) throw new ApiError(res.status, text.trim() || `Request failed: ${res.status}`, text);
+    if (!res.ok)
+      throw new ApiError(res.status, text.trim() || `Request failed: ${res.status}`, text);
     return text as unknown as T;
   }
 
   const data = (await res.json()) as T;
   if (!res.ok) {
     const err = data as { message?: string; error?: string } | null;
-    throw new ApiError(res.status, err?.message || err?.error || `Request failed: ${res.status}`, data);
+    throw new ApiError(
+      res.status,
+      err?.message || err?.error || `Request failed: ${res.status}`,
+      data,
+    );
   }
   return data;
 }

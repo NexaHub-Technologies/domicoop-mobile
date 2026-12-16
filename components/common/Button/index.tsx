@@ -1,11 +1,19 @@
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, size as sizes, spacing, type Palette } from "@/constants/theme";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { Text } from "@/components/common/Text";
 
-type ButtonVariant = "primary" | "secondary" | "night" | "danger" | "terracotta" | "onPrimary" | "ghost";
+type ButtonVariant =
+  "primary" | "secondary" | "night" | "danger" | "terracotta" | "onPrimary" | "ghost";
 
 interface ButtonProps {
   title: string;
@@ -26,7 +34,10 @@ interface ButtonProps {
   testID?: string;
 }
 
-const VARIANTS: Record<ButtonVariant, { fill: keyof Palette | null; text: keyof Palette; border?: keyof Palette }> = {
+const VARIANTS: Record<
+  ButtonVariant,
+  { fill: keyof Palette | null; text: keyof Palette; border?: keyof Palette }
+> = {
   primary: { fill: "primary", text: "onPrimary" },
   secondary: { fill: "surface", text: "ink", border: "line" },
   night: { fill: "night", text: "onNight" },
@@ -107,7 +118,12 @@ const styles = StyleSheet.create({
   fullWidth: { width: "100%" },
   pressed: { opacity: 0.85 },
   inactive: { opacity: 0.45 },
-  content: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing[2] },
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing[2],
+  },
   text: { fontSize: 16, lineHeight: 22, flexShrink: 1 },
   smallText: { fontSize: 14, lineHeight: 20, flexShrink: 1 },
 });

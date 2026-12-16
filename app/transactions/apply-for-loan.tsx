@@ -25,7 +25,12 @@ import { LoanPlanCard } from "@/components/loans/LoanPlanCard";
 import { ScheduleCard } from "@/components/loans/ScheduleCard";
 import { SuccessModal } from "@/components/modals/SuccessModal";
 import { InfoModal } from "@/components/modals/InfoModal";
-import { loanConfig, calculateLoan, buildSchedulePreview, getLoanTypeConfig } from "@/constants/loans";
+import {
+  loanConfig,
+  calculateLoan,
+  buildSchedulePreview,
+  getLoanTypeConfig,
+} from "@/constants/loans";
 import { useProfile } from "@/hooks/useProfile";
 import { loansApi, LoanApplicationRejection, type LoanGuarantorInput } from "@/lib/api/loans.api";
 import type { LoanType, InsufficientContributionsError } from "@/lib/types/loans";
@@ -37,10 +42,22 @@ const TOTAL_STEPS = 5;
 const MIN_PURPOSE_LENGTH = 10;
 
 const STEPS: Record<Step, { title: string; subtitle: string }> = {
-  1: { title: "How much, and what for?", subtitle: "The Credit Committee reviews each request against your savings and standing." },
-  2: { title: "Your details", subtitle: "Check the address and bank account that go on your loan bond." },
-  3: { title: "Terms & repayment", subtitle: "Choose how long you need, then check your monthly plan." },
-  4: { title: "Your three guarantors", subtitle: "Each guarantor gives their details and signs on this phone." },
+  1: {
+    title: "How much, and what for?",
+    subtitle: "The Credit Committee reviews each request against your savings and standing.",
+  },
+  2: {
+    title: "Your details",
+    subtitle: "Check the address and bank account that go on your loan bond.",
+  },
+  3: {
+    title: "Terms & repayment",
+    subtitle: "Choose how long you need, then check your monthly plan.",
+  },
+  4: {
+    title: "Your three guarantors",
+    subtitle: "Each guarantor gives their details and signs on this phone.",
+  },
   5: { title: "Review & sign bond", subtitle: "Check everything, then sign your borrower bond." },
 };
 
@@ -82,7 +99,11 @@ export default function ApplyForLoanScreen() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
-  const [alertModal, setAlertModal] = useState<{ tone: Tone; title: string; message: string } | null>(null);
+  const [alertModal, setAlertModal] = useState<{
+    tone: Tone;
+    title: string;
+    message: string;
+  } | null>(null);
 
   const address = applicantEdits.address ?? profile?.address ?? "";
   const phone = applicantEdits.phone ?? profile?.phone ?? "";
@@ -90,7 +111,10 @@ export default function ApplyForLoanScreen() {
   const bankAccount = profile?.bank_account ?? "";
 
   const principal = parseNairaInput(amount) || 0;
-  const loanDetails = useMemo(() => calculateLoan(principal, term, interestRate), [principal, term, interestRate]);
+  const loanDetails = useMemo(
+    () => calculateLoan(principal, term, interestRate),
+    [principal, term, interestRate],
+  );
   const schedule = useMemo(
     () => (principal > 0 ? buildSchedulePreview(principal, term, interestRate) : []),
     [principal, term, interestRate],
@@ -114,8 +138,10 @@ export default function ApplyForLoanScreen() {
     (target: Step): boolean => {
       const next: Record<string, string | undefined> = {};
       if (target === 1) {
-        if (!amount || principal < minAmount) next.amount = `Minimum loan amount is ₦${minAmount.toLocaleString()}`;
-        else if (principal > maxAmount) next.amount = `Maximum loan amount is ₦${maxAmount.toLocaleString()}`;
+        if (!amount || principal < minAmount)
+          next.amount = `Minimum loan amount is ₦${minAmount.toLocaleString()}`;
+        else if (principal > maxAmount)
+          next.amount = `Maximum loan amount is ₦${maxAmount.toLocaleString()}`;
         if (!type) next.type = "Please select a loan type";
         if (purpose.trim().length < MIN_PURPOSE_LENGTH) {
           next.purpose = `Please describe your purpose (at least ${MIN_PURPOSE_LENGTH} characters)`;
@@ -124,7 +150,8 @@ export default function ApplyForLoanScreen() {
       if (target === 2) {
         if (address.trim().length < 5) next.address = "Your address is required";
         if (bankName.trim().length < 2) next.bank_name = "Add your bank on your profile first";
-        if (bankAccount.trim().length < 10) next.bank_account = "Add your account number on your profile first";
+        if (bankAccount.trim().length < 10)
+          next.bank_account = "Add your account number on your profile first";
         if (phone.trim().length < 7) next.phone = "A phone number is required";
       }
       if (target === 3 && loanDetails.installments < 1) {
@@ -150,7 +177,22 @@ export default function ApplyForLoanScreen() {
       setErrors(next);
       return Object.keys(next).length === 0;
     },
-    [amount, principal, minAmount, maxAmount, type, purpose, address, bankName, bankAccount, phone, loanDetails.installments, term, guarantors, borrowerSignature],
+    [
+      amount,
+      principal,
+      minAmount,
+      maxAmount,
+      type,
+      purpose,
+      address,
+      bankName,
+      bankAccount,
+      phone,
+      loanDetails.installments,
+      term,
+      guarantors,
+      borrowerSignature,
+    ],
   );
 
   const handleNext = () => {
@@ -202,13 +244,17 @@ export default function ApplyForLoanScreen() {
         setAlertModal({
           tone: "ochre",
           title: "You Already Have a Loan",
-          message: "You can only hold one active loan at a time. Please finish repaying your current loan before applying again.",
+          message:
+            "You can only hold one active loan at a time. Please finish repaying your current loan before applying again.",
         });
       } else {
         setAlertModal({
           tone: "terracotta",
           title: "Application Failed",
-          message: err instanceof Error ? err.message : "Could not submit your application. Please try again.",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Could not submit your application. Please try again.",
         });
       }
     } finally {
@@ -225,14 +271,27 @@ export default function ApplyForLoanScreen() {
         scrollRef={scrollViewRef}
         scrollEnabled={scrollEnabled}
         contentStyle={styles.content}
-        header={<TopBar title="Loan application" onBack={handleBack} right={`${step} of ${TOTAL_STEPS}`} />}
+        header={
+          <TopBar
+            title="Loan application"
+            onBack={handleBack}
+            right={`${step} of ${TOTAL_STEPS}`}
+          />
+        }
         footer={
           <View style={styles.footer}>
-            {step > 1 && <Button title="Back" onPress={handleBack} variant="secondary" style={styles.back} />}
+            {step > 1 && (
+              <Button title="Back" onPress={handleBack} variant="secondary" style={styles.back} />
+            )}
             {step < TOTAL_STEPS ? (
               <Button title="Continue" onPress={handleNext} style={styles.next} />
             ) : (
-              <Button title="Submit application" onPress={handleSubmit} loading={isSubmitting} style={styles.next} />
+              <Button
+                title="Submit application"
+                onPress={handleSubmit}
+                loading={isSubmitting}
+                style={styles.next}
+              />
             )}
           </View>
         }
@@ -290,13 +349,45 @@ export default function ApplyForLoanScreen() {
             />
             <Card style={styles.card}>
               <Text variant="titleSm">Address and phone</Text>
-              <Input label="Business or home address" placeholder="Your address" value={address} testID="loan-address" onChangeText={(v) => setApplicantEdits((p) => ({ ...p, address: v }))} autoCapitalize="sentences" multiline error={errors.address} />
-              <Input label="Phone number" placeholder="+234 123 456 7890" value={phone} testID="loan-phone" onChangeText={(v) => setApplicantEdits((p) => ({ ...p, phone: v }))} keyboardType="phone-pad" error={errors.phone} />
+              <Input
+                label="Business or home address"
+                placeholder="Your address"
+                value={address}
+                testID="loan-address"
+                onChangeText={(v) => setApplicantEdits((p) => ({ ...p, address: v }))}
+                autoCapitalize="sentences"
+                multiline
+                error={errors.address}
+              />
+              <Input
+                label="Phone number"
+                placeholder="+234 123 456 7890"
+                value={phone}
+                testID="loan-phone"
+                onChangeText={(v) => setApplicantEdits((p) => ({ ...p, phone: v }))}
+                keyboardType="phone-pad"
+                error={errors.phone}
+              />
             </Card>
             <Card style={styles.card}>
               <Text variant="titleSm">Where the loan is paid</Text>
-              <Input label="Bank" placeholder="e.g. First Bank of Nigeria" value={bankName} testID="loan-bank-name" editable={false} error={errors.bank_name} />
-              <Input label="Account number" placeholder="1234567890" value={bankAccount} testID="loan-bank-account" editable={false} keyboardType="numeric" error={errors.bank_account} />
+              <Input
+                label="Bank"
+                placeholder="e.g. First Bank of Nigeria"
+                value={bankName}
+                testID="loan-bank-name"
+                editable={false}
+                error={errors.bank_name}
+              />
+              <Input
+                label="Account number"
+                placeholder="1234567890"
+                value={bankAccount}
+                testID="loan-bank-account"
+                editable={false}
+                keyboardType="numeric"
+                error={errors.bank_account}
+              />
             </Card>
           </>
         )}
@@ -325,13 +416,21 @@ export default function ApplyForLoanScreen() {
               title={`${loanDetails.graceMonths} month grace period included`}
               message="No payment is due in the first month after payout. Payments start in month 2."
             />
-            <ScheduleCard schedule={schedule} graceMonths={loanDetails.graceMonths} total={loanDetails.totalRepayment} />
+            <ScheduleCard
+              schedule={schedule}
+              graceMonths={loanDetails.graceMonths}
+              total={loanDetails.totalRepayment}
+            />
           </>
         )}
 
         {step === 4 && (
           <>
-            <Notice icon="users" title="Cooperative Policy (Part B)" message="You need three guarantors. Each one gives their details and signs on this phone." />
+            <Notice
+              icon="users"
+              title="Cooperative Policy (Part B)"
+              message="You need three guarantors. Each one gives their details and signs on this phone."
+            />
             {guarantors.map((g, i) => (
               <Card key={i} style={styles.card}>
                 <View style={styles.guarantorHead}>
@@ -341,12 +440,44 @@ export default function ApplyForLoanScreen() {
                       {g.full_name.trim() || "Details and signature needed"}
                     </Text>
                   </View>
-                  <Badge label={g.signature ? "Signed" : "Not signed"} status={g.signature ? "success" : "pending"} icon={g.signature ? "check" : undefined} />
+                  <Badge
+                    label={g.signature ? "Signed" : "Not signed"}
+                    status={g.signature ? "success" : "pending"}
+                    icon={g.signature ? "check" : undefined}
+                  />
                 </View>
-                <Input label="Full name" placeholder="Their full name" value={g.full_name} testID={`guarantor-${i + 1}-name`} onChangeText={(v) => setGuarantor(i, { full_name: v })} autoCapitalize="words" />
-                <Input label="Name of bank" placeholder="e.g. Zenith Bank" value={g.bank_name} testID={`guarantor-${i + 1}-bank`} onChangeText={(v) => setGuarantor(i, { bank_name: v })} autoCapitalize="words" />
-                <Input label="Account number" placeholder="1234567890" value={g.bank_account} testID={`guarantor-${i + 1}-account`} onChangeText={(v) => setGuarantor(i, { bank_account: v })} keyboardType="numeric" />
-                <Input label="Phone number" placeholder="+234 123 456 7890" value={g.phone} testID={`guarantor-${i + 1}-phone`} onChangeText={(v) => setGuarantor(i, { phone: v })} keyboardType="phone-pad" />
+                <Input
+                  label="Full name"
+                  placeholder="Their full name"
+                  value={g.full_name}
+                  testID={`guarantor-${i + 1}-name`}
+                  onChangeText={(v) => setGuarantor(i, { full_name: v })}
+                  autoCapitalize="words"
+                />
+                <Input
+                  label="Name of bank"
+                  placeholder="e.g. Zenith Bank"
+                  value={g.bank_name}
+                  testID={`guarantor-${i + 1}-bank`}
+                  onChangeText={(v) => setGuarantor(i, { bank_name: v })}
+                  autoCapitalize="words"
+                />
+                <Input
+                  label="Account number"
+                  placeholder="1234567890"
+                  value={g.bank_account}
+                  testID={`guarantor-${i + 1}-account`}
+                  onChangeText={(v) => setGuarantor(i, { bank_account: v })}
+                  keyboardType="numeric"
+                />
+                <Input
+                  label="Phone number"
+                  placeholder="+234 123 456 7890"
+                  value={g.phone}
+                  testID={`guarantor-${i + 1}-phone`}
+                  onChangeText={(v) => setGuarantor(i, { phone: v })}
+                  keyboardType="phone-pad"
+                />
                 <SignaturePad
                   label={`Guarantor ${i + 1} signature`}
                   helper={`Guarantor ${i + 1} signs in the box to agree to this bond.`}
@@ -356,7 +487,9 @@ export default function ApplyForLoanScreen() {
                   onBegin={handleBeginSigning}
                   onEnd={handleEndSigning}
                 />
-                {errors[`guarantor_${i}`] && <Notice tone="danger" message={errors[`guarantor_${i}`] ?? ""} />}
+                {errors[`guarantor_${i}`] && (
+                  <Notice tone="danger" message={errors[`guarantor_${i}`] ?? ""} />
+                )}
               </Card>
             ))}
           </>
@@ -372,7 +505,10 @@ export default function ApplyForLoanScreen() {
                 { label: "Category", value: type ? getLoanTypeConfig(type).label : "" },
                 { label: "Purpose", value: purpose.trim() },
                 { label: "Tenure", value: `${term} months (${loanDetails.graceMonths} grace)` },
-                { label: "Monthly installment", value: `${formatMoney(loanDetails.monthlyPayment)} × ${loanDetails.installments}` },
+                {
+                  label: "Monthly installment",
+                  value: `${formatMoney(loanDetails.monthlyPayment)} × ${loanDetails.installments}`,
+                },
                 { label: "Total interest", value: formatMoney(loanDetails.totalInterest) },
                 { label: "Total repayable", value: formatMoney(loanDetails.totalRepayment) },
                 { label: "Paid to", value: `${bankName.trim()} · ${bankAccount.trim()}` },
@@ -397,7 +533,9 @@ export default function ApplyForLoanScreen() {
                       {g.bank_name.trim()} · {g.phone.trim()}
                     </Text>
                   </View>
-                  {Boolean(g.signature) && <Icon name="check" size={18} color="kolaText" strokeWidth={2.5} />}
+                  {Boolean(g.signature) && (
+                    <Icon name="check" size={18} color="kolaText" strokeWidth={2.5} />
+                  )}
                 </View>
               ))}
             </Card>

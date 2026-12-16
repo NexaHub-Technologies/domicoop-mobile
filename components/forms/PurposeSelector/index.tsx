@@ -28,7 +28,11 @@ export const PurposeSelector: React.FC<PurposeSelectorProps> = ({ selectedType, 
               style={({ pressed }) => [
                 styles.option,
                 selected
-                  ? { backgroundColor: colors.primaryTint, borderColor: colors.primary, borderWidth: 1.5 }
+                  ? {
+                      backgroundColor: colors.primaryTint,
+                      borderColor: colors.primary,
+                      borderWidth: 1.5,
+                    }
                   : { backgroundColor: colors.surface, borderColor: colors.line, borderWidth: 1 },
                 pressed && styles.pressed,
               ]}

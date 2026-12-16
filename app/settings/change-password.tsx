@@ -1,26 +1,26 @@
-import React, { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useTheme } from '@/contexts/ThemeContext';
-import { radius, spacing } from '@/constants/theme';
-import { Button } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
-import { Icon } from '@/components/common/Icon';
-import { Input } from '@/components/common/Input';
-import { Screen } from '@/components/common/Screen';
-import { Text } from '@/components/common/Text';
-import { TopBar } from '@/components/common/TopBar';
-import { auth } from '@/lib/api/auth.api';
-import { ApiError } from '@/lib/http';
+import React, { useState } from "react";
+import { Alert, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, spacing } from "@/constants/theme";
+import { Button } from "@/components/common/Button";
+import { Card } from "@/components/common/Card";
+import { Icon } from "@/components/common/Icon";
+import { Input } from "@/components/common/Input";
+import { Screen } from "@/components/common/Screen";
+import { Text } from "@/components/common/Text";
+import { TopBar } from "@/components/common/TopBar";
+import { auth } from "@/lib/api/auth.api";
+import { ApiError } from "@/lib/http";
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
   const [isSaving, setIsSaving] = useState(false);
 
   const [passwords, setPasswords] = useState({
-    current: '',
-    new: '',
-    confirm: '',
+    current: "",
+    new: "",
+    confirm: "",
   });
 
   const [errors, setErrors] = useState<{
@@ -33,19 +33,19 @@ export default function ChangePasswordScreen() {
     const newErrors: { current?: string; new?: string; confirm?: string } = {};
 
     if (!passwords.current) {
-      newErrors.current = 'Current password is required';
+      newErrors.current = "Current password is required";
     }
 
     if (!passwords.new) {
-      newErrors.new = 'New password is required';
+      newErrors.new = "New password is required";
     } else if (passwords.new.length < 8) {
-      newErrors.new = 'Password must be at least 8 characters';
+      newErrors.new = "Password must be at least 8 characters";
     }
 
     if (!passwords.confirm) {
-      newErrors.confirm = 'Please confirm your new password';
+      newErrors.confirm = "Please confirm your new password";
     } else if (passwords.new !== passwords.confirm) {
-      newErrors.confirm = 'Passwords do not match';
+      newErrors.confirm = "Passwords do not match";
     }
 
     setErrors(newErrors);
@@ -59,17 +59,23 @@ export default function ChangePasswordScreen() {
 
     try {
       await auth.changePassword(passwords.current, passwords.new);
-      Alert.alert('Password changed', 'Your password has been changed. This device stays signed in.', [
-        { text: 'OK', onPress: () => router.back() },
-      ]);
+      Alert.alert(
+        "Password changed",
+        "Your password has been changed. This device stays signed in.",
+        [{ text: "OK", onPress: () => router.back() }],
+      );
     } catch (error) {
-      const reason = error instanceof ApiError && error.body && typeof error.body === 'object'
-        ? (error.body as { reason?: string }).reason
-        : undefined;
-      const message = reason === 'wrong_password'
-        ? 'Your current password is incorrect. Please check it and try again.'
-        : error instanceof Error ? error.message : 'Your password was not changed. Please try again.';
-      Alert.alert('Could not change password', message);
+      const reason =
+        error instanceof ApiError && error.body && typeof error.body === "object"
+          ? (error.body as { reason?: string }).reason
+          : undefined;
+      const message =
+        reason === "wrong_password"
+          ? "Your current password is incorrect. Please check it and try again."
+          : error instanceof Error
+            ? error.message
+            : "Your password was not changed. Please try again.";
+      Alert.alert("Could not change password", message);
     } finally {
       setIsSaving(false);
     }
@@ -80,9 +86,12 @@ export default function ChangePasswordScreen() {
   };
 
   const checks = [
-    { label: 'At least 8 characters', done: passwords.new.length >= 8 },
-    { label: 'Letters and numbers', done: /[a-z]/i.test(passwords.new) && /[0-9]/.test(passwords.new) },
-    { label: 'A symbol such as ! or #', done: /[^a-zA-Z0-9]/.test(passwords.new) },
+    { label: "At least 8 characters", done: passwords.new.length >= 8 },
+    {
+      label: "Letters and numbers",
+      done: /[a-z]/i.test(passwords.new) && /[0-9]/.test(passwords.new),
+    },
+    { label: "A symbol such as ! or #", done: /[^a-zA-Z0-9]/.test(passwords.new) },
   ];
 
   return (
@@ -139,7 +148,7 @@ const CheckLine: React.FC<{ label: string; done: boolean }> = ({ label, done }) 
   return (
     <View
       accessible
-      accessibilityLabel={`${label}: ${done ? 'done' : 'not yet'}`}
+      accessibilityLabel={`${label}: ${done ? "done" : "not yet"}`}
       style={styles.check}
     >
       {done ? (
@@ -147,7 +156,7 @@ const CheckLine: React.FC<{ label: string; done: boolean }> = ({ label, done }) 
       ) : (
         <View style={[styles.circle, { borderColor: colors.controlLine }]} />
       )}
-      <Text variant="label" weight="regular" color={done ? 'kolaText' : 'muted'}>
+      <Text variant="label" weight="regular" color={done ? "kolaText" : "muted"}>
         {label}
       </Text>
     </View>
@@ -158,6 +167,6 @@ const styles = StyleSheet.create({
   content: { gap: 14 },
   lead: { paddingHorizontal: spacing[2] },
   checks: { gap: spacing[2] },
-  check: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  check: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
   circle: { width: 16, height: 16, borderRadius: radius.pill, borderWidth: 2 },
 });

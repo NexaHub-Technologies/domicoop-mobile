@@ -138,7 +138,10 @@ export function transformLoan(api: ApiLoan): Loan {
   const remainingBalance = api.balance ?? totalAmount;
   const progress =
     totalAmount > 0
-      ? Math.min(100, Math.max(0, Math.round(((totalAmount - remainingBalance) / totalAmount) * 100)))
+      ? Math.min(
+          100,
+          Math.max(0, Math.round(((totalAmount - remainingBalance) / totalAmount) * 100)),
+        )
       : 0;
 
   return {
@@ -149,7 +152,8 @@ export function transformLoan(api: ApiLoan): Loan {
     loanId: api.id.slice(0, 8).toUpperCase(),
     totalAmount,
     remainingBalance,
-    status: (api.status && STATUS_MAP[api.status]) || (remainingBalance <= 0 ? "completed" : "on_track"),
+    status:
+      (api.status && STATUS_MAP[api.status]) || (remainingBalance <= 0 ? "completed" : "on_track"),
     progress,
     nextPayment: {
       date: formatDisplayDate(api.due_date),

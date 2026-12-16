@@ -1,5 +1,14 @@
 import React, { useId, useState } from "react";
-import { Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from "react-native";
 import { useTheme } from "@/contexts/ThemeContext";
 import { fonts, radius, size, spacing } from "@/constants/theme";
 import { Icon } from "@/components/common/Icon";
@@ -76,7 +85,11 @@ export const Input: React.FC<InputProps> = React.memo(function Input({
             setFocused(false);
             onBlur?.(event);
           }}
-          style={[styles.input, multiline && styles.multiline, { color: editable ? colors.ink : colors.inkSoft }]}
+          style={[
+            styles.input,
+            multiline && styles.multiline,
+            { color: editable ? colors.ink : colors.inkSoft },
+          ]}
         />
         {secureTextEntry && (
           <Pressable
@@ -91,7 +104,12 @@ export const Input: React.FC<InputProps> = React.memo(function Input({
         {right}
       </View>
       {error ? (
-        <Text variant="caption" weight="semibold" color="terracottaText" accessibilityLiveRegion="polite">
+        <Text
+          variant="caption"
+          weight="semibold"
+          color="terracottaText"
+          accessibilityLiveRegion="polite"
+        >
           {error}
         </Text>
       ) : (

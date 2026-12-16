@@ -40,6 +40,8 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   const pulse = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <Animated.View style={[{ width, height, borderRadius, backgroundColor: colors.surfaceSunken }, pulse, style]} />
+    <Animated.View
+      style={[{ width, height, borderRadius, backgroundColor: colors.surfaceSunken }, pulse, style]}
+    />
   );
 };

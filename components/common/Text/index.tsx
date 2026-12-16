@@ -10,20 +10,25 @@ export interface TextProps extends RNTextProps {
   align?: "left" | "center" | "right";
 }
 
-export const Text: React.FC<TextProps> = React.memo(
-  function Text({ variant = "body", color = "ink", weight, align, style, ...rest }) {
-    const { colors } = useTheme();
-    return (
-      <RNText
-        style={[
-          textStyles[variant],
-          { color: colors[color] },
-          weight && { fontFamily: fonts[weight] },
-          align && { textAlign: align },
-          style,
-        ]}
-        {...rest}
-      />
-    );
-  },
-);
+export const Text: React.FC<TextProps> = React.memo(function Text({
+  variant = "body",
+  color = "ink",
+  weight,
+  align,
+  style,
+  ...rest
+}) {
+  const { colors } = useTheme();
+  return (
+    <RNText
+      style={[
+        textStyles[variant],
+        { color: colors[color] },
+        weight && { fontFamily: fonts[weight] },
+        align && { textAlign: align },
+        style,
+      ]}
+      {...rest}
+    />
+  );
+});

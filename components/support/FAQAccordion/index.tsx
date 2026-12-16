@@ -20,7 +20,12 @@ export const FAQAccordion: React.FC<{ faqs: FAQ[] }> = ({ faqs }) => {
   return (
     <ListCard>
       {faqs.map((faq) => (
-        <Question key={faq.id} faq={faq} isOpen={faq.id === openId} onToggle={() => toggle(faq.id)} />
+        <Question
+          key={faq.id}
+          faq={faq}
+          isOpen={faq.id === openId}
+          onToggle={() => toggle(faq.id)}
+        />
       ))}
     </ListCard>
   );

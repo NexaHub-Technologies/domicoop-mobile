@@ -1,9 +1,5 @@
 export type RegistrationClosedReason =
-  | "no_window"
-  | "not_yet_open"
-  | "period_ended"
-  | "at_capacity"
-  | "closed_by_admin";
+  "no_window" | "not_yet_open" | "period_ended" | "at_capacity" | "closed_by_admin";
 
 export interface RegistrationWindow {
   name: string;

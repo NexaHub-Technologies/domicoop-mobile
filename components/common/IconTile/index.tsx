@@ -19,7 +19,12 @@ export const IconTile: React.FC<{
   tone?: Tone;
   size?: number;
   iconSize?: number;
-}> = React.memo(function IconTile({ icon, tone = "primary", size = sizes.iconTile, iconSize = 20 }) {
+}> = React.memo(function IconTile({
+  icon,
+  tone = "primary",
+  size = sizes.iconTile,
+  iconSize = 20,
+}) {
   const { colors } = useTheme();
   return (
     <View

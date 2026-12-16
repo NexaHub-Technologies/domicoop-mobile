@@ -86,8 +86,9 @@ const STATUS_MAP: Record<string, ContributionStatus> = {
   failed: "rejected",
 };
 
-export const mapPaymentStatusToContributionStatus = (s: PaymentStatus | string): ContributionStatus =>
-  STATUS_MAP[s] ?? "pending";
+export const mapPaymentStatusToContributionStatus = (
+  s: PaymentStatus | string,
+): ContributionStatus => STATUS_MAP[s] ?? "pending";
 
 export const transformContribution = (c: ApiContribution): Contribution => {
   const created_at = c.created_at || `${c.month}-01T00:00:00.000Z`;

@@ -51,9 +51,7 @@ export const InfoModal: React.FC<InfoModalProps> = ({
       message={message}
     >
       <Button title={primaryButtonText} onPress={handlePrimaryPress} fullWidth />
-      {showCloseButton && (
-        <Button title="Cancel" onPress={onClose} variant="ghost" fullWidth />
-      )}
+      {showCloseButton && <Button title="Cancel" onPress={onClose} variant="ghost" fullWidth />}
     </DialogShell>
   );
 };

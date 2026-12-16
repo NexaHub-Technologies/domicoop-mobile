@@ -86,7 +86,9 @@ export default function LoanDetailScreen() {
     ...(loan.monthlyPayment > 0
       ? [{ label: "Monthly payment", value: formatMoney(loan.monthlyPayment) }]
       : []),
-    ...(loan.interestRate > 0 ? [{ label: "Interest rate", value: `${loan.interestRate}% flat` }] : []),
+    ...(loan.interestRate > 0
+      ? [{ label: "Interest rate", value: `${loan.interestRate}% flat` }]
+      : []),
     { label: "Start date", value: loan.startDate },
     ...(isOpen && loan.nextPayment.date
       ? [{ label: "Next payment", value: loan.nextPayment.date }]
@@ -211,11 +213,23 @@ export default function LoanDetailScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: spacing[4], paddingTop: spacing[1] },
-  hero: { flexDirection: "row", alignItems: "center", gap: 18, padding: spacing[5], borderRadius: radius.hero },
+  hero: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 18,
+    padding: spacing[5],
+    borderRadius: radius.hero,
+  },
   heroText: { flex: 1, alignItems: "flex-start", gap: 6 },
   guarantors: { gap: spacing[3] },
   guarantor: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
-  initials: { width: 36, height: 36, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  initials: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   name: { flex: 1 },
   bond: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
   bondIcon: {

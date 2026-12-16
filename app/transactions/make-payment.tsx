@@ -23,7 +23,10 @@ import { paymentsApi } from "@/lib/api/payments.api";
 import type { Loan } from "@/lib/types/loans";
 import { formatMoney } from "@/lib/utils/format";
 
-const QUICK_AMOUNTS = [1000, 5000, 10000, 50000].map((v) => ({ label: formatMoney(v), value: String(v) }));
+const QUICK_AMOUNTS = [1000, 5000, 10000, 50000].map((v) => ({
+  label: formatMoney(v),
+  value: String(v),
+}));
 
 export default function MakePaymentScreen() {
   const router = useRouter();
@@ -38,7 +41,8 @@ export default function MakePaymentScreen() {
     outstandingLoans.find((l) => l.id === selectedId) ??
     (outstandingLoans.length === 1 ? outstandingLoans[0] : null);
 
-  const amount = paymentType === "partial" ? partAmount : (selectedLoan?.remainingBalance.toString() ?? "");
+  const amount =
+    paymentType === "partial" ? partAmount : (selectedLoan?.remainingBalance.toString() ?? "");
   const payAmount = parseFloat(amount) || 0;
   const balanceAfter = selectedLoan ? Math.max(0, selectedLoan.remainingBalance - payAmount) : 0;
 
@@ -84,7 +88,13 @@ export default function MakePaymentScreen() {
         {isLoading ? (
           <Skeleton height={76} borderRadius={radius.card} />
         ) : (
-          <EmptyState icon="circle-check" tone="kola" title="Nothing to repay" message="You have no loan with a balance." action={{ label: "Go back", onPress: () => router.back() }} />
+          <EmptyState
+            icon="circle-check"
+            tone="kola"
+            title="Nothing to repay"
+            message="You have no loan with a balance."
+            action={{ label: "Go back", onPress: () => router.back() }}
+          />
         )}
       </Screen>
     );
@@ -108,7 +118,12 @@ export default function MakePaymentScreen() {
       <View style={styles.section}>
         <SectionHeader title={outstandingLoans.length > 1 ? "Select loan" : "Loan"} />
         {outstandingLoans.map((loan) => (
-          <LoanOption key={loan.id} loan={loan} selected={loan.id === selectedLoan?.id} onSelect={() => setSelectedId(loan.id)} />
+          <LoanOption
+            key={loan.id}
+            loan={loan}
+            selected={loan.id === selectedLoan?.id}
+            onSelect={() => setSelectedId(loan.id)}
+          />
         ))}
       </View>
 
@@ -119,9 +134,20 @@ export default function MakePaymentScreen() {
           subtitle="Clear the whole balance"
           selected={paymentType === "full"}
           onSelect={() => setPaymentType("full")}
-          trailing={selectedLoan && <Text variant="body" weight="semibold">{formatMoney(selectedLoan.remainingBalance)}</Text>}
+          trailing={
+            selectedLoan && (
+              <Text variant="body" weight="semibold">
+                {formatMoney(selectedLoan.remainingBalance)}
+              </Text>
+            )
+          }
         />
-        <RadioCard title="Partial payment" subtitle="Pay a custom amount" selected={paymentType === "partial"} onSelect={() => setPaymentType("partial")} />
+        <RadioCard
+          title="Partial payment"
+          subtitle="Pay a custom amount"
+          selected={paymentType === "partial"}
+          onSelect={() => setPaymentType("partial")}
+        />
       </View>
 
       <Card style={styles.amount}>
@@ -142,13 +168,19 @@ export default function MakePaymentScreen() {
       </Card>
 
       <Card style={styles.summary}>
-        <Text variant="titleSm" accessibilityRole="header">Summary</Text>
+        <Text variant="titleSm" accessibilityRole="header">
+          Summary
+        </Text>
         <SummaryRow label="Repayment" value={formatMoney(payAmount)} />
         {selectedLoan && <SummaryRow label="Balance after" value={formatMoney(balanceAfter)} />}
         <SummaryRow label="Method" value="Paystack · card, transfer, USSD, QR" />
         <View style={styles.row}>
-          <Text variant="bodyLg" weight="semibold" style={styles.label}>Total</Text>
-          <Text variant="titleLg" color="primaryText">{formatMoney(payAmount)}</Text>
+          <Text variant="bodyLg" weight="semibold" style={styles.label}>
+            Total
+          </Text>
+          <Text variant="titleLg" color="primaryText">
+            {formatMoney(payAmount)}
+          </Text>
         </View>
       </Card>
     </Screen>
@@ -173,18 +205,38 @@ const LoanOption: React.FC<{ loan: Loan; selected: boolean; onSelect: () => void
           pressed && styles.pressed,
         ]}
       >
-        <View style={[styles.loanIcon, { backgroundColor: selected ? colors.primaryDeep : colors.primaryTint }]}>
-          <Icon name={getLoanTypeConfig(loan.type).icon} size={22} color={selected ? "onPrimary" : "primaryText"} />
+        <View
+          style={[
+            styles.loanIcon,
+            { backgroundColor: selected ? colors.primaryDeep : colors.primaryTint },
+          ]}
+        >
+          <Icon
+            name={getLoanTypeConfig(loan.type).icon}
+            size={22}
+            color={selected ? "onPrimary" : "primaryText"}
+          />
         </View>
         <View style={styles.label}>
-          <Text variant="bodyLg" weight="semibold" color={main}>{loan.title}</Text>
+          <Text variant="bodyLg" weight="semibold" color={main}>
+            {loan.title}
+          </Text>
           <Text variant="caption" color={soft}>
-            {[loan.nextPayment.date && `Next due ${loan.nextPayment.date}`, loan.nextPayment.amount > 0 && formatMoney(loan.nextPayment.amount)].filter(Boolean).join(" · ")}
+            {[
+              loan.nextPayment.date && `Next due ${loan.nextPayment.date}`,
+              loan.nextPayment.amount > 0 && formatMoney(loan.nextPayment.amount),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         </View>
         <View style={styles.balance}>
-          <Text variant="caption" color={soft}>Remaining</Text>
-          <Text variant="bodyLg" weight="bold" color={main}>{formatMoney(loan.remainingBalance)}</Text>
+          <Text variant="caption" color={soft}>
+            Remaining
+          </Text>
+          <Text variant="bodyLg" weight="bold" color={main}>
+            {formatMoney(loan.remainingBalance)}
+          </Text>
         </View>
       </Pressable>
     );
@@ -193,16 +245,33 @@ const LoanOption: React.FC<{ loan: Loan; selected: boolean; onSelect: () => void
 
 const SummaryRow: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <View style={styles.row}>
-    <Text variant="body" color="muted">{label}</Text>
-    <Text variant="body" align="right" style={styles.label}>{value}</Text>
+    <Text variant="body" color="muted">
+      {label}
+    </Text>
+    <Text variant="body" align="right" style={styles.label}>
+      {value}
+    </Text>
   </View>
 );
 
 const styles = StyleSheet.create({
   content: { gap: spacing[5] },
   section: { gap: 10 },
-  loan: { flexDirection: "row", alignItems: "center", gap: spacing[3], padding: spacing[4], borderRadius: radius.card, borderWidth: 1 },
-  loanIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  loan: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    padding: spacing[4],
+    borderRadius: radius.card,
+    borderWidth: 1,
+  },
+  loanIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   balance: { alignItems: "flex-end", gap: 2 },
   amount: { gap: spacing[3] },
   badge: { alignItems: "flex-start" },

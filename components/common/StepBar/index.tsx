@@ -26,7 +26,11 @@ export const StepBar: React.FC<StepBarProps> = ({ current, total }) => {
             styles.step,
             {
               backgroundColor:
-                index + 1 < current ? colors.primary : index + 1 === current ? colors.ochre : colors.line,
+                index + 1 < current
+                  ? colors.primary
+                  : index + 1 === current
+                    ? colors.ochre
+                    : colors.line,
             },
           ]}
         />

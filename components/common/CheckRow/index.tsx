@@ -23,7 +23,10 @@ export const CheckRow: React.FC<CheckRowProps> = ({ label, checked, onChange, er
         onPress={() => onChange(!checked)}
         style={[
           styles.row,
-          { backgroundColor: colors.surface, borderColor: error ? colors.terracottaText : colors.line },
+          {
+            backgroundColor: colors.surface,
+            borderColor: error ? colors.terracottaText : colors.line,
+          },
         ]}
       >
         <View
@@ -41,7 +44,12 @@ export const CheckRow: React.FC<CheckRowProps> = ({ label, checked, onChange, er
         </Text>
       </Pressable>
       {error && (
-        <Text variant="caption" weight="semibold" color="terracottaText" accessibilityLiveRegion="polite">
+        <Text
+          variant="caption"
+          weight="semibold"
+          color="terracottaText"
+          accessibilityLiveRegion="polite"
+        >
           {error}
         </Text>
       )}

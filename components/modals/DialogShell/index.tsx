@@ -70,9 +70,17 @@ export const DialogShell: React.FC<DialogShellProps> = ({
   }));
 
   return (
-    <Modal transparent visible={rendered} animationType="none" statusBarTranslucent onRequestClose={onRequestClose}>
+    <Modal
+      transparent
+      visible={rendered}
+      animationType="none"
+      statusBarTranslucent
+      onRequestClose={onRequestClose}
+    >
       <View style={styles.flex}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, backdropStyle]}>
+        <Animated.View
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, backdropStyle]}
+        >
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={dismissible ? onRequestClose : undefined}
@@ -80,9 +88,16 @@ export const DialogShell: React.FC<DialogShellProps> = ({
           />
         </Animated.View>
         <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.flex}>
-          <View pointerEvents="box-none" style={[styles.dock, { paddingBottom: insets.bottom + spacing[4] }]}>
+          <View
+            pointerEvents="box-none"
+            style={[styles.dock, { paddingBottom: insets.bottom + spacing[4] }]}
+          >
             <Animated.View
-              style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.line }, panelStyle]}
+              style={[
+                styles.panel,
+                { backgroundColor: colors.surface, borderColor: colors.line },
+                panelStyle,
+              ]}
               accessibilityViewIsModal
               accessibilityRole="alert"
             >

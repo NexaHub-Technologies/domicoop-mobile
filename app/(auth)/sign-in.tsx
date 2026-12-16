@@ -24,9 +24,7 @@ export default function SignInScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [notice, setNotice] = useState<string | undefined>(
-    params.notice === "password-set"
-      ? "Password set. Sign in with your new password."
-      : undefined,
+    params.notice === "password-set" ? "Password set. Sign in with your new password." : undefined,
   );
   const [showUnverifiedModal, setShowUnverifiedModal] = useState(false);
 

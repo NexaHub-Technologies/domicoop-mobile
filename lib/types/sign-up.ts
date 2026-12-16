@@ -34,14 +34,38 @@ export interface Profile {
   updated_at: string | null;
 }
 
-export interface LoginRequest { email: string; password: string }
-export interface LoginResponse { access_token: string; refresh_token: string; expires_in: number; user: User }
-export interface RefreshResponse { access_token: string; refresh_token: string; expires_in: number }
-export interface PasswordResetRequest { email: string }
-export interface PasswordResetResponse { message: string }
-export interface ConfirmPasswordResetRequest { email: string; otp: string; password: string }
-export interface ConfirmPasswordResetResponse { success: boolean }
-export interface LogoutResponse { success: boolean }
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+export interface LoginResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  user: User;
+}
+export interface RefreshResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}
+export interface PasswordResetRequest {
+  email: string;
+}
+export interface PasswordResetResponse {
+  message: string;
+}
+export interface ConfirmPasswordResetRequest {
+  email: string;
+  otp: string;
+  password: string;
+}
+export interface ConfirmPasswordResetResponse {
+  success: boolean;
+}
+export interface LogoutResponse {
+  success: boolean;
+}
 
 export interface UpdateProfileRequest {
   full_name?: string;

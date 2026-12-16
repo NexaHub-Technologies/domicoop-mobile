@@ -13,7 +13,10 @@ const LOOK: Record<BeadState, { fill: keyof Palette; ring: keyof Palette }> = {
   none: { fill: "surface", ring: "lineStrong" },
 };
 
-export const Bead: React.FC<{ state: BeadState; dense?: boolean }> = React.memo(function Bead({ state, dense = false }) {
+export const Bead: React.FC<{ state: BeadState; dense?: boolean }> = React.memo(function Bead({
+  state,
+  dense = false,
+}) {
   const { colors } = useTheme();
   const d = dense ? 16 : size.bead;
   return (
@@ -41,20 +44,35 @@ export const BeadString: React.FC<{
   const d = dense ? 16 : size.bead;
 
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel} style={styles.rows}>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={accessibilityLabel}
+      style={styles.rows}
+    >
       {rows.map((row, r) => (
         <View key={r} style={styles.row}>
           <View
             style={[
               styles.cord,
-              { top: d / 2 - 1, backgroundColor: colors.lineStrong, right: `${100 - (row.length / 12) * 100}%` },
+              {
+                top: d / 2 - 1,
+                backgroundColor: colors.lineStrong,
+                right: `${100 - (row.length / 12) * 100}%`,
+              },
             ]}
           />
           {row.map((bead, i) => (
             <View key={i} style={styles.cell}>
               <Bead state={bead.state} dense={dense} />
               {bead.label !== undefined && (
-                <Text variant="micro" weight="semibold" color="muted" maxFontSizeMultiplier={1.2} style={styles.label}>
+                <Text
+                  variant="micro"
+                  weight="semibold"
+                  color="muted"
+                  maxFontSizeMultiplier={1.2}
+                  style={styles.label}
+                >
                   {bead.label}
                 </Text>
               )}
@@ -66,20 +84,24 @@ export const BeadString: React.FC<{
   );
 });
 
-export const BeadLegend: React.FC<{ items: { state: BeadState; label: string }[] }> = React.memo(function BeadLegend({ items }) { return (
-  <View style={styles.legend}>
-    {items.map((item) => (
-      <View key={item.state} style={styles.legendItem}>
-        <View style={styles.legendBead}>
-          <Bead state={item.state} dense />
-        </View>
-        <Text variant="caption" color="muted">
-          {item.label}
-        </Text>
+export const BeadLegend: React.FC<{ items: { state: BeadState; label: string }[] }> = React.memo(
+  function BeadLegend({ items }) {
+    return (
+      <View style={styles.legend}>
+        {items.map((item) => (
+          <View key={item.state} style={styles.legendItem}>
+            <View style={styles.legendBead}>
+              <Bead state={item.state} dense />
+            </View>
+            <Text variant="caption" color="muted">
+              {item.label}
+            </Text>
+          </View>
+        ))}
       </View>
-    ))}
-  </View>
-); });
+    );
+  },
+);
 
 const styles = StyleSheet.create({
   rows: { gap: spacing[3] },

@@ -23,7 +23,9 @@ export const notificationsApi = {
   list: async (page = 1, limit = 20): Promise<NotificationListPage> => {
     try {
       return transformListResponse(
-        await authedRequest<ApiNotificationListResponse>(`/notifications/me?page=${page}&limit=${limit}`),
+        await authedRequest<ApiNotificationListResponse>(
+          `/notifications/me?page=${page}&limit=${limit}`,
+        ),
       );
     } catch (err) {
       if (isNotDeployed(err)) return EMPTY_PAGE;
@@ -32,10 +34,16 @@ export const notificationsApi = {
   },
 
   markRead: (id: string) =>
-    authedRequest<{ unread_count: number }>(`/notifications/${id}/read`, { method: "PATCH", body: {} }),
+    authedRequest<{ unread_count: number }>(`/notifications/${id}/read`, {
+      method: "PATCH",
+      body: {},
+    }),
 
   markAllRead: () =>
-    authedRequest<{ unread_count: number }>("/notifications/me/read-all", { method: "POST", body: {} }),
+    authedRequest<{ unread_count: number }>("/notifications/me/read-all", {
+      method: "POST",
+      body: {},
+    }),
 
   clearAll: () => authedRequest<void>("/notifications/me", { method: "DELETE" }),
 
@@ -50,14 +58,18 @@ export const notificationsApi = {
 
   getPreferences: async (): Promise<NotificationPreferences | null> => {
     try {
-      return transformPreferences(await authedRequest<ApiNotificationPreferences>("/notifications/preferences"));
+      return transformPreferences(
+        await authedRequest<ApiNotificationPreferences>("/notifications/preferences"),
+      );
     } catch (err) {
       if (isNotDeployed(err)) return null;
       throw err;
     }
   },
 
-  updatePreferences: async (patch: Partial<NotificationPreferences>): Promise<NotificationPreferences> =>
+  updatePreferences: async (
+    patch: Partial<NotificationPreferences>,
+  ): Promise<NotificationPreferences> =>
     transformPreferences(
       await authedRequest<ApiNotificationPreferences>("/notifications/preferences", {
         method: "PATCH",

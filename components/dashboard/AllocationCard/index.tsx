@@ -8,7 +8,9 @@ import type { ContributionAllocation } from "@/lib/utils/contributionAllocation"
 import { formatMoney } from "@/lib/utils/format";
 
 /** How this year's contributions are shared between the funds. */
-export const AllocationCard: React.FC<{ allocation: ContributionAllocation }> = ({ allocation }) => {
+export const AllocationCard: React.FC<{ allocation: ContributionAllocation }> = ({
+  allocation,
+}) => {
   const total = fundTotal(allocation);
   return (
     <Card style={styles.card}>
@@ -35,5 +37,10 @@ export const AllocationCard: React.FC<{ allocation: ContributionAllocation }> = 
 
 const styles = StyleSheet.create({
   card: { gap: 14, padding: 18 },
-  head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: spacing[3] },
+  head: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: spacing[3],
+  },
 });

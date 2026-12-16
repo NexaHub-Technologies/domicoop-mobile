@@ -17,19 +17,37 @@ interface OptionSheetProps {
 }
 
 /** A list of choices that slides up from the bottom. */
-export const OptionSheet: React.FC<OptionSheetProps> = ({ visible, title, options, value, onSelect, onClose }) => {
+export const OptionSheet: React.FC<OptionSheetProps> = ({
+  visible,
+  title,
+  options,
+  value,
+  onSelect,
+  onClose,
+}) => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
       <View style={styles.overlay}>
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
           onPress={onClose}
           accessibilityLabel="Close"
         />
-        <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing[3] }]}>
+        <View
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.surface, paddingBottom: insets.bottom + spacing[3] },
+          ]}
+        >
           <View style={styles.head}>
             <Text variant="titleMd" style={styles.label}>
               {title}
@@ -78,7 +96,12 @@ export const OptionSheet: React.FC<OptionSheetProps> = ({ visible, title, option
 const styles = StyleSheet.create({
   label: { flex: 1 },
   overlay: { flex: 1, justifyContent: "flex-end" },
-  sheet: { maxHeight: "75%", borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, overflow: "hidden" },
+  sheet: {
+    maxHeight: "75%",
+    borderTopLeftRadius: radius.hero,
+    borderTopRightRadius: radius.hero,
+    overflow: "hidden",
+  },
   head: {
     flexDirection: "row",
     alignItems: "center",

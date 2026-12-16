@@ -6,10 +6,18 @@ import { Text } from "@/components/common/Text";
 import type { Contribution } from "@/lib/types/contributions";
 import { formatMonth } from "@/lib/utils/format";
 
-const WORDS: Record<BeadState, string> = { paid: "paid", pending: "pending", grace: "grace", none: "not yet" };
+const WORDS: Record<BeadState, string> = {
+  paid: "paid",
+  pending: "pending",
+  grace: "grace",
+  none: "not yet",
+};
 
 /** Which months of the year have a contribution, as twelve beads on a cord. */
-export const YearBeads: React.FC<{ year: number; contributions: Contribution[] }> = ({ year, contributions }) => {
+export const YearBeads: React.FC<{ year: number; contributions: Contribution[] }> = ({
+  year,
+  contributions,
+}) => {
   const months = Array.from({ length: 12 }, (_, index) => {
     const month = `${year}-${String(index + 1).padStart(2, "0")}`;
     const inMonth = contributions.filter((contribution) => contribution.month === month);

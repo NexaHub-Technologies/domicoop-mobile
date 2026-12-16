@@ -1,12 +1,7 @@
 import { formatDate } from "@/lib/utils/format";
 
 export type NotificationType =
-  | "loan"
-  | "contribution"
-  | "dividend"
-  | "security"
-  | "meeting"
-  | "announcement";
+  "loan" | "contribution" | "dividend" | "security" | "meeting" | "announcement";
 
 export interface ApiNotification {
   id: string;

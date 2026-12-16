@@ -74,7 +74,9 @@ export default function EditProfileScreen() {
       if (refusalReason(error) === "confirm_password") {
         setAskPassword(true);
       } else {
-        setSaveError(error instanceof Error ? error.message : "Your changes were not saved. Please try again.");
+        setSaveError(
+          error instanceof Error ? error.message : "Your changes were not saved. Please try again.",
+        );
       }
     } finally {
       setIsSaving(false);
@@ -103,7 +105,9 @@ export default function EditProfileScreen() {
       <Screen
         keyboard
         header={header}
-        footer={<Button title="Save changes" onPress={() => handleSave()} loading={isSaving} fullWidth />}
+        footer={
+          <Button title="Save changes" onPress={() => handleSave()} loading={isSaving} fullWidth />
+        }
         contentStyle={styles.content}
       >
         {member && (
@@ -119,10 +123,36 @@ export default function EditProfileScreen() {
           <Text variant="titleSm" accessibilityRole="header">
             Personal information
           </Text>
-          <Input label="Full name" placeholder="Enter your full name" value={formData.full_name} onChangeText={(full_name) => update({ full_name })} autoCapitalize="words" />
-          <Input label="Phone number" placeholder="+234 801 234 5678" value={formData.phone} onChangeText={(phone) => update({ phone })} keyboardType="phone-pad" />
-          <Input label="Address" placeholder="Enter your address" value={formData.address} onChangeText={(address) => update({ address })} autoCapitalize="sentences" multiline />
-          <Input label="Next of kin" placeholder="Name – phone number" value={formData.next_of_kin} onChangeText={(next_of_kin) => update({ next_of_kin })} autoCapitalize="words" helper="We call this person in an emergency" />
+          <Input
+            label="Full name"
+            placeholder="Enter your full name"
+            value={formData.full_name}
+            onChangeText={(full_name) => update({ full_name })}
+            autoCapitalize="words"
+          />
+          <Input
+            label="Phone number"
+            placeholder="+234 801 234 5678"
+            value={formData.phone}
+            onChangeText={(phone) => update({ phone })}
+            keyboardType="phone-pad"
+          />
+          <Input
+            label="Address"
+            placeholder="Enter your address"
+            value={formData.address}
+            onChangeText={(address) => update({ address })}
+            autoCapitalize="sentences"
+            multiline
+          />
+          <Input
+            label="Next of kin"
+            placeholder="Name – phone number"
+            value={formData.next_of_kin}
+            onChangeText={(next_of_kin) => update({ next_of_kin })}
+            autoCapitalize="words"
+            helper="We call this person in an emergency"
+          />
         </Card>
 
         <Card style={styles.card}>
@@ -139,11 +169,19 @@ export default function EditProfileScreen() {
             }}
             placeholder="Select your bank"
           />
-          <Input label="Account number" placeholder="1234567890" value={formData.bank_account} onChangeText={(bank_account) => update({ bank_account })} keyboardType="numeric" helper="10 digits" />
+          <Input
+            label="Account number"
+            placeholder="1234567890"
+            value={formData.bank_account}
+            onChangeText={(bank_account) => update({ bank_account })}
+            keyboardType="numeric"
+            helper="10 digits"
+          />
           <View style={styles.note}>
             <Icon name="lock" size={16} color="muted" />
             <Text variant="caption" color="muted" style={styles.noteText}>
-              Changing your bank asks for your password. Loans and dividends are paid to this account.
+              Changing your bank asks for your password. Loans and dividends are paid to this
+              account.
             </Text>
           </View>
         </Card>

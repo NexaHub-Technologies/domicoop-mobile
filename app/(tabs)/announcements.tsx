@@ -48,7 +48,10 @@ export default function AnnouncementsScreen() {
       )}
 
       {latest && (
-        <LatestAnnouncement announcement={latest} onPress={() => router.push(announcementHref(latest))} />
+        <LatestAnnouncement
+          announcement={latest}
+          onPress={() => router.push(announcementHref(latest))}
+        />
       )}
 
       {earlier.length > 0 && (

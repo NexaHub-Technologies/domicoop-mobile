@@ -33,7 +33,13 @@ export const Avatar: React.FC<AvatarProps> = ({ name, image, size = 44, ring = f
 
   if (!ring) return face;
   return (
-    <View style={[styles.ring, styles.center, { width: size + 14, height: size + 14, borderColor: colors.ochre }]}>
+    <View
+      style={[
+        styles.ring,
+        styles.center,
+        { width: size + 14, height: size + 14, borderColor: colors.ochre },
+      ]}
+    >
       {face}
     </View>
   );

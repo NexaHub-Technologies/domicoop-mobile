@@ -72,8 +72,7 @@ export function usePersistedQuery<T>(options: {
   const fallback = isForbidden ? null : cached;
   const offline = query.isError && !isForbidden && isOffline;
   const data = query.data ?? fallback;
-  const error =
-    query.isError && !(offline && fallback) ? (query.error as Error).message : null;
+  const error = query.isError && !(offline && fallback) ? (query.error as Error).message : null;
 
   return {
     data,

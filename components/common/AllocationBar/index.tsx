@@ -16,12 +16,19 @@ export const AllocationBar: React.FC<AllocationBarProps> = ({ parts }) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View
+        style={styles.bar}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         {total > 0 ? (
           parts
             .filter((part) => part.amount > 0)
             .map((part) => (
-              <View key={part.label} style={{ flex: part.amount, backgroundColor: colors[part.color] }} />
+              <View
+                key={part.label}
+                style={{ flex: part.amount, backgroundColor: colors[part.color] }}
+              />
             ))
         ) : (
           <View style={[styles.empty, { backgroundColor: colors.divider }]} />

@@ -6,7 +6,11 @@ import type { IconName } from "@/components/common/Icon";
 import { IconTile, type Tone } from "@/components/common/IconTile";
 import { Text } from "@/components/common/Text";
 import { TextLink } from "@/components/common/TextLink";
-import { getRelativeTime, type Notification, type NotificationType } from "@/lib/types/notifications";
+import {
+  getRelativeTime,
+  type Notification,
+  type NotificationType,
+} from "@/lib/types/notifications";
 
 const LOOK: Record<NotificationType, { icon: IconName; tone: Tone }> = {
   loan: { icon: "credit-card", tone: "terracotta" },
@@ -51,14 +55,23 @@ export const NotificationRow: React.FC<{
         {!isRead && <View style={[styles.dot, { backgroundColor: colors.terracotta }]} />}
       </Pressable>
       {action && (
-        <TextLink title={action.label} onPress={() => onActionPress(action.route)} style={styles.action} />
+        <TextLink
+          title={action.label}
+          onPress={() => onActionPress(action.route)}
+          style={styles.action}
+        />
       )}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: spacing[3], paddingVertical: 14, paddingHorizontal: spacing[4] },
+  row: {
+    flexDirection: "row",
+    gap: spacing[3],
+    paddingVertical: 14,
+    paddingHorizontal: spacing[4],
+  },
   text: { flex: 1, gap: 3 },
   head: { flexDirection: "row", gap: spacing[2] },
   title: { flex: 1 },

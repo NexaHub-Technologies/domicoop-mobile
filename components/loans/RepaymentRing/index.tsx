@@ -18,7 +18,12 @@ export const RepaymentRing: React.FC<{ progress: number }> = ({ progress }) => {
   const ring = { cx: SIZE / 2, cy: SIZE / 2, r: RADIUS, strokeWidth: STROKE, fill: "none" };
 
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`${percent}% repaid`} style={styles.box}>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`${percent}% repaid`}
+      style={styles.box}
+    >
       <Svg width={SIZE} height={SIZE}>
         <Circle {...ring} stroke={colors.divider} />
         {part > 0 && (

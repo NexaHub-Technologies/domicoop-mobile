@@ -20,7 +20,8 @@ import type { Loan } from "@/lib/types/loans";
 
 export default function LoansScreen() {
   const router = useRouter();
-  const { loans, totalDebt, nextPayment, isLoading, isRefreshing, error, isOffline, refresh } = useLoans();
+  const { loans, totalDebt, nextPayment, isLoading, isRefreshing, error, isOffline, refresh } =
+    useLoans();
 
   const open = loans.filter((loan) => loan.status === "on_track" || loan.status === "overdue");
   const waiting = loans.filter((loan) => loan.status === "pending");

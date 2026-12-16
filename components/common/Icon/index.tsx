@@ -130,10 +130,13 @@ interface IconProps {
   strokeWidth?: number;
 }
 
-export const Icon: React.FC<IconProps> = React.memo(
-  function Icon({ name, size = 20, color = "ink", strokeWidth = 2 }) {
-    const { colors } = useTheme();
-    const Glyph = ICONS[name];
-    return <Glyph size={size} color={colors[color]} strokeWidth={strokeWidth} />;
-  },
-);
+export const Icon: React.FC<IconProps> = React.memo(function Icon({
+  name,
+  size = 20,
+  color = "ink",
+  strokeWidth = 2,
+}) {
+  const { colors } = useTheme();
+  const Glyph = ICONS[name];
+  return <Glyph size={size} color={colors[color]} strokeWidth={strokeWidth} />;
+});

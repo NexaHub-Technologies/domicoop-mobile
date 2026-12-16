@@ -19,66 +19,64 @@ interface ListRowProps {
   accessibilityLabel?: string;
 }
 
-export const ListRow: React.FC<ListRowProps> = React.memo(
-  function ListRow({
-    title,
-    subtitle,
-    icon,
-    iconTone = "primary",
-    leading,
-    trailing,
-    chevron,
-    onPress,
-    destructive = false,
-    disabled = false,
-    accessibilityLabel,
-  }) {
-    const content = (
-      <>
-        {leading ?? (icon && <IconTile icon={icon} tone={destructive ? "terracotta" : iconTone} />)}
-        <View style={styles.text}>
-          <Text variant="body" weight="semibold" color={destructive ? "terracottaText" : "ink"}>
-            {title}
+export const ListRow: React.FC<ListRowProps> = React.memo(function ListRow({
+  title,
+  subtitle,
+  icon,
+  iconTone = "primary",
+  leading,
+  trailing,
+  chevron,
+  onPress,
+  destructive = false,
+  disabled = false,
+  accessibilityLabel,
+}) {
+  const content = (
+    <>
+      {leading ?? (icon && <IconTile icon={icon} tone={destructive ? "terracotta" : iconTone} />)}
+      <View style={styles.text}>
+        <Text variant="body" weight="semibold" color={destructive ? "terracottaText" : "ink"}>
+          {title}
+        </Text>
+        {!!subtitle && (
+          <Text variant="caption" color="muted">
+            {subtitle}
           </Text>
-          {!!subtitle && (
-            <Text variant="caption" color="muted">
-              {subtitle}
-            </Text>
-          )}
-        </View>
-        {typeof trailing === "string" ? (
-          <Text variant="body" weight="semibold" align="right" style={styles.value}>
-            {trailing}
-          </Text>
-        ) : (
-          trailing
         )}
-        {(chevron ?? Boolean(onPress)) && <Icon name="chevron-right" size={18} color="iconMuted" />}
-      </>
-    );
+      </View>
+      {typeof trailing === "string" ? (
+        <Text variant="body" weight="semibold" align="right" style={styles.value}>
+          {trailing}
+        </Text>
+      ) : (
+        trailing
+      )}
+      {(chevron ?? Boolean(onPress)) && <Icon name="chevron-right" size={18} color="iconMuted" />}
+    </>
+  );
 
-    if (!onPress) {
-      return (
-        <View style={styles.row} accessibilityLabel={accessibilityLabel}>
-          {content}
-        </View>
-      );
-    }
-
+  if (!onPress) {
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
-      >
+      <View style={styles.row} accessibilityLabel={accessibilityLabel}>
         {content}
-      </Pressable>
+      </View>
     );
-  },
-);
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
+    >
+      {content}
+    </Pressable>
+  );
+});
 
 const styles = StyleSheet.create({
   row: {

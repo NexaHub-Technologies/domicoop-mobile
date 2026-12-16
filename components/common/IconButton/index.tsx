@@ -15,7 +15,13 @@ interface IconButtonProps {
   count?: number;
 }
 
-export const IconButton: React.FC<IconButtonProps> = ({ icon, label, onPress, color = "ink", count = 0 }) => {
+export const IconButton: React.FC<IconButtonProps> = ({
+  icon,
+  label,
+  onPress,
+  color = "ink",
+  count = 0,
+}) => {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -30,7 +36,9 @@ export const IconButton: React.FC<IconButtonProps> = ({ icon, label, onPress, co
     >
       <Icon name={icon} color={color} />
       {count > 0 && (
-        <View style={[styles.count, { backgroundColor: colors.terracotta, borderColor: colors.sand }]}>
+        <View
+          style={[styles.count, { backgroundColor: colors.terracotta, borderColor: colors.sand }]}
+        >
           <Text variant="micro" color="onPrimary" maxFontSizeMultiplier={1.2}>
             {count > 99 ? "99+" : count}
           </Text>

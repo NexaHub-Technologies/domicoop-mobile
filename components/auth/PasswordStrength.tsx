@@ -6,7 +6,10 @@ import { Text } from "@/components/common/Text";
 
 type Strength = "weak" | "medium" | "strong";
 
-const LOOK: Record<Strength, { label: string; bars: number; fill: keyof Palette; text: keyof Palette }> = {
+const LOOK: Record<
+  Strength,
+  { label: string; bars: number; fill: keyof Palette; text: keyof Palette }
+> = {
   weak: { label: "Weak", bars: 1, fill: "terracotta", text: "terracottaText" },
   medium: { label: "Medium", bars: 2, fill: "ochre", text: "ochreText" },
   strong: { label: "Strong", bars: 3, fill: "kola", text: "kolaText" },
@@ -38,7 +41,10 @@ export const PasswordStrength: React.FC<{ password: string }> = ({ password }) =
         {[1, 2, 3].map((bar) => (
           <View
             key={bar}
-            style={[styles.bar, { backgroundColor: bar <= look.bars ? colors[look.fill] : colors.line }]}
+            style={[
+              styles.bar,
+              { backgroundColor: bar <= look.bars ? colors[look.fill] : colors.line },
+            ]}
           />
         ))}
       </View>

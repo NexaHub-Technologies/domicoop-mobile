@@ -43,7 +43,12 @@ export default function TransactionDetailScreen() {
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 
-  const { data: contribution, isPending, error, refetch } = useQuery({
+  const {
+    data: contribution,
+    isPending,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ["contribution", id],
     enabled: Boolean(id),
     queryFn: () => contributionsApi.getContribution(id!),
@@ -72,7 +77,10 @@ export default function TransactionDetailScreen() {
   if (error && !contribution) {
     return (
       <Screen header={header}>
-        <LoadError message={(error as Error).message || "Failed to load contribution"} onRetry={() => void refetch()} />
+        <LoadError
+          message={(error as Error).message || "Failed to load contribution"}
+          onRetry={() => void refetch()}
+        />
       </Screen>
     );
   }
@@ -91,7 +99,11 @@ export default function TransactionDetailScreen() {
   }
 
   const status = CONTRIBUTION_STATUS[contribution.status];
-  const formattedDate = formatDate(contribution.created_at, { day: "numeric", month: "long", year: "numeric" });
+  const formattedDate = formatDate(contribution.created_at, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
   const formattedTime = TIME_FMT.format(new Date(contribution.created_at));
   const formattedMonth = formatMonth(contribution.month);
   const funds = FUNDS.filter((fund) => contribution.allocation[fund.key] > 0);
@@ -114,7 +126,9 @@ export default function TransactionDetailScreen() {
     try {
       setIsDownloading(true);
       await downloadReceipt(receipt);
-      Alert.alert("Receipt Downloaded", "Your receipt has been saved successfully.", [{ text: "OK" }]);
+      Alert.alert("Receipt Downloaded", "Your receipt has been saved successfully.", [
+        { text: "OK" },
+      ]);
     } catch {
       Alert.alert("Error", "Failed to download receipt. Please try again.");
     } finally {
@@ -150,8 +164,21 @@ export default function TransactionDetailScreen() {
       header={header}
       footer={
         <View style={styles.actions}>
-          <Button title="Share" icon="share" variant="secondary" onPress={handleShareReceipt} loading={isSharing} style={styles.action} />
-          <Button title="Download" icon="download" onPress={handleDownloadReceipt} loading={isDownloading} style={styles.action} />
+          <Button
+            title="Share"
+            icon="share"
+            variant="secondary"
+            onPress={handleShareReceipt}
+            loading={isSharing}
+            style={styles.action}
+          />
+          <Button
+            title="Download"
+            icon="download"
+            onPress={handleDownloadReceipt}
+            loading={isDownloading}
+            style={styles.action}
+          />
         </View>
       }
     >
@@ -159,8 +186,20 @@ export default function TransactionDetailScreen() {
         <KenteStripe height={10} />
         <View style={styles.top}>
           <IconTile
-            icon={contribution.status === "verified" ? "check" : contribution.status === "pending" ? "clock" : "x"}
-            tone={contribution.status === "verified" ? "kola" : contribution.status === "pending" ? "ochre" : "terracotta"}
+            icon={
+              contribution.status === "verified"
+                ? "check"
+                : contribution.status === "pending"
+                  ? "clock"
+                  : "x"
+            }
+            tone={
+              contribution.status === "verified"
+                ? "kola"
+                : contribution.status === "pending"
+                  ? "ochre"
+                  : "terracotta"
+            }
             size={52}
             iconSize={26}
           />
@@ -176,11 +215,23 @@ export default function TransactionDetailScreen() {
         </View>
 
         <View style={styles.tear}>
-          <View style={[styles.notch, styles.notchLeft, { backgroundColor: colors.sand, borderColor: colors.line }]} />
+          <View
+            style={[
+              styles.notch,
+              styles.notchLeft,
+              { backgroundColor: colors.sand, borderColor: colors.line },
+            ]}
+          />
           <View style={styles.dashes}>
             <View style={[styles.dashLine, { borderColor: colors.line }]} />
           </View>
-          <View style={[styles.notch, styles.notchRight, { backgroundColor: colors.sand, borderColor: colors.line }]} />
+          <View
+            style={[
+              styles.notch,
+              styles.notchRight,
+              { backgroundColor: colors.sand, borderColor: colors.line },
+            ]}
+          />
         </View>
 
         <View style={styles.details}>
@@ -204,7 +255,10 @@ export default function TransactionDetailScreen() {
                 {funds.map((fund) => {
                   const tone = TONES[FUND_TONES[fund.key]];
                   return (
-                    <View key={fund.key} style={[styles.fund, { backgroundColor: colors[tone.fill] }]}>
+                    <View
+                      key={fund.key}
+                      style={[styles.fund, { backgroundColor: colors[tone.fill] }]}
+                    >
                       <Text variant="caption" color={tone.text}>
                         {fund.label}
                       </Text>
@@ -227,16 +281,39 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 10 },
   action: { flex: 1 },
   receipt: { borderRadius: radius.hero },
-  top: { alignItems: "center", gap: spacing[2], paddingTop: spacing[6], paddingHorizontal: spacing[5], paddingBottom: spacing[5] },
+  top: {
+    alignItems: "center",
+    gap: spacing[2],
+    paddingTop: spacing[6],
+    paddingHorizontal: spacing[5],
+    paddingBottom: spacing[5],
+  },
   badge: { alignSelf: "center" },
   tear: { flexDirection: "row", alignItems: "center" },
   notch: { width: 14, height: 28, borderWidth: 1 },
-  notchLeft: { marginLeft: -1, borderLeftWidth: 0, borderTopRightRadius: 14, borderBottomRightRadius: 14 },
-  notchRight: { marginRight: -1, borderRightWidth: 0, borderTopLeftRadius: 14, borderBottomLeftRadius: 14 },
+  notchLeft: {
+    marginLeft: -1,
+    borderLeftWidth: 0,
+    borderTopRightRadius: 14,
+    borderBottomRightRadius: 14,
+  },
+  notchRight: {
+    marginRight: -1,
+    borderRightWidth: 0,
+    borderTopLeftRadius: 14,
+    borderBottomLeftRadius: 14,
+  },
   dashes: { flex: 1, height: 2, overflow: "hidden" },
   dashLine: { height: 8, borderWidth: 2, borderStyle: "dashed" },
   details: { paddingHorizontal: spacing[5], paddingTop: spacing[2], paddingBottom: spacing[4] },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing[3], minHeight: 44, paddingVertical: 10, borderBottomWidth: 1 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    minHeight: 44,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
   value: { flex: 1 },
   shared: { paddingTop: 14, gap: 10 },
   funds: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },

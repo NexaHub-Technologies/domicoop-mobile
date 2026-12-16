@@ -7,7 +7,10 @@ import { Text } from "@/components/common/Text";
 
 type NoticeTone = "warm" | "info" | "success" | "danger";
 
-const TONES: Record<NoticeTone, { fill: keyof Palette; text: keyof Palette; border?: keyof Palette; icon: IconName }> = {
+const TONES: Record<
+  NoticeTone,
+  { fill: keyof Palette; text: keyof Palette; border?: keyof Palette; icon: IconName }
+> = {
   warm: { fill: "ochreTint", text: "ochreText", border: "ochreLine", icon: "clock" },
   info: { fill: "primaryTint", text: "primaryText", icon: "info" },
   success: { fill: "kolaTint", text: "kolaText", icon: "circle-check" },
@@ -24,7 +27,14 @@ interface NoticeProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export const Notice: React.FC<NoticeProps> = ({ tone = "info", icon, title, message, onPress, style }) => {
+export const Notice: React.FC<NoticeProps> = ({
+  tone = "info",
+  icon,
+  title,
+  message,
+  onPress,
+  style,
+}) => {
   const { colors } = useTheme();
   const look = TONES[tone];
   const box = [
@@ -57,7 +67,11 @@ export const Notice: React.FC<NoticeProps> = ({ tone = "info", icon, title, mess
   );
 
   return onPress ? (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [box, pressed && styles.pressed]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [box, pressed && styles.pressed]}
+    >
       {content}
     </Pressable>
   ) : (

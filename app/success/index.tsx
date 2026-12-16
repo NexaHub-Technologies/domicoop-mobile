@@ -38,7 +38,12 @@ export default function SuccessScreen() {
         <>
           <Button title="Back to home" onPress={() => goTo("/(tabs)")} fullWidth />
           {next && (
-            <Button title={next.label} onPress={() => goTo(next.route)} variant="secondary" fullWidth />
+            <Button
+              title={next.label}
+              onPress={() => goTo(next.route)}
+              variant="secondary"
+              fullWidth
+            />
           )}
         </>
       }
@@ -62,9 +67,25 @@ const DoneMark: React.FC = () => {
   const { colors } = useTheme();
   return (
     <Svg width={180} height={180} viewBox="0 0 180 180">
-      <Circle cx={90} cy={90} r={86} fill="none" stroke={colors.ochre} strokeWidth={2} strokeDasharray="4 8" />
+      <Circle
+        cx={90}
+        cy={90}
+        r={86}
+        fill="none"
+        stroke={colors.ochre}
+        strokeWidth={2}
+        strokeDasharray="4 8"
+      />
       <Circle cx={90} cy={90} r={70} fill={colors.kolaTint} />
-      <Circle cx={90} cy={90} r={70} fill="none" stroke={colors.ochre} strokeWidth={4} strokeDasharray="18 10" />
+      <Circle
+        cx={90}
+        cy={90}
+        r={70}
+        fill="none"
+        stroke={colors.ochre}
+        strokeWidth={4}
+        strokeDasharray="18 10"
+      />
       <Circle cx={90} cy={90} r={48} fill={colors.kola} />
       <Path
         d="M70 91l13 13 27-28"
@@ -93,7 +114,12 @@ const Reference: React.FC<{ value: string }> = ({ value }) => {
 };
 
 const styles = StyleSheet.create({
-  content: { justifyContent: "center", alignItems: "center", paddingHorizontal: 28, paddingVertical: spacing[6] },
+  content: {
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 28,
+    paddingVertical: spacing[6],
+  },
   text: { gap: 10 },
   reference: {
     flexDirection: "row",

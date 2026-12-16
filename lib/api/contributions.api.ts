@@ -12,7 +12,9 @@ import {
 } from "@/lib/types/contributions";
 
 export const contributionsApi = {
-  getMyContributions: async (params?: GetContributionsParams): Promise<ContributionListResponse> => {
+  getMyContributions: async (
+    params?: GetContributionsParams,
+  ): Promise<ContributionListResponse> => {
     const q = new URLSearchParams();
     if (params?.year) q.set("year", String(params.year));
     if (params?.month) q.set("month", params.month);

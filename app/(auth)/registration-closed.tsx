@@ -72,8 +72,14 @@ function closedCopy(
 export default function RegistrationClosedScreen() {
   const router = useRouter();
 
-  const { reason, window: win, lastWindow, isLoading, isUnavailable, refetch } =
-    useRegistrationWindow();
+  const {
+    reason,
+    window: win,
+    lastWindow,
+    isLoading,
+    isUnavailable,
+    refetch,
+  } = useRegistrationWindow();
 
   const { title, body } = isUnavailable
     ? {
@@ -86,12 +92,13 @@ export default function RegistrationClosedScreen() {
   const last = !isUnavailable && !win ? lastWindow : null;
 
   return (
-    <Screen
-      header={<TopBar title="" onBack={() => router.back()} />}
-      contentStyle={styles.content}
-    >
+    <Screen header={<TopBar title="" onBack={() => router.back()} />} contentStyle={styles.content}>
       <View style={styles.hero}>
-        {next ? <CalendarTile date={next.opens_at} /> : <MotifTile icon={isUnavailable ? "cloud-off" : "calendar"} />}
+        {next ? (
+          <CalendarTile date={next.opens_at} />
+        ) : (
+          <MotifTile icon={isUnavailable ? "cloud-off" : "calendar"} />
+        )}
         <View style={styles.text}>
           <Text variant="titleXl" align="center" accessibilityRole="header">
             {title}
@@ -127,7 +134,11 @@ export default function RegistrationClosedScreen() {
           loading={isLoading}
           fullWidth
         />
-        <Button title="Already a member? Sign in" onPress={() => router.push("/sign-in")} fullWidth />
+        <Button
+          title="Already a member? Sign in"
+          onPress={() => router.push("/sign-in")}
+          fullWidth
+        />
       </View>
     </Screen>
   );
@@ -168,7 +179,13 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   actions: { gap: spacing[3] },
   calendar: { width: 140, borderRadius: radius.hero, borderWidth: 1, overflow: "hidden" },
-  calendarTop: { height: 34, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 28 },
+  calendarTop: {
+    height: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 28,
+  },
   hole: { width: 8, height: 8, borderRadius: radius.pill },
   calendarBody: { alignItems: "center", paddingTop: 14, paddingBottom: 10 },
 });

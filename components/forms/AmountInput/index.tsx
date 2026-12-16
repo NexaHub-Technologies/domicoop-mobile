@@ -18,13 +18,22 @@ interface AmountInputProps {
 /** "50000" becomes "50,000". */
 const withCommas = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-export const AmountInput: React.FC<AmountInputProps> = ({ value, onChangeText, label, error, helper, presets }) => {
+export const AmountInput: React.FC<AmountInputProps> = ({
+  value,
+  onChangeText,
+  label,
+  error,
+  helper,
+  presets,
+}) => {
   const { colors } = useTheme();
 
   return (
     <View style={styles.container}>
       <Text variant="label">{label}</Text>
-      <View style={[styles.row, { borderBottomColor: error ? colors.terracottaText : colors.primary }]}>
+      <View
+        style={[styles.row, { borderBottomColor: error ? colors.terracottaText : colors.primary }]}
+      >
         <Text variant="titleXl" color="muted" maxFontSizeMultiplier={1.2}>
           ₦
         </Text>
@@ -42,7 +51,12 @@ export const AmountInput: React.FC<AmountInputProps> = ({ value, onChangeText, l
         />
       </View>
       {error ? (
-        <Text variant="caption" weight="semibold" color="terracottaText" accessibilityLiveRegion="polite">
+        <Text
+          variant="caption"
+          weight="semibold"
+          color="terracottaText"
+          accessibilityLiveRegion="polite"
+        >
           {error}
         </Text>
       ) : (
@@ -76,7 +90,12 @@ interface ChipProps {
 }
 
 /** A small tappable choice, such as a preset amount. */
-export const Chip: React.FC<ChipProps> = ({ label, selected = false, onPress, accessibilityLabel }) => {
+export const Chip: React.FC<ChipProps> = ({
+  label,
+  selected = false,
+  onPress,
+  accessibilityLabel,
+}) => {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -101,7 +120,13 @@ export const Chip: React.FC<ChipProps> = ({ label, selected = false, onPress, ac
 
 const styles = StyleSheet.create({
   container: { gap: spacing[3] },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing[1], borderBottomWidth: 2, paddingBottom: 2 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[1],
+    borderBottomWidth: 2,
+    paddingBottom: 2,
+  },
   input: {
     ...textStyles.amountXl,
     // A fixed line height clips the digits inside an Android text field.

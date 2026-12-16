@@ -18,7 +18,11 @@ export const AnnouncementStrip: React.FC<AnnouncementStripProps> = ({ title, onP
       accessibilityRole="button"
       accessibilityLabel={`From the Society: ${title}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.strip, { backgroundColor: colors.night }, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.strip,
+        { backgroundColor: colors.night },
+        pressed && styles.pressed,
+      ]}
     >
       <View style={styles.marks}>
         <View style={[styles.mark, { backgroundColor: colors.ochre }]} />

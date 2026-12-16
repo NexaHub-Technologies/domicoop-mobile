@@ -31,7 +31,11 @@ export default function AccountClosureScreen() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const { data, isPending: loading, refetch } = useQuery({
+  const {
+    data,
+    isPending: loading,
+    refetch,
+  } = useQuery({
     queryKey: CLOSURE_QUERY_KEY,
     queryFn: members.getClosureStatus,
   });
@@ -48,7 +52,10 @@ export default function AccountClosureScreen() {
       queryClient.setQueryData(CLOSURE_QUERY_KEY, updated);
       setPassword("");
       setReason("");
-      Alert.alert("Request sent", "Your account remains active while an administrator reviews your request.");
+      Alert.alert(
+        "Request sent",
+        "Your account remains active while an administrator reviews your request.",
+      );
     } catch (error) {
       const message =
         error instanceof ApiError && error.status === 403
@@ -87,7 +94,11 @@ export default function AccountClosureScreen() {
   const closed = request?.status === "closed";
 
   return (
-    <Screen keyboard header={<TopBar title="Account closure" onBack={() => router.back()} />} contentStyle={styles.content}>
+    <Screen
+      keyboard
+      header={<TopBar title="Account closure" onBack={() => router.back()} />}
+      contentStyle={styles.content}
+    >
       <Notice
         tone="warm"
         title="Your account stays active"
@@ -111,15 +122,34 @@ export default function AccountClosureScreen() {
               ))}
             </>
           ) : null}
-          {pending ? <Button title="Cancel request" variant="secondary" onPress={cancel} loading={busy} /> : null}
+          {pending ? (
+            <Button title="Cancel request" variant="secondary" onPress={cancel} loading={busy} />
+          ) : null}
         </Card>
       ) : null}
       {!loading && !pending && !closed ? (
         <View style={styles.form}>
           <Text variant="titleMd">Request account closure</Text>
-          <Text color="muted">Confirm your password to submit. You may continue using the app while the request is pending.</Text>
-          <Input label="Current password" placeholder="Enter your password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" />
-          <Input label="Reason (optional)" placeholder="Share why you are leaving" value={reason} onChangeText={setReason} multiline />
+          <Text color="muted">
+            Confirm your password to submit. You may continue using the app while the request is
+            pending.
+          </Text>
+          <Input
+            label="Current password"
+            placeholder="Enter your password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="current-password"
+            textContentType="password"
+          />
+          <Input
+            label="Reason (optional)"
+            placeholder="Share why you are leaving"
+            value={reason}
+            onChangeText={setReason}
+            multiline
+          />
           <Button title="Submit closure request" onPress={submit} loading={busy} />
         </View>
       ) : null}
@@ -127,4 +157,8 @@ export default function AccountClosureScreen() {
   );
 }
 
-const styles = StyleSheet.create({ content: { gap: spacing[4] }, card: { gap: spacing[3] }, form: { gap: spacing[3] } });
+const styles = StyleSheet.create({
+  content: { gap: spacing[4] },
+  card: { gap: spacing[3] },
+  form: { gap: spacing[3] },
+});

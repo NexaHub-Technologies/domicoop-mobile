@@ -15,7 +15,14 @@ interface EmptyStateProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export const EmptyState: React.FC<EmptyStateProps> = ({ icon, tone = "neutral", title, message, action, style }) => (
+export const EmptyState: React.FC<EmptyStateProps> = ({
+  icon,
+  tone = "neutral",
+  title,
+  message,
+  action,
+  style,
+}) => (
   <View style={[styles.container, style]}>
     <IconTile icon={icon} tone={tone} size={56} iconSize={24} />
     <View style={styles.text}>
@@ -28,11 +35,18 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ icon, tone = "neutral", 
         </Text>
       )}
     </View>
-    {action && <Button title={action.label} onPress={action.onPress} variant="secondary" size="sm" />}
+    {action && (
+      <Button title={action.label} onPress={action.onPress} variant="secondary" size="sm" />
+    )}
   </View>
 );
 
 const styles = StyleSheet.create({
-  container: { alignItems: "center", gap: spacing[4], paddingVertical: spacing[8], paddingHorizontal: spacing[6] },
+  container: {
+    alignItems: "center",
+    gap: spacing[4],
+    paddingVertical: spacing[8],
+    paddingHorizontal: spacing[6],
+  },
   text: { alignItems: "center", gap: spacing[1] },
 });

@@ -58,7 +58,13 @@ const Block: React.FC<{ block: ProspectusBlock; large: boolean }> = ({ block, la
                 <Text variant="bodyLg" weight="bold">
                   {item.term}
                 </Text>
-                <Text variant="label" weight="regular" color="muted" style={styles.small} selectable>
+                <Text
+                  variant="label"
+                  weight="regular"
+                  color="muted"
+                  style={styles.small}
+                  selectable
+                >
                   {item.text}
                 </Text>
               </View>
@@ -71,7 +77,13 @@ const Block: React.FC<{ block: ProspectusBlock; large: boolean }> = ({ block, la
         <Card padded={false}>
           <View style={[styles.tableRow, { backgroundColor: colors.surfaceSunken }]}>
             {block.columns.map((column) => (
-              <Text key={column} variant="caption" weight="bold" color="inkSoft" style={styles.flex}>
+              <Text
+                key={column}
+                variant="caption"
+                weight="bold"
+                color="inkSoft"
+                style={styles.flex}
+              >
                 {column}
               </Text>
             ))}
@@ -109,6 +121,11 @@ const styles = StyleSheet.create({
   definitionText: { gap: spacing[1] },
   bar: { width: 6, borderRadius: 3 },
   small: { lineHeight: 20 },
-  tableRow: { flexDirection: "row", gap: spacing[2], paddingVertical: spacing[3], paddingHorizontal: spacing[4] },
+  tableRow: {
+    flexDirection: "row",
+    gap: spacing[2],
+    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[4],
+  },
   divided: { borderTopWidth: 1 },
 });

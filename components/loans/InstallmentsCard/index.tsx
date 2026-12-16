@@ -40,10 +40,19 @@ export const InstallmentsCard: React.FC<{
           })
         : [];
     const beads = sorted.map((r) => ({
-      state: (r.status === "paid" ? "paid" : r === nextRow || r.status === "late" ? "pending" : "none") as BeadState,
+      state: (r.status === "paid"
+        ? "paid"
+        : r === nextRow || r.status === "late"
+          ? "pending"
+          : "none") as BeadState,
       label: NARROW_MONTH_FMT.format(new Date(r.due_on)),
     }));
-    return { rows: sorted, next: nextRow, allBeads: [...grace, ...beads], count: `${paid} of ${sorted.length} paid` };
+    return {
+      rows: sorted,
+      next: nextRow,
+      allBeads: [...grace, ...beads],
+      count: `${paid} of ${sorted.length} paid`,
+    };
   }, [installments, graceMonths]);
 
   return (
@@ -100,6 +109,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.input,
   },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing[3], borderTopWidth: 1, paddingTop: spacing[3] },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    borderTopWidth: 1,
+    paddingTop: spacing[3],
+  },
   more: { alignSelf: "center" },
 });

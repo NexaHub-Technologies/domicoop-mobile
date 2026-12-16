@@ -34,9 +34,7 @@ export function useLogout() {
     }
     // Drop all cached data so the next account doesn't see this one's.
     queryClient.clear();
-    AsyncStorage.multiRemove([PUSH_TOKEN_KEY, NOTIFICATIONS_CACHE_KEY]).catch(
-      () => {}
-    );
+    AsyncStorage.multiRemove([PUSH_TOKEN_KEY, NOTIFICATIONS_CACHE_KEY]).catch(() => {});
     // Land on sign-in with welcome seeded beneath it, so the back gesture and
     // back button from sign-in return to the welcome screen.
     router.replace("/welcome");

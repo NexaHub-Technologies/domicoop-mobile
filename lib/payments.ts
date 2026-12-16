@@ -6,9 +6,7 @@ export const refusalReason = (error: unknown): string | undefined =>
     : undefined;
 
 export const couldNotStart = (error: unknown): string =>
-  error instanceof ApiError
-    ? error.message
-    : "We could not start the payment. Please try again.";
+  error instanceof ApiError ? error.message : "We could not start the payment. Please try again.";
 
 export const beingChecked = (reference: string): string =>
   "We received your payment. The office is checking it and will add it to your account. " +

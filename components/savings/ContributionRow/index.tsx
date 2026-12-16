@@ -8,7 +8,10 @@ import { Text } from "@/components/common/Text";
 import type { Contribution, ContributionStatus } from "@/lib/types/contributions";
 import { formatDate, formatMoney, formatMonth } from "@/lib/utils/format";
 
-export const CONTRIBUTION_STATUS: Record<ContributionStatus, { label: string; badge: BadgeStatus }> = {
+export const CONTRIBUTION_STATUS: Record<
+  ContributionStatus,
+  { label: string; badge: BadgeStatus }
+> = {
   verified: { label: "Verified", badge: "success" },
   pending: { label: "Pending", badge: "pending" },
   rejected: { label: "Failed", badge: "loan" },
@@ -18,7 +21,12 @@ export const MonthTile: React.FC<{ month: string }> = React.memo(function MonthT
   const { colors } = useTheme();
   return (
     <View style={[styles.tile, { backgroundColor: colors.primaryTint }]}>
-      <Text variant="titleSm" color="primaryText" maxFontSizeMultiplier={1.1} style={styles.tileText}>
+      <Text
+        variant="titleSm"
+        color="primaryText"
+        maxFontSizeMultiplier={1.1}
+        style={styles.tileText}
+      >
         {formatMonth(month, { month: "short" }).slice(0, 3).toUpperCase()}
       </Text>
     </View>
@@ -35,7 +43,9 @@ export const ContributionRow: React.FC<{
     ? `${formatMonth(contribution.month, { month: "long" })} contribution`
     : formatMonth(contribution.month);
   const date = formatDate(contribution.created_at);
-  const amount = formatMoney(contribution.amount, { signed: named && contribution.status === "verified" });
+  const amount = formatMoney(contribution.amount, {
+    signed: named && contribution.status === "verified",
+  });
 
   return (
     <ListRow

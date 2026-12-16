@@ -28,11 +28,17 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
       accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}
       style={[
         styles.track,
-        { height: onPrimary ? 10 : 8, backgroundColor: onPrimary ? colors.primaryDeep : colors.divider },
+        {
+          height: onPrimary ? 10 : 8,
+          backgroundColor: onPrimary ? colors.primaryDeep : colors.divider,
+        },
       ]}
     >
       <View
-        style={[styles.fill, { width: `${percent}%`, backgroundColor: onPrimary ? colors.ochre : colors[color] }]}
+        style={[
+          styles.fill,
+          { width: `${percent}%`, backgroundColor: onPrimary ? colors.ochre : colors[color] },
+        ]}
       />
     </View>
   );

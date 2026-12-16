@@ -20,16 +20,50 @@ import { TextLink } from "@/components/common/TextLink";
 import { TopBar } from "@/components/common/TopBar";
 import { ToggleItem } from "@/components/settings/ToggleItem";
 import { notificationsApi } from "@/lib/api/notifications.api";
-import { DEFAULT_PREFERENCES, NotificationPreferences, NotificationType } from "@/lib/types/notifications";
+import {
+  DEFAULT_PREFERENCES,
+  NotificationPreferences,
+  NotificationType,
+} from "@/lib/types/notifications";
 
 const PREFERENCES_QUERY_KEY = ["notification-preferences"] as const;
 const LOCAL_PREFS_KEY = "notif_prefs_v2";
 
-const CATEGORY_ROWS: { key: NotificationType; label: string; subtitle: string; icon: IconName; tone: Tone }[] = [
-  { key: "loan", label: "Loans", subtitle: "Approvals, payouts and repayment reminders", icon: "credit-card", tone: "terracotta" },
-  { key: "contribution", label: "Contributions", subtitle: "Due reminders and payment confirmations", icon: "plus", tone: "primary" },
-  { key: "dividend", label: "Dividends", subtitle: "Payout announcements", icon: "hand-coins", tone: "kola" },
-  { key: "meeting", label: "Meetings", subtitle: "AGM and general meeting notices", icon: "calendar", tone: "ochre" },
+const CATEGORY_ROWS: {
+  key: NotificationType;
+  label: string;
+  subtitle: string;
+  icon: IconName;
+  tone: Tone;
+}[] = [
+  {
+    key: "loan",
+    label: "Loans",
+    subtitle: "Approvals, payouts and repayment reminders",
+    icon: "credit-card",
+    tone: "terracotta",
+  },
+  {
+    key: "contribution",
+    label: "Contributions",
+    subtitle: "Due reminders and payment confirmations",
+    icon: "plus",
+    tone: "primary",
+  },
+  {
+    key: "dividend",
+    label: "Dividends",
+    subtitle: "Payout announcements",
+    icon: "hand-coins",
+    tone: "kola",
+  },
+  {
+    key: "meeting",
+    label: "Meetings",
+    subtitle: "AGM and general meeting notices",
+    icon: "calendar",
+    tone: "ochre",
+  },
 ];
 
 export default function NotificationPreferencesScreen() {
@@ -84,7 +118,12 @@ export default function NotificationPreferencesScreen() {
       header={<TopBar title="Notifications" onBack={() => router.back()} />}
       footer={
         !isPending && (
-          <Button title={isSaving ? "Saving..." : "Save preferences"} onPress={handleSave} disabled={isSaving} fullWidth />
+          <Button
+            title={isSaving ? "Saving..." : "Save preferences"}
+            onPress={handleSave}
+            disabled={isSaving}
+            fullWidth
+          />
         )
       }
     >
@@ -146,7 +185,11 @@ export default function NotificationPreferencesScreen() {
             </ListCard>
           </View>
 
-          <TextLink title="Restore default settings" onPress={() => setEdits(DEFAULT_PREFERENCES)} style={styles.restore} />
+          <TextLink
+            title="Restore default settings"
+            onPress={() => setEdits(DEFAULT_PREFERENCES)}
+            style={styles.restore}
+          />
         </>
       )}
     </Screen>
@@ -155,7 +198,13 @@ export default function NotificationPreferencesScreen() {
 
 const styles = StyleSheet.create({
   intro: { paddingHorizontal: spacing[2] },
-  push: { flexDirection: "row", alignItems: "center", gap: 14, padding: spacing[4], borderRadius: radius.card },
+  push: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: spacing[4],
+    borderRadius: radius.card,
+  },
   pushText: { flex: 1, gap: spacing[1] },
   group: { gap: spacing[3] },
   restore: { alignSelf: "center" },

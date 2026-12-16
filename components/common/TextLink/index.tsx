@@ -30,7 +30,12 @@ export const TextLink: React.FC<TextLinkProps> = ({
     disabled={disabled}
     onPress={onPress}
     hitSlop={8}
-    style={({ pressed }) => [styles.base, pressed && styles.pressed, disabled && styles.disabled, style]}
+    style={({ pressed }) => [
+      styles.base,
+      pressed && styles.pressed,
+      disabled && styles.disabled,
+      style,
+    ]}
   >
     <Text variant={variant} weight="semibold" color={color}>
       {title}

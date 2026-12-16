@@ -27,13 +27,10 @@ export function useExitConfirmation() {
         return true; // prevent the default back action
       };
 
-      const subscription = BackHandler.addEventListener(
-        "hardwareBackPress",
-        onBackPress
-      );
+      const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress);
 
       return () => subscription.remove();
-    }, [])
+    }, []),
   );
 
   const cancel = useCallback(() => setIsVisible(false), []);

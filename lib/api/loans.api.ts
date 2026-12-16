@@ -73,7 +73,10 @@ export const loansApi = {
     } catch (err) {
       if (err instanceof ApiError && (err.status === 403 || err.status === 409)) {
         const body = err.body as LoanApplicationError | undefined;
-        if (body?.reason === "insufficient_contributions" || body?.reason === "active_loan_exists") {
+        if (
+          body?.reason === "insufficient_contributions" ||
+          body?.reason === "active_loan_exists"
+        ) {
           throw new LoanApplicationRejection(body.reason, body);
         }
       }

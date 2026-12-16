@@ -24,10 +24,17 @@ export const ScheduleCard: React.FC<{
       const m = new Date(schedule[0].due_on);
       m.setDate(1);
       m.setMonth(m.getMonth() - graceMonths + i);
-      return { month: `${SHORT_MONTH_FMT.format(m)} · grace month`, amount: null as number | null, tone: "kola" as Tone };
+      return {
+        month: `${SHORT_MONTH_FMT.format(m)} · grace month`,
+        amount: null as number | null,
+        tone: "kola" as Tone,
+      };
     });
     const payments = schedule.map((r, i) => ({
-      month: i === schedule.length - 1 ? `${SHORT_MONTH_FMT.format(r.due_on)} · final` : SHORT_MONTH_FMT.format(r.due_on),
+      month:
+        i === schedule.length - 1
+          ? `${SHORT_MONTH_FMT.format(r.due_on)} · final`
+          : SHORT_MONTH_FMT.format(r.due_on),
       amount: r.amount as number | null,
       tone: (i === schedule.length - 1 ? "ochre" : "primary") as Tone,
     }));
@@ -45,7 +52,10 @@ export const ScheduleCard: React.FC<{
         Repayment schedule
       </Text>
       {shown.map((r) => (
-        <View key={r.number} style={[styles.divided, styles.row, { borderTopColor: colors.divider }]}>
+        <View
+          key={r.number}
+          style={[styles.divided, styles.row, { borderTopColor: colors.divider }]}
+        >
           <View style={[styles.number, { backgroundColor: colors[TONES[r.tone].fill] }]}>
             <Text variant="micro" color={TONES[r.tone].text} maxFontSizeMultiplier={1.2}>
               {r.number}
@@ -63,7 +73,12 @@ export const ScheduleCard: React.FC<{
         <Pressable
           accessibilityRole="button"
           onPress={() => setShowAll((c) => !c)}
-          style={({ pressed }) => [styles.divided, styles.more, { borderTopColor: colors.divider }, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.divided,
+            styles.more,
+            { borderTopColor: colors.divider },
+            pressed && styles.pressed,
+          ]}
         >
           <Text variant="body" weight="semibold" color="primaryText">
             {showAll ? "Show less" : `Show all ${rows.length} months`}
@@ -93,7 +108,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing[4],
     paddingVertical: 10,
   },
-  number: { width: 26, height: 26, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  number: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   month: { flex: 1 },
   more: { minHeight: size.touchMin + 4, alignItems: "center", justifyContent: "center" },
   pressed: { opacity: 0.6 },

@@ -1,6 +1,11 @@
 import React from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Animated, { interpolateColor, useAnimatedStyle, useDerivedValue, withTiming } from "react-native-reanimated";
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useDerivedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius } from "@/constants/theme";
 
@@ -16,7 +21,13 @@ interface SwitchProps {
 
 const TRAVEL = 20;
 
-export const Switch: React.FC<SwitchProps> = ({ value, onValueChange, label, disabled = false, onPrimary = false }) => {
+export const Switch: React.FC<SwitchProps> = ({
+  value,
+  onValueChange,
+  label,
+  disabled = false,
+  onPrimary = false,
+}) => {
   const { colors } = useTheme();
   const off = onPrimary ? colors.primaryDeep : colors.lineStrong;
   const on = onPrimary ? colors.ochre : colors.primary;

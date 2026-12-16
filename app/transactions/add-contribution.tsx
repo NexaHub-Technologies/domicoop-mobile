@@ -43,7 +43,8 @@ export default function AddContributionScreen() {
   const contributionMonths = useMemo(() => getContributionMonths(), []);
   const numericAmount = parseNairaInput(amount) || 0;
   const hasTypedAmount = amount.length > 0;
-  const isBelowMinimum = hasTypedAmount && numericAmount > 0 && numericAmount < MIN_CONTRIBUTION_AMOUNT;
+  const isBelowMinimum =
+    hasTypedAmount && numericAmount > 0 && numericAmount < MIN_CONTRIBUTION_AMOUNT;
   const isAmountValid = !hasTypedAmount || numericAmount >= MIN_CONTRIBUTION_AMOUNT;
 
   const allocation = useMemo(() => {
@@ -105,7 +106,13 @@ export default function AddContributionScreen() {
         footer={
           <>
             <Button
-              title={isBusy ? "Opening Paystack..." : allocation ? `Pay ${formatMoney(numericAmount)}` : "Pay with Paystack"}
+              title={
+                isBusy
+                  ? "Opening Paystack..."
+                  : allocation
+                    ? `Pay ${formatMoney(numericAmount)}`
+                    : "Pay with Paystack"
+              }
               icon="lock"
               onPress={handleSubmit}
               disabled={!isAmountValid || isBusy}
@@ -157,7 +164,15 @@ export default function AddContributionScreen() {
           </Card>
         )}
 
-        <Input label="Notes (optional)" placeholder="Add any additional notes…" value={notes} onChangeText={setNotes} autoCapitalize="sentences" multiline numberOfLines={3} />
+        <Input
+          label="Notes (optional)"
+          placeholder="Add any additional notes…"
+          value={notes}
+          onChangeText={setNotes}
+          autoCapitalize="sentences"
+          multiline
+          numberOfLines={3}
+        />
       </Screen>
 
       <InfoModal

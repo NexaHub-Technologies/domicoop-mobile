@@ -10,7 +10,12 @@ import { Text } from "@/components/common/Text";
 
 const ACTIONS: { label: string; icon: IconName; tone: Tone; route: Href }[] = [
   { label: "Deposit", icon: "plus", tone: "primary", route: "/transactions/add-contribution" },
-  { label: "Apply loan", icon: "file-plus", tone: "terracotta", route: "/transactions/apply-for-loan" },
+  {
+    label: "Apply loan",
+    icon: "file-plus",
+    tone: "terracotta",
+    route: "/transactions/apply-for-loan",
+  },
   { label: "Repay", icon: "rotate-ccw", tone: "kola", route: "/transactions/make-payment" },
   { label: "Support", icon: "message-square", tone: "ochre", route: "/support" },
 ];

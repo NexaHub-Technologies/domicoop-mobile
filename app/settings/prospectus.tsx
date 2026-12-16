@@ -24,10 +24,7 @@ import { onboarding } from "@/lib/onboarding";
 import { session } from "@/lib/session";
 
 // Page 0 is the cover. The sections follow it, one to a page.
-const PAGES = [
-  "Cover",
-  ...PROSPECTUS_SECTIONS.map((section) => `${section.id}. ${section.title}`),
-];
+const PAGES = ["Cover", ...PROSPECTUS_SECTIONS.map((section) => `${section.id}. ${section.title}`)];
 const CONTENTS = PAGES.map((label, index) => ({ value: String(index), label }));
 
 export default function ProspectusScreen() {

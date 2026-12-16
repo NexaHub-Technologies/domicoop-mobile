@@ -1,8 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  NOTIFICATIONS_QUERY_KEY,
-  fetchNotificationsPage1,
-} from "./useNotifications";
+import { NOTIFICATIONS_QUERY_KEY, fetchNotificationsPage1 } from "./useNotifications";
 
 /**
  * Unread-notification count for badges. Shares the notification list's query

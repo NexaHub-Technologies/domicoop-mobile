@@ -66,7 +66,10 @@ export function usePaymentFlow() {
           } else if (customErr) {
             opts.onMessage(customErr);
           } else {
-            opts.onMessage({ title: "Payment Not Yet Recorded", message: opts.unrecordedMessage(reference) });
+            opts.onMessage({
+              title: "Payment Not Yet Recorded",
+              message: opts.unrecordedMessage(reference),
+            });
           }
         },
         onCancel: () => {
@@ -75,7 +78,10 @@ export function usePaymentFlow() {
         },
         onError: () => {
           setIsBusy(false);
-          opts.onMessage({ title: "Payment Failed", message: "There was an error processing your payment. Please try again." });
+          opts.onMessage({
+            title: "Payment Failed",
+            message: "There was an error processing your payment. Please try again.",
+          });
         },
       });
     },

@@ -27,7 +27,12 @@ export default function WelcomeScreen() {
   return (
     <View style={[styles.page, { backgroundColor: colors.sand }]}>
       <StatusBar style="light" />
-      <View style={[styles.hero, { backgroundColor: colors.primary, height: Math.min(400, height * 0.44) }]}>
+      <View
+        style={[
+          styles.hero,
+          { backgroundColor: colors.primary, height: Math.min(400, height * 0.44) },
+        ]}
+      >
         <AdirePattern tile={56} />
         <Logo size={height < 700 ? 120 : 156} />
       </View>

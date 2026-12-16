@@ -17,7 +17,13 @@ interface CodeInputProps {
  * field on top of them takes the typing, so pasting and the code suggested by
  * the phone's keyboard both work.
  */
-export const CodeInput: React.FC<CodeInputProps> = ({ label, value, onChangeText, length, error }) => {
+export const CodeInput: React.FC<CodeInputProps> = ({
+  label,
+  value,
+  onChangeText,
+  length,
+  error,
+}) => {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const active = Math.min(value.length, length - 1);
@@ -26,7 +32,11 @@ export const CodeInput: React.FC<CodeInputProps> = ({ label, value, onChangeText
     <View style={styles.field}>
       <Text variant="label">{label}</Text>
       <View>
-        <View style={styles.boxes} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View
+          style={styles.boxes}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
           {Array.from({ length }, (_, index) => {
             const isActive = focused && index === active;
             return (
@@ -36,7 +46,11 @@ export const CodeInput: React.FC<CodeInputProps> = ({ label, value, onChangeText
                   styles.box,
                   {
                     backgroundColor: colors.surface,
-                    borderColor: error ? colors.terracottaText : isActive ? colors.primary : colors.controlLine,
+                    borderColor: error
+                      ? colors.terracottaText
+                      : isActive
+                        ? colors.primary
+                        : colors.controlLine,
                     borderWidth: isActive ? 2 : error ? 1.5 : 1,
                   },
                 ]}
@@ -63,7 +77,12 @@ export const CodeInput: React.FC<CodeInputProps> = ({ label, value, onChangeText
         />
       </View>
       {error && (
-        <Text variant="caption" weight="semibold" color="terracottaText" accessibilityLiveRegion="polite">
+        <Text
+          variant="caption"
+          weight="semibold"
+          color="terracottaText"
+          accessibilityLiveRegion="polite"
+        >
           {error}
         </Text>
       )}
@@ -74,6 +93,17 @@ export const CodeInput: React.FC<CodeInputProps> = ({ label, value, onChangeText
 const styles = StyleSheet.create({
   field: { gap: spacing[2] },
   boxes: { flexDirection: "row", gap: spacing[2] },
-  box: { flex: 1, height: 56, borderRadius: radius.input, alignItems: "center", justifyContent: "center" },
-  input: { ...StyleSheet.absoluteFill, padding: 0, color: "transparent", backgroundColor: "transparent" },
+  box: {
+    flex: 1,
+    height: 56,
+    borderRadius: radius.input,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  input: {
+    ...StyleSheet.absoluteFill,
+    padding: 0,
+    color: "transparent",
+    backgroundColor: "transparent",
+  },
 });

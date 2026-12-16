@@ -32,9 +32,8 @@ const TYPE_ROUTES: Record<NotificationType, Href> = {
   announcement: "/(tabs)/announcements",
 };
 
-const getPushData = (
-  response: Notifications.NotificationResponse | null,
-): PushData => (response?.notification.request.content.data ?? {}) as PushData;
+const getPushData = (response: Notifications.NotificationResponse | null): PushData =>
+  (response?.notification.request.content.data ?? {}) as PushData;
 
 const getRoute = (data: PushData): Href | null => {
   if (typeof data.url === "string" && data.url.startsWith("/")) {
@@ -113,8 +112,8 @@ export function usePushNotifications() {
 
   // Notification tapped (app warm or backgrounded).
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener(
-      (response) => handleTap(response),
+    const sub = Notifications.addNotificationResponseReceivedListener((response) =>
+      handleTap(response),
     );
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps

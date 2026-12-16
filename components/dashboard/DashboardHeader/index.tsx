@@ -62,7 +62,10 @@ export const DashboardHeader: React.FC = () => {
       </View>
       {profile && (
         <View style={styles.member}>
-          <Badge label={MEMBER_STATUS[profile.status].label} status={MEMBER_STATUS[profile.status].badge} />
+          <Badge
+            label={MEMBER_STATUS[profile.status].label}
+            status={MEMBER_STATUS[profile.status].badge}
+          />
           {profile.member_no && (
             <Text variant="caption" color="muted">
               No. {profile.member_no}
@@ -75,7 +78,12 @@ export const DashboardHeader: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: spacing[5], paddingTop: spacing[4], paddingBottom: spacing[4], gap: spacing[3] },
+  container: {
+    paddingHorizontal: spacing[5],
+    paddingTop: spacing[4],
+    paddingBottom: spacing[4],
+    gap: spacing[3],
+  },
   row: { flexDirection: "row", alignItems: "center", gap: spacing[3] },
   logo: {
     width: size.touchMin,

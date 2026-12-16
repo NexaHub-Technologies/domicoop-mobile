@@ -4,7 +4,10 @@ import { spacing } from "@/constants/theme";
 import { Text } from "@/components/common/Text";
 
 /** The headline and lead line on a sign-in screen. */
-export const AuthHeading: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+export const AuthHeading: React.FC<{ title: string; children: React.ReactNode }> = ({
+  title,
+  children,
+}) => (
   <View style={styles.container}>
     <Text variant="titleXl" accessibilityRole="header">
       {title}

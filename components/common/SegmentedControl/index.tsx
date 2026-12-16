@@ -12,7 +12,12 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /** Two to four choices in a row, with the chosen one raised to the card colour. */
-export function SegmentedControl<T extends string>({ options, value, onChange, style }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  style,
+}: SegmentedControlProps<T>) {
   const { colors } = useTheme();
   return (
     <View style={[styles.track, { backgroundColor: colors.surfaceSunken }, style]}>
@@ -42,7 +47,12 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: "row", gap: spacing[1], padding: spacing[1], borderRadius: radius.button },
+  track: {
+    flexDirection: "row",
+    gap: spacing[1],
+    padding: spacing[1],
+    borderRadius: radius.button,
+  },
   option: {
     flex: 1,
     minHeight: size.touchMin,

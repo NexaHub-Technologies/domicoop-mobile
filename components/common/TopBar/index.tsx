@@ -14,8 +14,16 @@ interface TopBarProps {
 /** The bar at the top of every screen you can go back from. */
 export const TopBar: React.FC<TopBarProps> = ({ title, onBack, right }) => (
   <View style={styles.bar}>
-    <View style={styles.side}>{onBack && <IconButton icon="chevron-left" label="Back" onPress={onBack} />}</View>
-    <Text variant="titleSm" align="center" numberOfLines={1} accessibilityRole="header" style={styles.title}>
+    <View style={styles.side}>
+      {onBack && <IconButton icon="chevron-left" label="Back" onPress={onBack} />}
+    </View>
+    <Text
+      variant="titleSm"
+      align="center"
+      numberOfLines={1}
+      accessibilityRole="header"
+      style={styles.title}
+    >
       {title}
     </Text>
     <View style={[styles.side, styles.end]}>

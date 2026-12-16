@@ -36,12 +36,22 @@ export const DetailRows: React.FC<DetailRowsProps> = ({ title, action, rows }) =
       {rows.map((row, index) => (
         <View
           key={row.label}
-          style={[styles.row, (index > 0 || title) && [styles.divided, { borderTopColor: colors.divider }]]}
+          style={[
+            styles.row,
+            (index > 0 || title) && [styles.divided, { borderTopColor: colors.divider }],
+          ]}
         >
           <Text variant="body" color="muted" style={styles.label}>
             {row.label}
           </Text>
-          <Text variant="body" weight="semibold" color={row.color} align="right" selectable style={styles.value}>
+          <Text
+            variant="body"
+            weight="semibold"
+            color={row.color}
+            align="right"
+            selectable
+            style={styles.value}
+          >
             {row.value || "—"}
           </Text>
           {row.action}
@@ -55,7 +65,13 @@ const styles = StyleSheet.create({
   card: { paddingHorizontal: spacing[4], paddingVertical: 6 },
   head: { flexDirection: "row", alignItems: "center", minHeight: 44, gap: spacing[3] },
   title: { flex: 1 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing[3], paddingVertical: 10, minHeight: 44 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing[3],
+    paddingVertical: 10,
+    minHeight: 44,
+  },
   divided: { borderTopWidth: 1 },
   label: { flexShrink: 1, maxWidth: "45%" },
   value: { flex: 1 },

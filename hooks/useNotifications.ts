@@ -12,8 +12,7 @@ export const NOTIFICATIONS_PAGE_SIZE = 20;
 
 const isNotDeployed = (err: unknown) => err instanceof ApiError && err.status === 404;
 
-export const fetchNotificationsPage1 = () =>
-  notificationsApi.list(1, NOTIFICATIONS_PAGE_SIZE);
+export const fetchNotificationsPage1 = () => notificationsApi.list(1, NOTIFICATIONS_PAGE_SIZE);
 
 export function useNotifications() {
   const queryClient = useQueryClient();
@@ -71,7 +70,7 @@ export function useNotifications() {
   }, [hasMore, isLoadingMore, pagesLoaded]);
 
   const runOptimistic = useCallback(
-    async <R,>(
+    async <R>(
       apply: () => void,
       request: () => Promise<R>,
       onSuccess?: (res: R) => void,
@@ -140,7 +139,13 @@ export function useNotifications() {
     () =>
       runOptimistic(
         () => {
-          setPage1((old) => ({ ...old, notifications: [], unreadCount: 0, total: 0, totalPages: 1 }));
+          setPage1((old) => ({
+            ...old,
+            notifications: [],
+            unreadCount: 0,
+            total: 0,
+            totalPages: 1,
+          }));
           setExtraPages([]);
         },
         () => notificationsApi.clearAll(),

@@ -92,7 +92,9 @@ export const session = {
 
   isValid: async (): Promise<boolean> => {
     await hydrate();
-    return Boolean(cache.token && cache.lastActivity && Date.now() - cache.lastActivity < SESSION_TTL_MS);
+    return Boolean(
+      cache.token && cache.lastActivity && Date.now() - cache.lastActivity < SESSION_TTL_MS,
+    );
   },
 
   setEmail: async (email: string): Promise<void> => {

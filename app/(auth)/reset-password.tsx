@@ -17,8 +17,7 @@ import { ApiError } from "@/lib/http";
 
 const CODE_LENGTH = 6;
 
-const WRONG_CODE_MESSAGE =
-  "That code is wrong or has expired. Check it, or send a new code.";
+const WRONG_CODE_MESSAGE = "That code is wrong or has expired. Check it, or send a new code.";
 const TOO_MANY_ATTEMPTS_MESSAGE = "Too many wrong codes. Send a new code to try again.";
 
 /** Maps the server's plain-text 400s to member-facing copy. */

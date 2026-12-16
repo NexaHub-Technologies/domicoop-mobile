@@ -22,6 +22,10 @@ export const fundsInWords = (allocation: ContributionAllocation) =>
 /** How an amount is shared between the four funds. */
 export const FundSplit: React.FC<{ allocation: ContributionAllocation }> = ({ allocation }) => (
   <AllocationBar
-    parts={FUNDS.map((fund) => ({ label: fund.label, color: fund.color, amount: allocation[fund.key] }))}
+    parts={FUNDS.map((fund) => ({
+      label: fund.label,
+      color: fund.color,
+      amount: allocation[fund.key],
+    }))}
   />
 );

@@ -60,7 +60,10 @@ export default function NotificationsScreen() {
       try {
         await markRead(n.id);
       } catch (err) {
-        Alert.alert("Could not mark as read", err instanceof Error ? err.message : "Please try again.");
+        Alert.alert(
+          "Could not mark as read",
+          err instanceof Error ? err.message : "Please try again.",
+        );
       }
       if (n.type === "announcement") router.push(announcementHref(n));
     },
@@ -72,7 +75,10 @@ export default function NotificationsScreen() {
       try {
         await markRead(n.id);
       } catch (err) {
-        Alert.alert("Could not mark as read", err instanceof Error ? err.message : "Please try again.");
+        Alert.alert(
+          "Could not mark as read",
+          err instanceof Error ? err.message : "Please try again.",
+        );
       }
       if (route.startsWith("/")) router.push(route as Href);
     },
@@ -83,7 +89,10 @@ export default function NotificationsScreen() {
     try {
       await markAllRead();
     } catch (err) {
-      Alert.alert("Could not mark notifications as read", err instanceof Error ? err.message : "Please try again.");
+      Alert.alert(
+        "Could not mark notifications as read",
+        err instanceof Error ? err.message : "Please try again.",
+      );
     }
   }, [markAllRead]);
 
@@ -113,19 +122,34 @@ export default function NotificationsScreen() {
               {hasNotifications && (
                 <View style={styles.summary}>
                   <Pill label={`${unreadCount} unread`} fill="primary" text="onPrimary" />
-                  <Pill label={`${Math.max(total, notifications.length)} total`} fill="surfaceSunken" text="inkSoft" />
+                  <Pill
+                    label={`${Math.max(total, notifications.length)} total`}
+                    fill="surfaceSunken"
+                    text="inkSoft"
+                  />
                   <View style={styles.spacer} />
-                  <TextLink title="Clear all" variant="label" color="terracottaText" onPress={() => setShowClearConfirm(true)} />
+                  <TextLink
+                    title="Clear all"
+                    variant="label"
+                    color="terracottaText"
+                    onPress={() => setShowClearConfirm(true)}
+                  />
                 </View>
               )}
               {loading && <Skeleton height={220} borderRadius={radius.card} />}
-              {!loading && !hasNotifications && error && <LoadError message={error} onRetry={refresh} />}
+              {!loading && !hasNotifications && error && (
+                <LoadError message={error} onRetry={refresh} />
+              )}
             </View>
           }
           ListEmptyComponent={
             !loading && !error ? (
               <Card padded={false}>
-                <EmptyState icon="bell-off" title="No notifications" message="You're all caught up. News from your cooperative will show here." />
+                <EmptyState
+                  icon="bell-off"
+                  title="No notifications"
+                  message="You're all caught up. News from your cooperative will show here."
+                />
               </Card>
             ) : undefined
           }
@@ -133,7 +157,11 @@ export default function NotificationsScreen() {
             <View style={styles.sectionHead}>
               <SectionHeader
                 title={section.title}
-                action={section.isNew ? { label: "Mark all as read", onPress: handleMarkAllRead } : undefined}
+                action={
+                  section.isNew
+                    ? { label: "Mark all as read", onPress: handleMarkAllRead }
+                    : undefined
+                }
               />
             </View>
           )}
@@ -150,14 +178,24 @@ export default function NotificationsScreen() {
                   !isFirst && { borderTopWidth: 1, borderTopColor: colors.divider },
                 ]}
               >
-                <NotificationRow notification={item} onPress={() => open(item)} onActionPress={(r) => followAction(item, r)} />
+                <NotificationRow
+                  notification={item}
+                  onPress={() => open(item)}
+                  onActionPress={(r) => followAction(item, r)}
+                />
               </View>
             );
           }}
           ListFooterComponent={
             hasNotifications && hasMore ? (
               <View style={styles.footer}>
-                <Button title="Load more" variant="secondary" size="sm" loading={isLoadingMore} onPress={loadMore} />
+                <Button
+                  title="Load more"
+                  variant="secondary"
+                  size="sm"
+                  loading={isLoadingMore}
+                  onPress={loadMore}
+                />
               </View>
             ) : undefined
           }
@@ -181,16 +219,18 @@ export default function NotificationsScreen() {
   );
 }
 
-const Pill: React.FC<{ label: string; fill: keyof Palette; text: keyof Palette }> = React.memo(function Pill({ label, fill, text }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.pill, { backgroundColor: colors[fill] }]}>
-      <Text variant="label" color={text}>
-        {label}
-      </Text>
-    </View>
-  );
-});
+const Pill: React.FC<{ label: string; fill: keyof Palette; text: keyof Palette }> = React.memo(
+  function Pill({ label, fill, text }) {
+    const { colors } = useTheme();
+    return (
+      <View style={[styles.pill, { backgroundColor: colors[fill] }]}>
+        <Text variant="label" color={text}>
+          {label}
+        </Text>
+      </View>
+    );
+  },
+);
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing[4] },
@@ -200,7 +240,15 @@ const styles = StyleSheet.create({
   pill: { paddingVertical: 6, paddingHorizontal: spacing[3], borderRadius: radius.pill },
   sectionHead: { marginTop: spacing[4], marginBottom: spacing[3] },
   itemWrap: { borderLeftWidth: 1, borderRightWidth: 1, overflow: "hidden" },
-  itemFirst: { borderTopWidth: 1, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  itemLast: { borderBottomWidth: 1, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
+  itemFirst: {
+    borderTopWidth: 1,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+  },
+  itemLast: {
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: radius.card,
+    borderBottomRightRadius: radius.card,
+  },
   footer: { marginTop: spacing[4] },
 });

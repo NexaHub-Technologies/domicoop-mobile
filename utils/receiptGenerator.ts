@@ -28,8 +28,15 @@ const FUNDS: { key: keyof ContributionAllocation; label: string; color: string }
 ];
 
 const KENTE: [string, number][] = [
-  [c.ochre, 3], [c.kenteDark, 1], [c.kola, 2], [c.kenteDark, 1],
-  [c.terracotta, 3], [c.kenteDark, 1], [c.primary, 2], [c.kenteDark, 1], [c.ochre, 3],
+  [c.ochre, 3],
+  [c.kenteDark, 1],
+  [c.kola, 2],
+  [c.kenteDark, 1],
+  [c.terracotta, 3],
+  [c.kenteDark, 1],
+  [c.primary, 2],
+  [c.kenteDark, 1],
+  [c.ochre, 3],
 ];
 
 const row = (label: string, value: string) =>
@@ -75,7 +82,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Ar
             `<span class="dot" style="background:${f.color}"></span>${f.label}`,
             `${formatMoney(allocation[f.key])}<span class="percent">${pct(allocation[f.key])}%</span>`,
           ),
-        ).join("")}<div class="row total"><span>Total credited</span><span>${formatMoney(total)}</span></div>`
+        ).join(
+          "",
+        )}<div class="row total"><span>Total credited</span><span>${formatMoney(total)}</span></div>`
       : ""
   }</div>
 <div class="footer">Thank you for saving with us. This receipt was made by the DOMICOOP app.</div>

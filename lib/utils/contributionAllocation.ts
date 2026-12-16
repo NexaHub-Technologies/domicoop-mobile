@@ -44,9 +44,7 @@ export function calculateAllocation(
 }
 
 /** Add up what several payments put in each pot. */
-export const sumAllocations = (
-  allocations: ContributionAllocation[],
-): ContributionAllocation =>
+export const sumAllocations = (allocations: ContributionAllocation[]): ContributionAllocation =>
   allocations.reduce(
     (sum, a) => ({
       shares: sum.shares + a.shares,

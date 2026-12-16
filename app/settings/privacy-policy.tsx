@@ -117,6 +117,12 @@ const styles = StyleSheet.create({
   promise: { padding: spacing[4], borderRadius: radius.card },
   section: { flexDirection: "row", gap: 14, paddingVertical: spacing[4] },
   divided: { borderTopWidth: 1 },
-  number: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  number: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   sectionText: { flex: 1, gap: 6 },
 });

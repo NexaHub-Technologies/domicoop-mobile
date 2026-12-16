@@ -10,7 +10,12 @@ import { Text } from "@/components/common/Text";
 import { TopBar } from "@/components/common/TopBar";
 
 const OPTIONS: { value: ThemePreference; title: string; subtitle: string; preview: Palette[] }[] = [
-  { value: "light", title: "Light", subtitle: "Warm sand, crisp for daylight", preview: [lightColors] },
+  {
+    value: "light",
+    title: "Light",
+    subtitle: "Warm sand, crisp for daylight",
+    preview: [lightColors],
+  },
   { value: "dark", title: "Dark", subtitle: "Deep earth tones for night", preview: [darkColors] },
   {
     value: "system",

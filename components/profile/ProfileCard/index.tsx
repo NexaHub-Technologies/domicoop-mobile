@@ -54,7 +54,11 @@ export const ProfileCard: React.FC<{ profile: Profile | null }> = ({ profile }) 
         </View>
       </View>
       <View style={[styles.stats, { borderTopColor: colors.divider }]}>
-        <Stat first label="Member since" value={String(new Date(profile.created_at).getFullYear())} />
+        <Stat
+          first
+          label="Member since"
+          value={String(new Date(profile.created_at).getFullYear())}
+        />
         <Stat label="Paid this year" value={String(paid)} />
         <Stat label="Loans" value={String(loans.length)} />
       </View>
@@ -62,7 +66,11 @@ export const ProfileCard: React.FC<{ profile: Profile | null }> = ({ profile }) 
   );
 };
 
-const Stat: React.FC<{ label: string; value: string; first?: boolean }> = ({ label, value, first = false }) => {
+const Stat: React.FC<{ label: string; value: string; first?: boolean }> = ({
+  label,
+  value,
+  first = false,
+}) => {
   const { colors } = useTheme();
   return (
     <View

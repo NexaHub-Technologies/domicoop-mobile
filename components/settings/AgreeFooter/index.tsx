@@ -10,7 +10,12 @@ interface AgreeFooterProps {
 }
 
 /** A tick box and a Continue button that waits for it. */
-export const AgreeFooter: React.FC<AgreeFooterProps> = ({ label, agreed, onChange, onContinue }) => (
+export const AgreeFooter: React.FC<AgreeFooterProps> = ({
+  label,
+  agreed,
+  onChange,
+  onContinue,
+}) => (
   <>
     <CheckRow label={label} checked={agreed} onChange={onChange} />
     <Button title="Continue" onPress={onContinue} disabled={!agreed} fullWidth />

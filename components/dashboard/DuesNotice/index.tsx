@@ -14,7 +14,9 @@ export const DuesNotice: React.FC<{ month: string }> = ({ month }) => {
   const router = useRouter();
   const { colors } = useTheme();
   return (
-    <View style={[styles.box, { backgroundColor: colors.ochreTint, borderColor: colors.ochreLine }]}>
+    <View
+      style={[styles.box, { backgroundColor: colors.ochreTint, borderColor: colors.ochreLine }]}
+    >
       <View style={[styles.tile, { backgroundColor: colors.ochre }]}>
         <Icon name="calendar" color="onOchre" />
       </View>
