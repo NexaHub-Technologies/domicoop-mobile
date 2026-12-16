@@ -4,7 +4,7 @@ import { useIsFocused } from "expo-router/react-navigation";
 import { TabBar } from "@/components/features/app";
 import { GuidelinesGate } from "@/components/ui";
 
-import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { usePushNotifications } from "@/hooks/useAppLifecycle";
 import { session } from "@/lib/session";
 
 export default function TabLayout() {

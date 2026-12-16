@@ -14,9 +14,8 @@ import {
   Text,
 } from "@/components/ui";
 import { ProfileCard } from "@/components/features/app";
-import { useLogout } from "@/hooks/useLogout";
-import { useProfile } from "@/hooks/useProfile";
-
+import { useLogout } from "@/hooks/useAppLifecycle";
+import { useProfile } from "@/hooks/useQueries";
 type ModalKind = "logout" | "delete";
 
 export default function ProfileScreen() {

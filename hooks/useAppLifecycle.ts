@@ -1,20 +1,113 @@
-import { useEffect } from "react";
-import { Platform } from "react-native";
-import { Href, useRouter } from "expo-router";
-import * as Notifications from "expo-notifications";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, BackHandler, Platform } from "react-native";
+import { useFocusEffect, useRouter, useSegments, type Href } from "expo-router";
 import * as Device from "expo-device";
+import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
-import { notificationsApi } from "@/lib/api/notifications.api";
-import { NotificationType } from "@/lib/types/notifications";
+import { auth, notificationsApi } from "@/lib/api";
 import {
   PUSH_TOKEN_KEY,
   ensureAndroidChannel,
   getPushToken,
   setAppBadge,
 } from "@/lib/notifications";
-import { NOTIFICATIONS_QUERY_KEY } from "./useNotifications";
-import { useUnreadCount } from "./useUnreadCount";
+import { queryClient as rootQueryClient } from "@/lib/queryClient";
+import { session } from "@/lib/session";
+import type { NotificationType } from "@/lib/types";
+import { NOTIFICATIONS_CACHE_KEY, NOTIFICATIONS_QUERY_KEY } from "./useNotifications";
+import { useUnreadCount } from "./useQueries";
+
+/**
+ * Signs the current user out and returns them to the sign-in screen. Push
+ * unregister and the server logout call are best-effort so sign-out still
+ * completes offline; cached query data and local caches are cleared so the
+ * next account never sees this one's data.
+ */
+export function useLogout() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  return useCallback(async () => {
+    try {
+      const pushToken = await AsyncStorage.getItem(PUSH_TOKEN_KEY);
+      if (pushToken) {
+        notificationsApi.unregisterDevice(pushToken).catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      await auth.logout();
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+    queryClient.clear();
+    AsyncStorage.multiRemove([PUSH_TOKEN_KEY, NOTIFICATIONS_CACHE_KEY]).catch(() => {});
+    router.replace("/welcome");
+    router.push("/sign-in");
+  }, [queryClient, router]);
+}
+
+/**
+ * Enforces the idle-session timeout when the app returns to the foreground.
+ * If the user is inside the authenticated area and their session has expired,
+ * tokens are cleared and they are sent back to sign-in.
+ */
+export function useSessionTimeout() {
+  const router = useRouter();
+  const segments = useSegments();
+  const segmentsRef = useRef(segments);
+  segmentsRef.current = segments;
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", async (state) => {
+      if (state !== "active") return;
+      if (segmentsRef.current[0] === "(auth)") return;
+
+      const token = await session.getToken();
+      if (!token || (await session.isValid())) return;
+
+      await session.clearTokens();
+      rootQueryClient.clear();
+      router.replace("/(auth)/sign-in");
+    });
+
+    return () => subscription.remove();
+  }, [router]);
+}
+
+/**
+ * Intercepts the Android hardware/gesture back action while the screen is
+ * focused and surfaces an exit confirmation instead of leaving the app.
+ */
+export function useExitConfirmation() {
+  const [isVisible, setIsVisible] = useState(false);
+  const logout = useLogout();
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== "android") return;
+
+      const onBackPress = () => {
+        setIsVisible(true);
+        return true;
+      };
+
+      const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+      return () => subscription.remove();
+    }, []),
+  );
+
+  const cancel = useCallback(() => setIsVisible(false), []);
+
+  const confirm = useCallback(async () => {
+    setIsVisible(false);
+    await logout();
+  }, [logout]);
+
+  return { isVisible, confirm, cancel };
+}
 
 interface PushData {
   url?: string | null;
@@ -22,7 +115,6 @@ interface PushData {
   type?: NotificationType;
 }
 
-// Fallback route per notification type when the payload carries no url.
 const TYPE_ROUTES: Record<NotificationType, Href> = {
   loan: "/(tabs)/loans",
   contribution: "/(tabs)/contributions",
@@ -56,9 +148,6 @@ export function usePushNotifications() {
   const queryClient = useQueryClient();
   const unreadCount = useUnreadCount();
 
-  // Register this device with the backend. Runs on every mount: registration
-  // is an idempotent upsert and the token belongs to whoever registered it
-  // last, so re-registering after an account switch reassigns it correctly.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -74,7 +163,6 @@ export function usePushNotifications() {
         );
         await AsyncStorage.setItem(PUSH_TOKEN_KEY, token);
       } catch (err) {
-        // Registration is retried on next mount; log why it failed this time.
         console.warn("[Notifications] Push setup failed:", err);
       }
     })();
@@ -83,8 +171,6 @@ export function usePushNotifications() {
     };
   }, []);
 
-  // A tapped notification is read: tell the backend (fire-and-forget), sync
-  // the badge from the authoritative unread_count, and refresh the center.
   const handleTap = (response: Notifications.NotificationResponse) => {
     const responseId = response.notification.request.identifier;
     if (responseId && responseId === lastHandledResponseId) return;
@@ -102,7 +188,6 @@ export function usePushNotifications() {
     queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
   };
 
-  // Push received while the app is foregrounded → refresh list + badge.
   useEffect(() => {
     const sub = Notifications.addNotificationReceivedListener(() => {
       queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
@@ -110,7 +195,6 @@ export function usePushNotifications() {
     return () => sub.remove();
   }, [queryClient]);
 
-  // Notification tapped (app warm or backgrounded).
   useEffect(() => {
     const sub = Notifications.addNotificationResponseReceivedListener((response) =>
       handleTap(response),
@@ -119,7 +203,6 @@ export function usePushNotifications() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, queryClient]);
 
-  // Cold start from a notification tap: tabs mount after launch, so replay it.
   useEffect(() => {
     Notifications.getLastNotificationResponseAsync().then((response) => {
       if (response) handleTap(response);
@@ -127,7 +210,6 @@ export function usePushNotifications() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
-  // Keep the app-icon badge in sync with the unread count.
   useEffect(() => {
     setAppBadge(unreadCount);
   }, [unreadCount]);

@@ -1,7 +1,6 @@
 // Loan product configuration and helpers (extracted from the retired data/mockData.ts).
 
-import type { Loan, LoanType, LoanTypeConfig } from "@/lib/types/loans";
-
+import type { Loan, LoanType, LoanTypeConfig } from "@/lib/types";
 // Shown until GET /loans/terms answers, and when it can't be reached. The
 // server's terms are the real ones: it checks every application and sets the
 // rate when the loan is approved.

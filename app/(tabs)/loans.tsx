@@ -14,9 +14,8 @@ import {
 } from "@/components/ui";
 import { LoanCard, LoanHero } from "@/components/features/loans";
 import { getRepayment } from "@/constants/loans";
-import { useLoans } from "@/hooks/useLoans";
-import type { Loan } from "@/lib/types/loans";
-
+import { useLoans } from "@/hooks/useQueries";
+import type { Loan } from "@/lib/types";
 export default function LoansScreen() {
   const router = useRouter();
   const { loans, totalDebt, nextPayment, isLoading, isRefreshing, error, isOffline, refresh } =

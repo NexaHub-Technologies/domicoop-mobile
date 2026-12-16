@@ -31,9 +31,9 @@ import {
   buildSchedulePreview,
   getLoanTypeConfig,
 } from "@/constants/loans";
-import { useProfile } from "@/hooks/useProfile";
-import { loansApi, LoanApplicationRejection, type LoanGuarantorInput } from "@/lib/api/loans.api";
-import type { LoanType, InsufficientContributionsError } from "@/lib/types/loans";
+import { useProfile } from "@/hooks/useQueries";
+import { loansApi, LoanApplicationRejection, type LoanGuarantorInput } from "@/lib/api";
+import type { LoanType, InsufficientContributionsError } from "@/lib/types";
 import { parseNairaInput, toApiAmount } from "@/lib/utils/currency";
 import { formatMoney } from "@/lib/utils/format";
 

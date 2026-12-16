@@ -31,7 +31,7 @@ import {
   type Palette,
 } from "@/constants/theme";
 import { loanTypes } from "@/constants/loans";
-import type { LoanType } from "@/lib/types/loans";
+import type { LoanType } from "@/lib/types";
 import { Icon, type IconName } from "./Icon";
 import { Avatar, IconTile, Text } from "./primitives";
 import { Button, IconButton, TextLink } from "./controls";

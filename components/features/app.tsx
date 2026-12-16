@@ -38,15 +38,14 @@ import {
 } from "@/components/ui";
 import type { ProspectusBlock } from "@/constants/prospectus";
 import type { FAQ } from "@/constants/support";
-import { useContributions } from "@/hooks/useContributions";
-import { useLoans } from "@/hooks/useLoans";
+import { useContributions, useLoans } from "@/hooks/useQueries";
 import { session } from "@/lib/session";
 import {
   getRelativeTime,
   type Notification,
   type NotificationType,
-} from "@/lib/types/notifications";
-import type { Profile } from "@/lib/types/sign-up";
+  type Profile,
+} from "@/lib/types";
 import { formatDate } from "@/lib/utils/format";
 
 const TABS: Record<string, { label: string; icon: IconName }> = {

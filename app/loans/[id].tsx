@@ -22,8 +22,8 @@ import {
 } from "@/components/ui";
 import { InstallmentsCard, LOAN_STATUS, RepaymentRing } from "@/components/features/loans";
 import { getLoanTypeConfig, getRepayment } from "@/constants/loans";
-import { useLoans } from "@/hooks/useLoans";
-import { loansApi } from "@/lib/api/loans.api";
+import { useLoans } from "@/hooks/useQueries";
+import { loansApi } from "@/lib/api";
 import { formatMoney, getInitials } from "@/lib/utils/format";
 
 const GUARANTOR_TONES: Tone[] = ["primary", "terracotta", "kola"];

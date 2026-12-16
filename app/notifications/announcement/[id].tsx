@@ -4,8 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { radius, spacing } from "@/constants/theme";
 import { Card, KenteStripe, Screen, Text, TopBar } from "@/components/ui";
 
-import { getRelativeTime } from "@/lib/types/notifications";
-
+import { getRelativeTime } from "@/lib/types";
 export default function AnnouncementDetailScreen() {
   const router = useRouter();
   const { title, message, timestamp } = useLocalSearchParams<{

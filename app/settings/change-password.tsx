@@ -12,7 +12,7 @@ import {
   validateFields,
   type FieldSpec,
 } from "@/components/ui";
-import { auth } from "@/lib/api/auth.api";
+import { auth } from "@/lib/api";
 import { ApiError } from "@/lib/http";
 
 type Passwords = { current: string; new: string; confirm: string };

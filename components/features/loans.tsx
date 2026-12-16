@@ -20,7 +20,7 @@ import {
   type Tone,
 } from "@/components/ui";
 import { getLoanTypeConfig, getRepayment } from "@/constants/loans";
-import type { ApiLoanInstallment, Loan, LoanStatus } from "@/lib/types/loans";
+import type { ApiLoanInstallment, Loan, LoanStatus } from "@/lib/types";
 import { formatDate, formatMoney } from "@/lib/utils/format";
 
 export const LOAN_STATUS: Record<LoanStatus, { badge: BadgeStatus; label: string }> = {

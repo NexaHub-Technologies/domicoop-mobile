@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { spacing } from "@/constants/theme";
 import { MotifTile } from "@/components/features/app";
 import { FormScreen, Input } from "@/components/ui";
-import { auth } from "@/lib/api/auth.api";
+import { auth } from "@/lib/api";
 import { ApiError } from "@/lib/http";
 
 export default function ForgotPasswordScreen() {

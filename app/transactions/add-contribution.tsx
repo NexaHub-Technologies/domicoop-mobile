@@ -16,10 +16,9 @@ import {
 import { FundSplit } from "@/components/features/savings";
 
 import { getContributionMonths, MIN_CONTRIBUTION_AMOUNT } from "@/constants/contributions";
-import { useContributions } from "@/hooks/useContributions";
+import { useContributions } from "@/hooks/useQueries";
 import { usePaymentFlow } from "@/hooks/usePaymentFlow";
-import { contributionsApi } from "@/lib/api/contributions.api";
-import { paymentsApi } from "@/lib/api/payments.api";
+import { contributionsApi, paymentsApi } from "@/lib/api";
 import { refusalReason } from "@/lib/payments";
 import { calculateAllocation, sumAllocations } from "@/lib/utils/contributionAllocation";
 import { parseNairaInput } from "@/lib/utils/currency";

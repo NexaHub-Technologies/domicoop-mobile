@@ -22,9 +22,9 @@ import {
   type Tone,
 } from "@/components/ui";
 import { CONTRIBUTION_STATUS, FUNDS } from "@/components/features/savings";
-import { useProfile } from "@/hooks/useProfile";
-import { contributionsApi } from "@/lib/api/contributions.api";
-import type { ContributionListResponse } from "@/lib/types/contributions";
+import { useProfile } from "@/hooks/useQueries";
+import { contributionsApi } from "@/lib/api";
+import type { ContributionListResponse } from "@/lib/types";
 import { formatDate, formatMoney, formatMonth } from "@/lib/utils/format";
 import { downloadReceipt, generateReceipt, shareReceipt } from "@/utils/receiptGenerator";
 

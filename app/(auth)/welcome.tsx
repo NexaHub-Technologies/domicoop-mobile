@@ -6,8 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
 import { sharedStyles as S, spacing } from "@/constants/theme";
 import { AdirePattern, Button, Logo, Text } from "@/components/ui";
-import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
-
+import { useRegistrationWindow } from "@/hooks/useQueries";
 export default function WelcomeScreen() {
   const router = useRouter();
   const { colors } = useTheme();

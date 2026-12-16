@@ -20,12 +20,13 @@ import {
   QuickActions,
 } from "@/components/features/dashboard";
 import { ContributionRow } from "@/components/features/savings";
-import { announcementHref } from "@/hooks/useAnnouncements";
-import { useContributions } from "@/hooks/useContributions";
-import { useExitConfirmation } from "@/hooks/useExitConfirmation";
-import { useLoans } from "@/hooks/useLoans";
-import { useSavingsSummary } from "@/hooks/useSavingsSummary";
-
+import {
+  announcementHref,
+  useContributions,
+  useLoans,
+  useSavingsSummary,
+} from "@/hooks/useQueries";
+import { useExitConfirmation } from "@/hooks/useAppLifecycle";
 export default function DashboardScreen() {
   const router = useRouter();
   const {

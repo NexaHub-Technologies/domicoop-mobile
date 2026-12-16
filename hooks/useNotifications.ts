@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
-import { notificationsApi } from "@/lib/api/notifications.api";
-import { Notification, NotificationListPage } from "@/lib/types/notifications";
-import { usePersistedQuery } from "./usePersistedQuery";
+import { notificationsApi } from "@/lib/api";
+import type { Notification, NotificationListPage } from "@/lib/types";
+import { usePersistedQuery } from "./useQueries";
 import { ApiError } from "@/lib/http";
 
 export const NOTIFICATIONS_QUERY_KEY = ["notifications", "page1"] as const;

@@ -20,9 +20,8 @@ import {
   type IconName,
   type Tone,
 } from "@/components/ui";
-import { useProfile } from "@/hooks/useProfile";
-import { useUnreadCount } from "@/hooks/useUnreadCount";
-import type { Profile } from "@/lib/types/sign-up";
+import { useProfile, useUnreadCount } from "@/hooks/useQueries";
+import type { Profile } from "@/lib/types";
 import type { ContributionAllocation } from "@/lib/utils/contributionAllocation";
 import { formatMoney, formatMonth } from "@/lib/utils/format";
 import { AllocationBar, FundSplit, fundTotal } from "./savings";

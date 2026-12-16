@@ -11,8 +11,7 @@ import {
   Text,
   type FieldSpec,
 } from "@/components/ui";
-import { auth } from "@/lib/api/auth.api";
-import { members } from "@/lib/api/members.api";
+import { auth, members } from "@/lib/api";
 import { ApiError } from "@/lib/http";
 import { formatDate } from "@/lib/utils/format";
 

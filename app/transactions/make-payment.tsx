@@ -19,11 +19,10 @@ import {
 } from "@/components/ui";
 
 import { getLoanTypeConfig } from "@/constants/loans";
-import { useLoans } from "@/hooks/useLoans";
+import { useLoans } from "@/hooks/useQueries";
 import { usePaymentFlow } from "@/hooks/usePaymentFlow";
-import { loansApi, RepaymentLoanNotFoundError } from "@/lib/api/loans.api";
-import { paymentsApi } from "@/lib/api/payments.api";
-import type { Loan } from "@/lib/types/loans";
+import { loansApi, RepaymentLoanNotFoundError, paymentsApi } from "@/lib/api";
+import type { Loan } from "@/lib/types";
 import { formatMoney } from "@/lib/utils/format";
 
 const QUICK_AMOUNTS = [1000, 5000, 10000, 50000].map((v) => ({

@@ -19,8 +19,7 @@ import {
   Text,
 } from "@/components/ui";
 import { ContributionRow, YearBeads } from "@/components/features/savings";
-import { useContributions } from "@/hooks/useContributions";
-import { useSavingsSummary } from "@/hooks/useSavingsSummary";
+import { useContributions, useSavingsSummary } from "@/hooks/useQueries";
 import { formatMoney } from "@/lib/utils/format";
 
 const VISIBLE_COUNT = 5;

@@ -20,13 +20,11 @@ import {
   validateFields,
   type FieldSpec,
 } from "@/components/ui";
-import type { SignUpData, SignUpErrors, SignUpStep } from "@/types";
-import { auth } from "@/lib/api/auth.api";
-import { registration } from "@/lib/api/registration.api";
-import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
-import { usePaystackPayment } from "@/hooks/usePaystackPayment";
+import type { SignUpData, SignUpErrors, SignUpStep, Checkout } from "@/lib/types";
+import { auth, registration } from "@/lib/api";
+import { useRegistrationWindow } from "@/hooks/useQueries";
+import { usePaystackPayment } from "@/hooks/usePaymentFlow";
 import { couldNotStart } from "@/lib/payments";
-import type { Checkout } from "@/lib/types/payments";
 import { formatMoney } from "@/lib/utils/format";
 import { ApiError } from "@/lib/http";
 

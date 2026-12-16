@@ -12,8 +12,7 @@ import {
   Notice,
   TextLink,
 } from "@/components/ui";
-import { auth } from "@/lib/api/auth.api";
-
+import { auth } from "@/lib/api";
 const isEmailUnverified = (msg: string) => {
   const lower = msg.toLowerCase();
   return (

@@ -4,8 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
 import { queryClient } from "@/lib/queryClient";
-import { useSessionTimeout } from "@/hooks/useSessionTimeout";
-
+import { useSessionTimeout } from "@/hooks/useAppLifecycle";
 function RootLayoutContent() {
   const { colors, isDarkMode } = useTheme();
   useSessionTimeout();

@@ -4,8 +4,7 @@ import { useRouter } from "expo-router";
 import { radius, sharedStyles as S } from "@/constants/theme";
 import { AnnouncementCard, LatestAnnouncement } from "@/components/features/app";
 import { AsyncState, Screen, SectionHeader, Skeleton, TabTitle } from "@/components/ui";
-import { announcementHref, useAnnouncements } from "@/hooks/useAnnouncements";
-
+import { announcementHref, useAnnouncements } from "@/hooks/useQueries";
 export default function AnnouncementsScreen() {
   const router = useRouter();
   const { announcements, isLoading, isRefreshing, error, isOffline, refresh } = useAnnouncements();

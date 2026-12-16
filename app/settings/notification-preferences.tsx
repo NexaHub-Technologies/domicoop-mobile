@@ -22,13 +22,8 @@ import {
   type Tone,
 } from "@/components/ui";
 import { ToggleItem } from "@/components/features/app";
-import { notificationsApi } from "@/lib/api/notifications.api";
-import {
-  DEFAULT_PREFERENCES,
-  NotificationPreferences,
-  NotificationType,
-} from "@/lib/types/notifications";
-
+import { notificationsApi } from "@/lib/api";
+import { DEFAULT_PREFERENCES, NotificationPreferences, NotificationType } from "@/lib/types";
 const PREFERENCES_QUERY_KEY = ["notification-preferences"] as const;
 const LOCAL_PREFS_KEY = "notif_prefs_v2";
 

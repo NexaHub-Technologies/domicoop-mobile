@@ -19,10 +19,9 @@ import {
   TopBar,
 } from "@/components/ui";
 import { NotificationRow } from "@/components/features/app";
-import { announcementHref } from "@/hooks/useAnnouncements";
+import { announcementHref } from "@/hooks/useQueries";
 import { useNotifications } from "@/hooks/useNotifications";
-import type { Notification } from "@/lib/types/notifications";
-
+import type { Notification } from "@/lib/types";
 export default function NotificationsScreen() {
   const router = useRouter();
   const { colors } = useTheme();

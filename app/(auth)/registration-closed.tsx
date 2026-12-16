@@ -5,8 +5,8 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { radius, sharedStyles as S, spacing } from "@/constants/theme";
 import { MotifTile } from "@/components/features/app";
 import { Button, Card, KenteStripe, Screen, Text, TopBar } from "@/components/ui";
-import { useRegistrationWindow } from "@/hooks/useRegistrationWindow";
-import type { RegistrationClosedReason } from "@/lib/types/registration";
+import { useRegistrationWindow } from "@/hooks/useQueries";
+import type { RegistrationClosedReason } from "@/lib/types";
 import { formatDate } from "@/lib/utils/format";
 
 const longDate = (iso: string) =>

@@ -18,9 +18,8 @@ import {
   TopBar,
   field,
 } from "@/components/ui";
-import { PROFILE_QUERY_KEY, useProfile } from "@/hooks/useProfile";
-import { auth } from "@/lib/api/auth.api";
-import { members } from "@/lib/api/members.api";
+import { PROFILE_QUERY_KEY, useProfile } from "@/hooks/useQueries";
+import { auth, members } from "@/lib/api";
 import { refusalReason } from "@/lib/payments";
 import { session } from "@/lib/session";
 

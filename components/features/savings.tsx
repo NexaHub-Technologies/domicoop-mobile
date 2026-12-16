@@ -11,7 +11,7 @@ import {
   type BadgeStatus,
   type BeadState,
 } from "@/components/ui";
-import type { Contribution, ContributionStatus } from "@/lib/types/contributions";
+import type { Contribution, ContributionStatus } from "@/lib/types";
 import type { ContributionAllocation } from "@/lib/utils/contributionAllocation";
 import { formatDate, formatMoney, formatMonth } from "@/lib/utils/format";
 

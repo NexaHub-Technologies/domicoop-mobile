@@ -11,7 +11,7 @@ import {
   Text,
   TextLink,
 } from "@/components/ui";
-import { auth } from "@/lib/api/auth.api";
+import { auth } from "@/lib/api";
 import { ApiError } from "@/lib/http";
 
 const CODE_LENGTH = 6;
