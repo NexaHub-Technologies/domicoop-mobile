@@ -1,7 +1,10 @@
 const fs = require("fs");
 
-// Required for push notifications on Android (FCM). Absent until the
-// Firebase project is set up — prebuild keeps working without it.
+// Every build uses this app ID. Only the name and the API differ.
+const APP_ID = "com.nexahub.domicoop";
+
+// Required for push notifications on Android (FCM). Prebuild works without it,
+// but push doesn't.
 const googleServicesFile =
   process.env.GOOGLE_SERVICES_JSON ??
   (fs.existsSync("./google-services.json") ? "./google-services.json" : undefined);
@@ -18,13 +21,9 @@ export default {
     icon: "./assets/images/icon.png",
     scheme: process.env.EXPO_PUBLIC_SCHEME || "domicoop",
     userInterfaceStyle: "automatic",
-    newArchEnabled: true,
     ios: {
       supportsTablet: true,
-      bundleIdentifier:
-        process.env.APP_ENV === "production"
-          ? "com.nexahub.domicoop"
-          : "com.nexahub.domicoop-dev",
+      bundleIdentifier: APP_ID,
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
       },
@@ -38,9 +37,8 @@ export default {
         backgroundImage: "./assets/images/android-icon-background.png",
         monochromeImage: "./assets/images/android-icon-monochrome.png",
       },
-      edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
-      package: "com.nexahub.domicoop",
+      package: APP_ID,
       googleServicesFile: googleServicesFile,
     },
     web: {
@@ -69,9 +67,10 @@ export default {
           image: "./assets/images/splash-icon.png",
           imageWidth: 200,
           resizeMode: "contain",
-          backgroundColor: "#003cad",
+          // Cobalt, the same as the first screen (constants/theme/colors.ts).
+          backgroundColor: "#0B50DA",
           dark: {
-            backgroundColor: "#000000",
+            backgroundColor: "#2558C8",
           },
         },
       ],
@@ -80,7 +79,7 @@ export default {
         "expo-notifications",
         {
           icon: "./assets/images/android-icon-monochrome.png",
-          color: "#003cad",
+          color: "#0B50DA",
           defaultChannel: "default",
         },
       ],
@@ -93,6 +92,7 @@ export default {
           },
         },
       ],
+      "./plugins/withReleaseSigning",
     ],
     experiments: {
       typedRoutes: true,

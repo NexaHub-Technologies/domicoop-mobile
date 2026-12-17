@@ -1,0 +1,21 @@
+# Wait for the JS bundle, then close the dev client's developer menu, which
+# opens over the app on a fresh install (a store build never has it).
+appId: com.nexahub.domicoop
+---
+- extendedWaitUntil:
+    visible: "(Let's Get Started|Welcome back|Loans|Runtime version:.*|This is the developer menu.*)"
+    timeout: 120000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "This is the developer menu.*"
+    commands:
+      - tapOn: "Continue"
+- runFlow:
+    when:
+      visible: "Runtime version:.*"
+    commands:
+      - tapOn: "Close"
+- waitForAnimationToEnd:
+    timeout: 3000

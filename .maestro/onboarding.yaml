@@ -1,0 +1,58 @@
+# First-run onboarding: splash → guidelines → prospectus → welcome. Needs no
+# account.
+appId: com.nexahub.domicoop
+name: First-run onboarding
+---
+- runScript:
+    file: support/reset.js
+- runFlow: subflows/launch.yaml
+
+# Splash
+- extendedWaitUntil:
+    visible: "Let's Get Started"
+    timeout: 60000
+- takeScreenshot: onboarding-01-splash
+- tapOn: "Let's Get Started"
+
+# Guidelines: Continue stays disabled until the member agrees
+- extendedWaitUntil:
+    visible: "Cooperative Guidelines"
+    timeout: 10000
+- assertVisible: "1. Membership & Registration"
+- takeScreenshot: onboarding-02-guidelines
+- tapOn: "Continue"
+- assertVisible: "Cooperative Guidelines"
+- scrollUntilVisible:
+    element: "8. Dividends & Year-End"
+    direction: DOWN
+    speed: 80
+    timeout: 60000
+- tapOn: "I have read and agree to the cooperative guidelines"
+- tapOn: "Continue"
+
+# Prospectus: Continue stays disabled until the member agrees
+- extendedWaitUntil:
+    visible: "Dominion Cooperative Prospectus"
+    timeout: 10000
+- takeScreenshot: onboarding-03-prospectus
+- tapOn: "Continue"
+- assertVisible: "Dominion Cooperative Prospectus"
+- tapOn: "Contents.*"
+- tapOn: "7. Monthly Contribution Plan"
+- assertVisible: "Monthly Subscription"
+- tapOn: "Contents.*"
+- scrollUntilVisible:
+    element: "17. Contact & Administration"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "17. Contact & Administration"
+- assertVisible: "domicorp14@gmail.com"
+- takeScreenshot: onboarding-04-prospectus-end
+- tapOn: "I have read and understood the cooperative prospectus"
+- tapOn: "Continue"
+
+# Welcome
+- extendedWaitUntil:
+    visible: "Already a member\\?.*"
+    timeout: 10000
+- takeScreenshot: onboarding-05-welcome

@@ -1,0 +1,28 @@
+# Fresh install → splash → guidelines (agree) → prospectus (agree) →
+# welcome. The quick path; the onboarding.yaml test checks the screens in detail.
+appId: com.nexahub.domicoop
+---
+- runFlow: launch.yaml
+- extendedWaitUntil:
+    visible: "Let's Get Started"
+    timeout: 60000
+- tapOn: "Let's Get Started"
+- extendedWaitUntil:
+    visible: "Cooperative Guidelines"
+    timeout: 10000
+- tapOn: "I have read and agree to the cooperative guidelines"
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Dominion Cooperative Prospectus"
+    timeout: 10000
+- tapOn: "I have read and understood the cooperative prospectus"
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Already a member\\?.*"
+    timeout: 10000
+# The welcome screen re-lays itself out once the registration check returns
+- extendedWaitUntil:
+    notVisible: "Checking registration.*"
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000

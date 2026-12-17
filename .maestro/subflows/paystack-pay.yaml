@@ -1,0 +1,32 @@
+# Pay in Paystack's test checkout (a WebView) with the test card that succeeds
+# without further validation: 4084 0840 8408 4081, CVV 408, any future
+# expiry (https://paystack.com/docs/payments/test-payments/).
+appId: com.nexahub.domicoop
+---
+- extendedWaitUntil:
+    visible: "Pay with Card"
+    timeout: 60000
+- tapOn: "Pay with Card"
+# Test mode first offers preset test cards; enter the card by hand instead
+- extendedWaitUntil:
+    visible: "(Use another card|CARD NUMBER)"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Use another card"
+    commands:
+      - tapOn: "Use another card"
+- tapOn:
+    id: "cardNumber"
+- inputText: "4084084084084081"
+- tapOn:
+    id: "cardExpiry"
+- inputText: "1230"
+- tapOn:
+    id: "cardCvv"
+- inputText: "408"
+- hideKeyboard
+- tapOn:
+    text: "Pay NGN.*"
+    below:
+      id: "cardCvv"

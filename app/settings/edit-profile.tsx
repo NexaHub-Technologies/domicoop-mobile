@@ -1,329 +1,212 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInUp } from 'react-native-reanimated';
-import { useTheme, lightColors } from '@/contexts/ThemeContext';
-import { theme } from '@/styles/theme';
-import { typography } from '@/constants/typography';
-import { createElevation } from '@/constants/theme';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
-import { Button } from '@/components/common/Button';
-import { Input } from '@/components/common/Input';
-import { DropdownSelect } from '@/components/forms/DropdownSelect';
-import { members } from "@/lib/api/members.api";
+import React, { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { PROFILE_QUERY_KEY } from "@/hooks/useProfile";
-import { InfoModal } from '@/components/modals/InfoModal';
+import { NIGERIAN_BANKS } from "@/constants/banks";
+import { radius, spacing } from "@/constants/theme";
+import {
+  Avatar,
+  Button,
+  Card,
+  FormFields,
+  Icon,
+  InfoModal,
+  PasswordModal,
+  Screen,
+  Skeleton,
+  Text,
+  TopBar,
+  field,
+} from "@/components/ui";
+import { PROFILE_QUERY_KEY, useProfile } from "@/hooks/useQueries";
+import { auth, members } from "@/lib/api";
+import { refusalReason } from "@/lib/payments";
+import { session } from "@/lib/session";
 
-const NIGERIAN_BANKS = [
-  { value: '044', label: 'Access Bank' },
-  { value: '023', label: 'Citibank Nigeria' },
-  { value: '050', label: 'Ecobank Nigeria' },
-  { value: '070', label: 'Fidelity Bank' },
-  { value: '011', label: 'First Bank of Nigeria' },
-  { value: '214', label: 'First City Monument Bank' },
-  { value: '058', label: 'Guaranty Trust Bank' },
-  { value: '030', label: 'Heritage Bank' },
-  { value: '301', label: 'Jaiz Bank' },
-  { value: '082', label: 'Keystone Bank' },
-  { value: '076', label: 'Polaris Bank' },
-  { value: '039', label: 'Stanbic IBTC Bank' },
-  { value: '232', label: 'Sterling Bank' },
-  { value: '032', label: 'Union Bank of Nigeria' },
-  { value: '033', label: 'United Bank for Africa' },
-  { value: '215', label: 'Unity Bank' },
-  { value: '035', label: 'Wema Bank' },
-  { value: '057', label: 'Zenith Bank' },
-  { value: '559', label: 'Coronation Merchant Bank' },
-  { value: '502', label: 'Providus Bank' },
-  { value: '526', label: 'Parallex Bank' },
-  { value: '503', label: 'SunTrust Bank' },
-  { value: '101', label: 'ProvidusBank' },
+type FormState = {
+  full_name: string;
+  phone: string;
+  address: string;
+  bank_name: string;
+  bank_code: string;
+  bank_account: string;
+  next_of_kin: string;
+};
+
+const f = field<FormState>;
+
+const PERSONAL_FIELDS = [
+  f("full_name", "Full name", "Enter your full name", { kind: "words" }),
+  f("phone", "Phone number", "+234 801 234 5678", { kind: "phone" }),
+  f("address", "Address", "Enter your address", { kind: "multiline" }),
+  f("next_of_kin", "Next of kin", "Name – phone number", {
+    kind: "words",
+    helper: "We call this person in an emergency",
+  }),
+];
+
+const BANK_FIELDS = [
+  f("bank_code", "Bank", "Select your bank", { kind: "select", options: NIGERIAN_BANKS }),
+  f("bank_account", "Account number", "1234567890", { kind: "numeric", helper: "10 digits" }),
 ];
 
 export default function EditProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { colors, isDarkMode } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors, insets.bottom);
-  const elevations = createElevation(colors);
-
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: member, isPending } = useProfile();
+  const [email, setEmail] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Partial<FormState>>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-
-  const [formData, setFormData] = useState({
-    full_name: '',
-    phone: '',
-    address: '',
-    bank_name: '',
-    bank_code: '',
-    bank_account: '',
-    next_of_kin: '',
-  });
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [askPassword, setAskPassword] = useState(false);
 
   useEffect(() => {
-    loadProfile();
+    session.getEmail().then(setEmail, () => {});
   }, []);
 
-  const loadProfile = async () => {
-    try {
-      const profile = await members.getProfile();
-      setFormData({
-        full_name: profile.full_name || '',
-        phone: profile.phone || '',
-        address: profile.address || '',
-        bank_name: profile.bank_name || '',
-        bank_code: profile.bank_code || '',
-        bank_account: profile.bank_account || '',
-        next_of_kin: profile.next_of_kin || '',
-      });
-    } catch (error) {
-      console.error('Failed to load profile:', error);
-    } finally {
-      setIsLoading(false);
+  const formData: FormState = {
+    full_name: draft.full_name ?? member?.full_name ?? "",
+    phone: draft.phone ?? member?.phone ?? "",
+    address: draft.address ?? member?.address ?? "",
+    bank_name: draft.bank_name ?? member?.bank_name ?? "",
+    bank_code: draft.bank_code ?? member?.bank_code ?? "",
+    bank_account: draft.bank_account ?? member?.bank_account ?? "",
+    next_of_kin: draft.next_of_kin ?? member?.next_of_kin ?? "",
+  };
+
+  const handleFieldChange = (key: keyof FormState, value: string) => {
+    if (key === "bank_code") {
+      const bank = NIGERIAN_BANKS.find((b) => b.value === value);
+      setDraft((prev) => ({
+        ...prev,
+        bank_code: value,
+        bank_name: bank?.label ?? formData.bank_name,
+      }));
+    } else {
+      setDraft((prev) => ({ ...prev, [key]: value }));
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (confirmToken?: string) => {
     setIsSaving(true);
-
     try {
-      const updated = await members.updateProfile(formData);
+      const updated = await members.updateProfile(formData, confirmToken);
       queryClient.setQueryData(PROFILE_QUERY_KEY, updated);
-      setShowSuccessModal(true);
+      const usableFrom = updated.bank_usable_from;
+      setSavedMessage(
+        usableFrom
+          ? `Your profile has been updated. To keep your money safe, nothing is paid to the new bank account until ${new Date(usableFrom).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}.`
+          : "Your profile has been updated successfully.",
+      );
     } catch (error) {
-      console.error('Failed to save profile:', error);
+      if (refusalReason(error) === "confirm_password") {
+        setAskPassword(true);
+      } else {
+        setSaveError(
+          error instanceof Error ? error.message : "Your changes were not saved. Please try again.",
+        );
+      }
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleBack = () => {
-    router.back();
+  const handlePassword = async (password: string) => {
+    const proof = await auth.confirmPassword(password);
+    setAskPassword(false);
+    await handleSave(proof);
   };
 
-  const handleBankSelect = (code: string) => {
-    const bank = NIGERIAN_BANKS.find((b) => b.value === code);
-    setFormData((prev) => ({
-      ...prev,
-      bank_code: code,
-      bank_name: bank?.label ?? prev.bank_name,
-    }));
-  };
+  const header = <TopBar title="Edit profile" onBack={() => router.back()} />;
 
-  if (isLoading) {
+  if (isPending && !member) {
     return (
-      <SafeAreaView style={styles.container}>
-        <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
-      </SafeAreaView>
+      <Screen header={header}>
+        <Skeleton height={360} borderRadius={radius.card} />
+        <Skeleton height={240} borderRadius={radius.card} />
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-
-      <ScreenHeader title="Edit Profile" onBack={handleBack} />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
+    <>
+      <Screen
+        keyboard
+        header={header}
+        footer={
+          <Button title="Save changes" onPress={() => handleSave()} loading={isSaving} fullWidth />
+        }
+        contentStyle={styles.content}
       >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Personal Information Section */}
-          <Animated.View entering={FadeInUp.delay(100).duration(400)} style={styles.section}>
-            <Text style={styles.sectionTitle}>Personal Information</Text>
-
-            <View style={styles.fieldGroup}>
-              <Input
-                label="Full Name"
-                placeholder="Enter your full name"
-                value={formData.full_name}
-                onChangeText={(text) => setFormData((prev) => ({ ...prev, full_name: text }))}
-                leftIcon="person"
-              />
-
-              <Input
-                label="Phone Number"
-                placeholder="+234 801 234 5678"
-                value={formData.phone}
-                onChangeText={(text) => setFormData((prev) => ({ ...prev, phone: text }))}
-                keyboardType="phone-pad"
-                leftIcon="phone-iphone"
-              />
-
-              <Input
-                label="Address"
-                placeholder="Enter your address"
-                value={formData.address}
-                onChangeText={(text) => setFormData((prev) => ({ ...prev, address: text }))}
-                multiline
-                leftIcon="location-on"
-              />
-
-              <View>
-                <Input
-                  label="Next of Kin"
-                  placeholder="Name - Phone Number"
-                  value={formData.next_of_kin}
-                  onChangeText={(text) =>
-                    setFormData((prev) => ({ ...prev, next_of_kin: text }))
-                  }
-                  leftIcon="people"
-                  helper="Emergency contact person"
-                />
-              </View>
-            </View>
-          </Animated.View>
-
-          {/* Bank Details Section */}
-          <Animated.View entering={FadeInUp.delay(200).duration(400)} style={styles.section}>
-            <Text style={styles.sectionTitle}>Bank Details</Text>
-
-            <View style={styles.fieldGroup}>
-              <DropdownSelect
-                label="Bank"
-                value={formData.bank_code}
-                options={NIGERIAN_BANKS}
-                onSelect={handleBankSelect}
-                placeholder="Select your bank"
-                icon="account-balance"
-              />
-
-              <View>
-                <Input
-                  label="Account Number"
-                  placeholder="1234567890"
-                  value={formData.bank_account}
-                  onChangeText={(text) =>
-                    setFormData((prev) => ({ ...prev, bank_account: text }))
-                  }
-                  keyboardType="numeric"
-                  leftIcon="account-balance"
-                  helper="10-digit bank account number"
-                />
-              </View>
-            </View>
-          </Animated.View>
-
-          {/* Bottom padding */}
-          <View style={styles.bottomPadding} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      {/* Save Button */}
-      <Animated.View
-        entering={FadeInUp.delay(300).duration(400)}
-        style={[styles.buttonContainer, elevations.raised]}
-      >
-        {isSaving ? (
-          <View style={[styles.submitButton, styles.submitButtonDisabled]}>
-            <ActivityIndicator size="small" color={colors.onPrimary} />
+        {member && (
+          <View style={styles.who}>
+            <Avatar name={member.full_name} image={member.avatar_url} size={82} ring />
+            <Text variant="label" weight="regular" color="muted" align="center">
+              {[email, member.member_no].filter(Boolean).join(" · ")}
+            </Text>
           </View>
-        ) : (
-          <Button
-            title="Save Changes"
-            onPress={handleSave}
-            variant="primary"
-            size="lg"
-            icon="check-circle"
-            iconPosition="right"
-            fullWidth
-          />
         )}
-      </Animated.View>
 
-      {/* Success Modal */}
+        <Card style={styles.card}>
+          <Text variant="titleSm" accessibilityRole="header">
+            Personal information
+          </Text>
+          <FormFields specs={PERSONAL_FIELDS} values={formData} onChange={handleFieldChange} />
+        </Card>
+
+        <Card style={styles.card}>
+          <Text variant="titleSm" accessibilityRole="header">
+            Bank details
+          </Text>
+          <FormFields specs={BANK_FIELDS} values={formData} onChange={handleFieldChange} />
+          <View style={styles.note}>
+            <Icon name="lock" size={16} color="muted" />
+            <Text variant="caption" color="muted" style={styles.noteText}>
+              Changing your bank asks for your password. Loans and dividends are paid to this
+              account.
+            </Text>
+          </View>
+        </Card>
+      </Screen>
+
       <InfoModal
-        visible={showSuccessModal}
+        visible={savedMessage !== null}
         onClose={() => {
-          setShowSuccessModal(false);
+          setSavedMessage(null);
           router.back();
         }}
         icon="check-circle"
-        iconColor={colors.success || colors.primary}
-        title="Profile Updated"
-        message="Your profile has been updated successfully."
+        title="Profile updated"
+        message={savedMessage ?? ""}
         primaryButtonText="Done"
         showCloseButton={false}
       />
-    </SafeAreaView>
+
+      <InfoModal
+        visible={saveError !== null}
+        onClose={() => setSaveError(null)}
+        icon="info"
+        tone="terracotta"
+        title="Not saved"
+        message={saveError ?? ""}
+        showCloseButton={false}
+      />
+
+      <PasswordModal
+        visible={askPassword}
+        message="You changed your bank account. Enter your password so we know it is you."
+        onSubmit={handlePassword}
+        onCancel={() => setAskPassword(false)}
+      />
+    </>
   );
 }
 
-const createStyles = (colors: typeof lightColors, bottomInset: number) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    loadingContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    keyboardView: {
-      flex: 1,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      padding: theme.spacing.lg,
-    },
-    section: {
-      marginBottom: theme.spacing.xl,
-    },
-    sectionTitle: {
-      ...typography.styles.sectionLabel,
-      color: colors.onSurfaceVariant,
-      marginBottom: theme.spacing.lg,
-    },
-    fieldGroup: {
-      gap: theme.spacing.lg,
-    },
-    bottomPadding: {
-      height: 100,
-    },
-    buttonContainer: {
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      right: 0,
-      padding: theme.spacing.lg,
-      paddingBottom: Math.max(bottomInset, theme.spacing.lg) + theme.spacing.lg,
-      backgroundColor: colors.background,
-    },
-    submitButton: {
-      backgroundColor: colors.primary,
-      borderRadius: theme.borderRadius.xl,
-      paddingVertical: theme.spacing.lg,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: theme.spacing.sm,
-    },
-    submitButtonDisabled: {
-      opacity: 0.7,
-    },
-  });
+const styles = StyleSheet.create({
+  content: { gap: spacing[5], paddingTop: spacing[2] },
+  who: { alignItems: "center", gap: 10 },
+  card: { gap: 14 },
+  note: { flexDirection: "row", gap: spacing[2] },
+  noteText: { flex: 1 },
+});

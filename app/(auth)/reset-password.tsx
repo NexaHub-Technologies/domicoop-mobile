@@ -1,171 +1,149 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
-import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Input } from "@/components/common/Input";
-import { Button } from "@/components/common/Button";
-import { HeroSection } from "@/components/auth/HeroSection";
-import { BackButton } from "@/components/auth/BackButton";
-import { SecurityBadge } from "@/components/auth/SecurityBadge";
-import { FormCard } from "@/components/auth/FormCard";
-import { PasswordStrength } from "@/components/auth/PasswordStrength";
-import { KeyboardAwareWrapper } from "@/components/auth/KeyboardAwareWrapper";
-import { useTheme } from "@/contexts/ThemeContext";
-import type { lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
+import { View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { sharedStyles as S } from "@/constants/theme";
+import {
+  CodeInput,
+  FormScreen,
+  Input,
+  Notice,
+  PasswordStrength,
+  Text,
+  TextLink,
+} from "@/components/ui";
+import { auth } from "@/lib/api";
+import { ApiError } from "@/lib/http";
+
+const CODE_LENGTH = 6;
+
+const describeResetError = (err: unknown): string => {
+  if (err instanceof ApiError) {
+    if (err.status === 400) {
+      if (err.message === "Invalid OTP")
+        return "That code is wrong or has expired. Check it, or send a new code.";
+      if (err.message === "Too many attempts")
+        return "Too many wrong codes. Send a new code to try again.";
+    }
+    return err.message;
+  }
+  return "Something went wrong. Please try again.";
+};
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors);
+  const email = useLocalSearchParams<{ email?: string }>().email ?? "";
+  const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [isResending, setIsResending] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [notice, setNotice] = useState<string | undefined>();
 
   const passwordsMatch = newPassword === confirmPassword && newPassword !== "";
+  const canSubmit =
+    !!email && code.length === CODE_LENGTH && passwordsMatch && newPassword.length >= 8;
 
-  const handleUpdatePassword = () => {
+  const handleUpdatePassword = async () => {
+    setError(undefined);
+    setNotice(undefined);
+    try {
+      await auth.confirmPasswordReset(email, code, newPassword);
+      router.replace({ pathname: "/sign-in", params: { email, notice: "password-set" } });
+    } catch (err) {
+      setError(describeResetError(err));
+      if (err instanceof ApiError && err.status === 400) setCode("");
+    }
   };
 
-  const handleSignIn = () => {
-    router.push("/sign-in");
+  const handleSendNewCode = async () => {
+    setError(undefined);
+    setNotice(undefined);
+    setIsResending(true);
+    try {
+      await auth.requestPasswordReset(email);
+      setCode("");
+      setNotice("A new code is on its way. Check your spam folder if you don't see it.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't send a new code.");
+    } finally {
+      setIsResending(false);
+    }
   };
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.backButtonContainer, { top: insets.top + theme.spacing.lg }]}>
-        <BackButton onPress={() => router.back()} />
+    <FormScreen
+      auth
+      heading="Reset password"
+      subtitle={
+        <>
+          Enter the code we emailed to{" "}
+          <Text variant="bodyLg" weight="semibold">
+            {email || "you"}
+          </Text>{" "}
+          and choose a new password.
+        </>
+      }
+      submitTitle="Update password"
+      submitDisabled={!canSubmit}
+      onSubmit={handleUpdatePassword}
+      bottomLink={{
+        prompt: "Remembered it?",
+        action: "Back to sign in",
+        onPress: () => router.push({ pathname: "/sign-in", params: { email } }),
+      }}
+    >
+      <View style={S.gap2}>
+        <CodeInput
+          label="Reset code"
+          value={code}
+          onChangeText={(text) => {
+            setCode(text.replace(/\D/g, "").slice(0, CODE_LENGTH));
+            if (error) setError(undefined);
+          }}
+          length={CODE_LENGTH}
+          error={error}
+        />
+        <View style={S.rowBetween}>
+          <Text variant="label" weight="regular" color="muted">
+            Expires in 5 minutes
+          </Text>
+          <TextLink
+            title={isResending ? "Sending…" : "Send a new code"}
+            variant="label"
+            onPress={handleSendNewCode}
+            disabled={isResending}
+          />
+        </View>
+        <Notice
+          tone={notice ? "success" : "info"}
+          message={notice ?? "Can’t find the email? Check your spam folder."}
+        />
       </View>
 
-      <SecurityBadge
-        style={[styles.securityBadge, { top: insets.top + theme.spacing.lg }]}
+      <View style={S.gap2}>
+        <Input
+          label="New password"
+          placeholder="Enter new password"
+          value={newPassword}
+          onChangeText={setNewPassword}
+          secureTextEntry
+          textContentType="newPassword"
+          autoComplete="new-password"
+          helper="Use 8+ characters with a mix of letters, numbers & symbols."
+        />
+        <PasswordStrength password={newPassword} />
+      </View>
+
+      <Input
+        label="Confirm password"
+        placeholder="Re-enter new password"
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        secureTextEntry
+        textContentType="newPassword"
+        autoComplete="new-password"
+        error={confirmPassword && !passwordsMatch ? "Passwords do not match" : undefined}
       />
-
-      <KeyboardAwareWrapper style={styles.wrapper}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <HeroSection
-            title="Reset Password"
-            subtitle="Create a new secure password for your account"
-            showLogo={false}
-            height={260}
-            imageSource={require("../../assets/images/auth/hero-password.jpg")}
-          />
-
-          <View style={styles.content}>
-            <FormCard overlap>
-              <View>
-                <Input
-                  label="New Password"
-                  placeholder="Enter new password"
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  secureTextEntry
-                />
-                <PasswordStrength password={newPassword} />
-                <Text style={styles.requirementsText}>
-                  Use 8+ characters with a mix of letters, numbers & symbols.
-                </Text>
-              </View>
-
-              <Input
-                label="Confirm Password"
-                placeholder="Re-enter new password"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
-                error={
-                  confirmPassword && !passwordsMatch
-                    ? "Passwords do not match"
-                    : undefined
-                }
-              />
-
-              <Button
-                title="Update Password"
-                onPress={handleUpdatePassword}
-                variant="primary"
-                size="lg"
-                fullWidth
-                icon="arrow-forward"
-                disabled={!passwordsMatch || newPassword.length < 8}
-              />
-
-              <TouchableOpacity onPress={handleSignIn} style={styles.signInLink}>
-                <Text style={styles.signInText}>
-                  Remembered your password?{" "}
-                  <Text style={styles.signInLinkText}>Sign In</Text>
-                </Text>
-              </TouchableOpacity>
-            </FormCard>
-          </View>
-        </ScrollView>
-      </KeyboardAwareWrapper>
-    </View>
+    </FormScreen>
   );
 }
-
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    wrapper: {
-      flex: 1,
-    },
-    backButtonContainer: {
-      position: "absolute",
-      left: theme.spacing.lg,
-      zIndex: 20,
-    },
-    securityBadge: {
-      position: "absolute",
-      right: theme.spacing.lg,
-      zIndex: 10,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
-    },
-    content: {
-      paddingHorizontal: theme.spacing["2xl"],
-      paddingTop: -32,
-      paddingBottom: theme.spacing["3xl"],
-      maxWidth: 400,
-      alignSelf: "center",
-      width: "100%",
-    },
-    strengthContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: theme.spacing.sm,
-      marginLeft: theme.spacing.base,
-    },
-    requirementsText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      marginTop: theme.spacing.sm,
-      marginLeft: theme.spacing.base,
-    },
-    signInLink: {
-      alignItems: "center",
-      marginTop: theme.spacing.sm,
-    },
-    signInText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    signInLinkText: {
-      color: colors.primaryBright,
-      fontFamily: font("body", "bold"),
-    },
-  });

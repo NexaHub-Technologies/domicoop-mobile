@@ -1,254 +1,147 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { Input } from "@/components/common/Input";
-import { Button } from "@/components/common/Button";
-import { HeroSection } from "@/components/auth/HeroSection";
-import { BackButton } from "@/components/auth/BackButton";
-import { SecurityBadge } from "@/components/auth/SecurityBadge";
-import { FormCard } from "@/components/auth/FormCard";
-import { KeyboardAwareWrapper } from "@/components/auth/KeyboardAwareWrapper";
-import { InfoModal } from "@/components/modals/InfoModal";
+import { Image, StyleSheet, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
-import { auth } from "@/lib/api/auth.api";
-import type { lightColors } from "@/contexts/ThemeContext";
-import { theme } from "@/styles/theme";
-import { font } from "@/constants/theme";
+import { lightColors, sharedStyles as S, spacing } from "@/constants/theme";
+import {
+  FormScreen,
+  IconButton,
+  InfoModal,
+  Input,
+  KenteStripe,
+  Notice,
+  TextLink,
+} from "@/components/ui";
+import { auth } from "@/lib/api";
+const isEmailUnverified = (msg: string) => {
+  const lower = msg.toLowerCase();
+  return (
+    lower.includes("email") &&
+    (lower.includes("not verified") || lower.includes("verify") || lower.includes("confirmed"))
+  );
+};
 
 export default function SignInScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors);
-  const [email, setEmail] = useState("");
+  const params = useLocalSearchParams<{ email?: string; notice?: string }>();
+  const [email, setEmail] = useState(params.email ?? "");
   const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<string | undefined>();
+  const [notice, setNotice] = useState<string | undefined>(
+    params.notice === "password-set" ? "Password set. Sign in with your new password." : undefined,
+  );
   const [showUnverifiedModal, setShowUnverifiedModal] = useState(false);
-
-  const isEmailUnverified = (message: string): boolean => {
-    const lowerMessage = message.toLowerCase();
-    return (
-      lowerMessage.includes("email") &&
-      (lowerMessage.includes("not verified") ||
-        lowerMessage.includes("verify") ||
-        lowerMessage.includes("confirmed"))
-    );
-  };
 
   const handleSignIn = async () => {
     setError(undefined);
-    setIsLoading(true);
-
+    setNotice(undefined);
     try {
       await auth.login(email, password);
       router.replace("/(tabs)");
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Login failed. Please try again.";
-      if (isEmailUnverified(errorMessage)) {
-        setShowUnverifiedModal(true);
-      } else {
-        setError(errorMessage);
-      }
-    } finally {
-      setIsLoading(false);
+      const msg = err instanceof Error ? err.message : "Login failed. Please try again.";
+      if (isEmailUnverified(msg)) setShowUnverifiedModal(true);
+      else setError(msg);
     }
   };
 
-  const handleBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace("/welcome");
-    }
-  };
-
-  const handleForgotPassword = () => {
-    router.push("/forgot-password");
-  };
-
-  const handleJoinArchive = () => {
-    router.push("/sign-up");
-  };
+  const handleForgotPassword = () =>
+    router.push({ pathname: "/forgot-password", params: { email: email.trim() } });
 
   return (
-    <View style={styles.container}>
-      {/* Back Button - positioned with top inset */}
-      <View style={[styles.backButtonContainer, { top: insets.top + theme.spacing.lg }]}>
-        <BackButton onPress={handleBack} />
-      </View>
-
-      {/* Security Badge - positioned with top inset */}
-      <SecurityBadge
-        style={[styles.securityBadge, { top: insets.top + theme.spacing.lg }]}
-      />
-
-      <KeyboardAwareWrapper style={styles.wrapper}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Hero Section */}
-          <HeroSection
-            title="Welcome Back! 👋"
-            subtitle="Access your institutional ledger and vault"
-            showLogo={false}
-            height={280}
-            imageSource={require("@/assets/images/auth/hero-auth.jpg")}
-          />
-
-          {/* Main Content */}
-          <View style={styles.content}>
-            <FormCard overlap spacing="lg">
-              {/* Email Input */}
-              <Input
-                label="Email Address"
-                placeholder="name@institution.com"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
+    <>
+      <FormScreen
+        auth
+        header={<KenteStripe />}
+        lead={
+          <View style={{ gap: spacing[6] }}>
+            <IconButton
+              icon="chevron-left"
+              label="Back"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/welcome"))}
+            />
+            <View style={[S.center, S.pill, styles.logo, { borderColor: colors.line }]}>
+              <Image
+                source={require("@/assets/images/logos/domicoop_logo.png")}
+                style={styles.logoImage}
+                resizeMode="contain"
+                accessibilityLabel="DOMICOOP"
               />
-
-              {/* Password Input */}
-              <Input
-                label="Password"
-                placeholder="••••••••"
-                value={password}
-                onChangeText={(text) => {
-                  setPassword(text);
-                  if (error) setError(undefined);
-                }}
-                secureTextEntry
-                error={error}
-              />
-
-              {/* Forgot Password */}
-              <View style={styles.forgotContainer}>
-                <TouchableOpacity onPress={handleForgotPassword}>
-                  <Text style={styles.forgotPassword}>Forgot Password?</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* Sign In Button */}
-              <Button
-                title="Sign In"
-                onPress={handleSignIn}
-                variant="primary"
-                size="lg"
-                fullWidth
-                icon="arrow-forward"
-                loading={isLoading}
-                disabled={isLoading}
-              />
-            </FormCard>
-
-            {/* Footer */}
-            <View style={[styles.footer, { paddingBottom: insets.bottom }]}>
-              <View style={styles.footerDivider} />
-              <TouchableOpacity onPress={handleJoinArchive}>
-                <Text style={styles.footerText}>
-                  Don&apos;t have an account?{" "}
-                  <Text style={styles.footerLink}>Create an account</Text>
-                </Text>
-              </TouchableOpacity>
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAwareWrapper>
+        }
+        heading="Welcome back"
+        subtitle="Sign in to your DOMICOOP passbook."
+        submitTitle="Sign in"
+        onSubmit={handleSignIn}
+        afterSubmit={
+          <Notice
+            tone="warm"
+            icon="key"
+            title="First time on the new app?"
+            message="Set your password with a code sent to your email."
+            onPress={handleForgotPassword}
+          />
+        }
+        bottomLink={{
+          prompt: "Not a member yet?",
+          action: "Create an account",
+          onPress: () => router.push("/sign-up"),
+        }}
+      >
+        <View style={S.gap4}>
+          {notice && <Notice tone="success" message={notice} />}
+          <Input
+            label="Email address"
+            placeholder="name@email.com"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            textContentType="username"
+            autoComplete="email"
+          />
+          <Input
+            label="Password"
+            placeholder="Your password"
+            value={password}
+            onChangeText={(text) => {
+              setPassword(text);
+              if (error) setError(undefined);
+            }}
+            secureTextEntry
+            textContentType="password"
+            autoComplete="current-password"
+            error={error}
+          />
+          <TextLink title="Forgot password?" onPress={handleForgotPassword} style={styles.forgot} />
+        </View>
+      </FormScreen>
 
-      {/* Unverified Email Modal */}
       <InfoModal
         visible={showUnverifiedModal}
         onClose={() => setShowUnverifiedModal(false)}
         icon="email"
-        title="Email Not Verified"
+        title="Email not verified"
         message="Please verify your email address before signing in. Check your inbox (and spam folder) for the verification link."
-        primaryButtonText="Resend Verification"
+        primaryButtonText="Resend verification"
         onPrimaryPress={() => {
           setShowUnverifiedModal(false);
           router.push({ pathname: "/forgot-password", params: { email } });
         }}
       />
-    </View>
+    </>
   );
 }
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    wrapper: {
-      flex: 1,
-    },
-    backButtonContainer: {
-      position: "absolute",
-      left: theme.spacing.lg,
-      zIndex: 20,
-    },
-    securityBadge: {
-      position: "absolute",
-      right: theme.spacing.lg,
-      zIndex: 10,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      flexGrow: 1,
-    },
-    content: {
-      paddingHorizontal: theme.spacing["2xl"],
-      paddingTop: -32,
-      paddingBottom: theme.spacing["3xl"],
-      maxWidth: 400,
-      alignSelf: "center",
-      width: "100%",
-    },
-    rememberForgot: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    rememberMeText: {
-      fontFamily: font("body", "semibold"),
-      fontSize: theme.typography.size.xs,
-      color: colors.onSurfaceVariant,
-      textTransform: "uppercase",
-      letterSpacing: theme.typography.letterSpacing.wider,
-    },
-    forgotPassword: {
-      fontFamily: font("body", "bold"),
-      fontSize: theme.typography.size.xs,
-      color: colors.primaryBright,
-      textTransform: "uppercase",
-      letterSpacing: theme.typography.letterSpacing.wider,
-    },
-    forgotContainer: {
-      alignItems: "flex-end",
-      marginTop: -theme.spacing.sm,
-    },
-    footer: {
-      marginTop: theme.spacing.xl,
-      alignItems: "center",
-    },
-    footerDivider: {
-      width: "100%",
-      height: 1,
-      backgroundColor: colors.outlineVariant,
-      marginBottom: theme.spacing.xl,
-    },
-    footerText: {
-      fontFamily: font("body", "regular"),
-      fontSize: theme.typography.size.sm,
-      color: colors.onSurfaceVariant,
-    },
-    footerLink: {
-      color: colors.primaryBright,
-      fontFamily: font("body", "bold"),
-    },
-  });
+const styles = StyleSheet.create({
+  logo: {
+    width: 64,
+    height: 64,
+    borderWidth: 1,
+    // Light in both themes, as the letters in the mark are black.
+    backgroundColor: lightColors.surface,
+  },
+  logoImage: { width: 52, height: 52 },
+  forgot: { alignSelf: "flex-end", minHeight: 32 },
+});

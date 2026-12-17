@@ -1,0 +1,21 @@
+# Draw on the signature pad with testID PAD, then confirm it.
+appId: com.nexahub.domicoop
+---
+- scrollUntilVisible:
+    element:
+      id: ${PAD}
+    direction: DOWN
+    centerElement: true
+- swipe:
+    from:
+      id: ${PAD}
+    direction: RIGHT
+    duration: 600
+- scrollUntilVisible:
+    element:
+      id: ${PAD + "-done"}
+    direction: DOWN
+- tapOn:
+    id: ${PAD + "-done"}
+- assertNotVisible:
+    id: ${PAD}

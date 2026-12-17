@@ -1,0 +1,31 @@
+# The Savings tab shows money owed back, and hides the card when there is none.
+appId: com.nexahub.domicoop
+name: Money owed back
+env:
+  EMAIL: e2e-mobile-member@example.com
+---
+- runScript:
+    file: support/reset.js
+    env:
+      SCENARIO: owed-back
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-contributions"
+- extendedWaitUntil:
+    visible:
+      id: "owed-back-card"
+    timeout: 15000
+- assertVisible: "₦2,500\\.50"
+- takeScreenshot: owed-back-01-card
+
+# Nothing owed: the card goes after a pull to refresh
+- runScript:
+    file: support/reset.js
+- swipe:
+    start: 50%, 35%
+    end: 50%, 80%
+- extendedWaitUntil:
+    notVisible:
+      id: "owed-back-card"
+    timeout: 15000
+- takeScreenshot: owed-back-02-none

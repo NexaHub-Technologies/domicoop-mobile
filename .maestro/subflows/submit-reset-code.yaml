@@ -1,0 +1,16 @@
+# On the reset screen (passwords already filled): enter CODE and submit.
+appId: com.nexahub.domicoop
+---
+- scrollUntilVisible:
+    element: "6-digit code"
+    direction: UP
+- tapOn: "6-digit code"
+- inputText: ${CODE}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Update Password"
+    direction: DOWN
+- tapOn: "Update Password"
+- extendedWaitUntil:
+    notVisible: "Loading\\.\\.\\."
+    timeout: 15000

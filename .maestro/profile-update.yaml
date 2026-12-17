@@ -1,0 +1,49 @@
+# Change phone and address in Edit Profile; the change sticks.
+appId: com.nexahub.domicoop
+name: Update profile
+env:
+  EMAIL: e2e-mobile-member@example.com
+---
+- runScript:
+    file: support/reset.js
+- runScript:
+    file: support/profile-values.js
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-profile"
+- tapOn: "Edit Account Details"
+- extendedWaitUntil:
+    visible: "Edit Profile"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "08031230001"
+    timeout: 15000
+- tapOn: "08031230001"
+- eraseText: 40
+- inputText: ${output.profile.phone}
+- tapOn: "12 Test Close"
+- eraseText: 60
+- inputText: ${output.profile.address}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save Changes"
+    direction: DOWN
+- tapOn: "Save Changes"
+- extendedWaitUntil:
+    visible: "Profile Updated"
+    timeout: 15000
+- takeScreenshot: profile-update-01-saved
+- tapOn: "Done"
+
+# Reopen: the new values are there, and the server has them
+- tapOn: "Edit Account Details"
+- extendedWaitUntil:
+    visible: ${output.profile.phone}
+    timeout: 15000
+- assertVisible: ${output.profile.address}
+- takeScreenshot: profile-update-02-reopened
+- runScript:
+    file: support/check-profile.js
+    env:
+      PHONE: ${output.profile.phone}
+      ADDRESS: ${output.profile.address}

@@ -1,378 +1,201 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  RefreshControl,
-  ActivityIndicator,
-} from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
-import Animated, { FadeIn, FadeInUp } from "react-native-reanimated";
-import { theme } from "@/styles/theme";
-import { typography } from "@/constants/typography";
-import { createElevation } from "@/constants/theme";
-import { ScreenHeader } from "@/components/common/ScreenHeader";
-import { Button } from "@/components/common/Button";
-import { EmptyState } from "@/components/common/EmptyState";
-import { ListItem } from "@/components/common/ListItem";
-import { Money } from "@/components/common/Money";
-import { PortfolioCard } from "@/components/savings/PortfolioCard";
-import { formatMonth } from "@/lib/utils/format";
-import { useTheme, lightColors } from "@/contexts/ThemeContext";
-import { useContributions } from "@/hooks/useContributions";
-import { useSavingsSummary } from "@/hooks/useSavingsSummary";
-import { Contribution } from "@/lib/types/contributions";
-
-const getStatusColor = (status: string, colors: typeof lightColors): string => {
-  switch (status) {
-    case "verified":
-      return colors.success;
-    case "pending":
-      return colors.warning;
-    case "rejected":
-      return colors.error;
-    default:
-      return colors.onSurfaceVariant;
-  }
-};
-
-interface TransactionItemProps {
-  contribution: Contribution;
-  index: number;
-  colors: typeof lightColors;
-  onPress: (id: string) => void;
-}
-
-const TransactionItem: React.FC<TransactionItemProps> = ({
-  contribution,
-  index,
-  colors,
-  onPress,
-}) => {
-  const amountColor = getStatusColor(contribution.status, colors);
-  const dynamicStyles = createTransactionStyles(colors);
-
-  return (
-    <Animated.View
-      entering={FadeInUp.delay(300 + index * 50).duration(300)}
-      style={dynamicStyles.rowContainer}
-    >
-      <ListItem
-        title={formatMonth(contribution.month)}
-        subtitle={`${contribution.month.split("-")[0]} Contribution`}
-        leadingIcon="savings"
-        leadingColor={amountColor}
-        chevron={false}
-        onPress={() => onPress(contribution.id)}
-        trailing={
-          <View style={dynamicStyles.rowTrailing}>
-            <Money amount={contribution.amount} size="sm" style={{ color: amountColor }} />
-            <Text style={[dynamicStyles.rowStatus, { color: amountColor }]}>
-              {contribution.status.toUpperCase()}
-            </Text>
-          </View>
-        }
-      />
-    </Animated.View>
-  );
-};
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, sharedStyles as S, size, spacing, type Palette } from "@/constants/theme";
+import {
+  AsyncState,
+  Button,
+  Card,
+  CardListItem,
+  Icon,
+  ListSkeleton,
+  OfflineNote,
+  renderRefreshControl,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  TabTitle,
+  Text,
+} from "@/components/ui";
+import { ContributionRow, YearBeads } from "@/components/features/savings";
+import { useContributions, useSavingsSummary } from "@/hooks/useQueries";
+import { formatMoney } from "@/lib/utils/format";
 
 const VISIBLE_COUNT = 5;
 
-export default function SavingsScreen() {
+export default React.memo(function SavingsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const [showAll, setShowAll] = useState(false);
-  const { colors, isDarkMode } = useTheme();
-  const elevations = createElevation(colors);
+  const { contributions, totalBalance, isLoading, isRefreshing, error, isOffline, refresh } =
+    useContributions();
+  const { summary, refresh: refreshSummary } = useSavingsSummary();
+  const owedBack = summary?.owed_back ?? 0;
 
-  const {
-    contributions,
-    totalBalance,
-    isLoading: isLoadingContributions,
-    isRefreshing: isRefreshingContributions,
-    error: contributionsError,
-    isOffline,
-    refresh: refreshContributions,
-  } = useContributions();
+  const refreshAll = useCallback(() => {
+    void refresh();
+    void refreshSummary();
+  }, [refresh, refreshSummary]);
 
-  const {
-    summary,
-    isLoading: isLoadingSummary,
-    isRefreshing: isRefreshingSummary,
-    refresh: refreshSummary,
-  } = useSavingsSummary();
+  const addContribution = useCallback(
+    () => router.push("/transactions/add-contribution"),
+    [router],
+  );
 
-  const isRefreshing = isRefreshingContributions || isRefreshingSummary;
-  const isLoading = isLoadingContributions && contributions.length === 0;
+  const { shown, verifiedCount, pendingCount } = useMemo(() => {
+    let verified = 0;
+    let pending = 0;
+    for (const c of contributions) {
+      if (c.status === "verified") verified++;
+      else if (c.status === "pending") pending++;
+    }
+    return {
+      shown: showAll ? contributions : contributions.slice(0, VISIBLE_COUNT),
+      verifiedCount: verified,
+      pendingCount: pending,
+    };
+  }, [contributions, showAll]);
 
-  const onRefresh = React.useCallback(() => {
-    Promise.all([refreshContributions(), refreshSummary()]);
-  }, [refreshContributions, refreshSummary]);
+  const loading = isLoading && contributions.length === 0;
+  const hasMoreToggle = contributions.length > VISIBLE_COUNT;
 
-  const handleAddContribution = () => {
-    router.push("/transactions/add-contribution");
-  };
-
-  const handleTransactionPress = (id: string) => {
-    router.push(`/contributions/${id}`);
-  };
-
-  const handleRetry = () => {
-    refreshContributions();
-    refreshSummary();
-  };
-
-  const dynamicStyles = React.useMemo(() => createStyles(colors), [colors]);
-
-  const displayedContributions = showAll
-    ? contributions
-    : contributions.slice(0, VISIBLE_COUNT);
+  const counts: [string, number, keyof Palette, keyof Palette][] = [
+    ["This year", contributions.length, "sand", "ink"],
+    ["Verified", verifiedCount, "kolaTint", "kolaText"],
+    ["Pending", pendingCount, "ochreTint", "ochreText"],
+  ];
 
   return (
-    <SafeAreaView style={dynamicStyles.container} edges={["top"]}>
-      <StatusBar style={isDarkMode ? "light" : "dark"} />
-
-      <ScreenHeader title="Contributions" large />
-
-      <ScrollView
-        style={dynamicStyles.scrollView}
-        contentContainerStyle={dynamicStyles.scrollContent}
+    <Screen
+      tab
+      scroll={false}
+      header={
+        <TabTitle
+          title="Savings"
+          subtitle="Your monthly contributions"
+          right={<Button title="Add" icon="plus" size="sm" onPress={addContribution} />}
+        />
+      }
+    >
+      <FlatList
+        data={loading ? [] : shown}
+        keyExtractor={(item) => item.id}
+        windowSize={5}
+        maxToRenderPerBatch={10}
+        removeClippedSubviews
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
+        refreshControl={renderRefreshControl(colors, isRefreshing, refreshAll)}
+        ListHeaderComponent={
+          <View style={styles.headerBlock}>
+            {isOffline && !loading && <OfflineNote />}
+
+            <Card style={styles.summary}>
+              <View style={S.gap1}>
+                <Text variant="eyebrow" color="muted">
+                  Total contributions
+                </Text>
+                {loading ? (
+                  <Skeleton width={170} height={38} />
+                ) : (
+                  <Text
+                    variant="amountLg"
+                    color="primaryText"
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                  >
+                    {formatMoney(totalBalance)}
+                  </Text>
+                )}
+              </View>
+              <View style={[S.row, S.gap2]}>
+                {counts.map(([label, value, fill, text]) => (
+                  <View
+                    key={label}
+                    accessible
+                    style={[S.flex, styles.count, { backgroundColor: colors[fill] }]}
+                  >
+                    <Text variant="caption" color={text === "ink" ? "muted" : text}>
+                      {label}
+                    </Text>
+                    <Text variant="titleSm" color={text}>
+                      {value}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              <YearBeads year={new Date().getFullYear()} contributions={contributions} />
+            </Card>
+
+            {owedBack > 0 && (
+              <Card testID="owed-back-card" style={S.gap1}>
+                <Text variant="titleSm">Money owed back to you</Text>
+                <Text variant="amountLg" color="kolaText" adjustsFontSizeToFit numberOfLines={1}>
+                  {formatMoney(owedBack)}
+                </Text>
+                <Text variant="body" color="muted">
+                  You paid more than you owed. Contact the office to get it back.
+                </Text>
+              </Card>
+            )}
+
+            <SectionHeader title="Transaction history" />
+          </View>
+        }
+        renderItem={({ item, index }) => (
+          <CardListItem first={index === 0} last={index === shown.length - 1 && !hasMoreToggle}>
+            <ContributionRow
+              contribution={item}
+              onPress={() => router.push(`/contributions/${item.id}`)}
+            />
+          </CardListItem>
+        )}
+        ListFooterComponent={
+          !loading && hasMoreToggle ? (
+            <CardListItem last>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowAll((c) => !c)}
+                style={({ pressed }) => [S.rowCenter, S.center, styles.more, pressed && S.pressed]}
+              >
+                <Text variant="body" weight="semibold" color="primaryText">
+                  {showAll ? "Show less" : `Show all ${contributions.length}`}
+                </Text>
+                <Icon
+                  name={showAll ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color="primaryText"
+                />
+              </Pressable>
+            </CardListItem>
+          ) : undefined
+        }
+        ListEmptyComponent={
+          <AsyncState
+            loading={loading}
+            skeleton={<ListSkeleton />}
+            error={error}
+            onRetry={refresh}
+            empty
+            emptyProps={{
+              icon: "wallet",
+              tone: "primary",
+              title: "No contributions yet",
+              message: "Make your first contribution to start saving with DOMICOOP.",
+              action: { label: "Add a contribution", onPress: addContribution },
+            }}
           />
         }
-      >
-        {isOffline && !isLoading && (
-          <Animated.View
-            entering={FadeIn.duration(300)}
-            style={dynamicStyles.offlineBanner}
-          >
-            <MaterialIcons name="cloud-off" size={16} color={colors.onSurfaceVariant} />
-            <Text style={dynamicStyles.offlineText}>Showing cached data — offline</Text>
-          </Animated.View>
-        )}
-
-        <PortfolioCard
-          totalSavings={totalBalance}
-          paidThisMonth={summary?.paid_this_month ?? false}
-          currentMonth={summary?.current_month ?? null}
-          isLoading={isLoadingSummary}
-        />
-
-        <Animated.View
-          entering={FadeInUp.delay(200).duration(400)}
-          style={dynamicStyles.addButtonWrap}
-        >
-          <Button
-            title="Add Contribution"
-            onPress={handleAddContribution}
-            variant="primary"
-            size="lg"
-            icon="add-circle"
-            iconPosition="left"
-            fullWidth
-          />
-        </Animated.View>
-
-        {isLoading && (
-          <View style={dynamicStyles.loadingContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={dynamicStyles.loadingText}>Loading contributions...</Text>
-          </View>
-        )}
-
-        {contributionsError && !isLoading && contributions.length === 0 && (
-          <Animated.View
-            entering={FadeIn.duration(300)}
-            style={dynamicStyles.errorContainer}
-          >
-            <MaterialIcons name="error-outline" size={48} color={colors.error} />
-            <Text style={dynamicStyles.errorText}>{contributionsError}</Text>
-            <Button title="Retry" onPress={handleRetry} variant="tonal" size="sm" />
-          </Animated.View>
-        )}
-
-        {!isLoading && !contributionsError && contributions.length > 0 && (
-          <View style={dynamicStyles.historySection}>
-            <View style={dynamicStyles.historyHeader}>
-              <Animated.Text
-                entering={FadeIn.delay(250)}
-                style={dynamicStyles.historyTitle}
-              >
-                Transaction History
-              </Animated.Text>
-            </View>
-
-            <View style={[dynamicStyles.transactionsList, elevations.flat]}>
-              {displayedContributions.map((contribution, index) => (
-                <TransactionItem
-                  key={contribution.id}
-                  contribution={contribution}
-                  index={index}
-                  colors={colors}
-                  onPress={handleTransactionPress}
-                />
-              ))}
-            </View>
-
-            {contributions.length > VISIBLE_COUNT && !showAll && (
-              <TouchableOpacity
-                style={dynamicStyles.viewAllButton}
-                onPress={() => setShowAll(true)}
-                activeOpacity={0.7}
-              >
-                <Text style={dynamicStyles.viewAllText}>
-                  View All Transactions ({contributions.length})
-                </Text>
-                <MaterialIcons name="expand-more" size={20} color={colors.primaryBright} />
-              </TouchableOpacity>
-            )}
-
-            {showAll && contributions.length > VISIBLE_COUNT && (
-              <TouchableOpacity
-                style={dynamicStyles.viewAllButton}
-                onPress={() => setShowAll(false)}
-                activeOpacity={0.7}
-              >
-                <Text style={dynamicStyles.viewAllText}>Show Less</Text>
-                <MaterialIcons name="expand-less" size={20} color={colors.primaryBright} />
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-
-        {!isLoading && !contributionsError && contributions.length === 0 && (
-          <EmptyState
-            icon="savings"
-            title="No Contributions Yet"
-            message={`Your contribution balance is ₦${totalBalance.toLocaleString("en-NG")}. Start making contributions to build your savings with DOMICOOP.`}
-            action={{ label: "Add First Contribution", onPress: handleAddContribution }}
-          />
-        )}
-
-        <SafeAreaView edges={["bottom"]} style={dynamicStyles.bottomPadding} />
-      </ScrollView>
-    </SafeAreaView>
+      />
+    </Screen>
   );
-}
+});
 
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      paddingTop: theme.spacing.base,
-    },
-    offlineBanner: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: theme.spacing.sm,
-      backgroundColor: colors.surfaceContainer,
-      marginHorizontal: theme.spacing.lg,
-      marginBottom: theme.spacing.base,
-      paddingVertical: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.base,
-      borderRadius: theme.borderRadius.lg,
-    },
-    offlineText: {
-      ...typography.styles.bodySmall,
-      fontSize: typography.size.xs,
-      color: colors.onSurfaceVariant,
-    },
-    addButtonWrap: {
-      paddingHorizontal: theme.spacing.lg,
-      marginBottom: theme.spacing.lg,
-    },
-    loadingContainer: {
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: theme.spacing["3xl"],
-    },
-    loadingText: {
-      ...typography.styles.bodyText,
-      fontSize: typography.size.sm,
-      color: colors.onSurfaceVariant,
-      marginTop: theme.spacing.base,
-    },
-    errorContainer: {
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: theme.spacing["3xl"],
-      gap: theme.spacing.base,
-    },
-    errorText: {
-      ...typography.styles.bodyText,
-      color: colors.error,
-      textAlign: "center",
-      marginTop: theme.spacing.base,
-    },
-    historySection: {
-      paddingHorizontal: theme.spacing.lg,
-      marginBottom: theme.spacing.lg,
-    },
-    historyHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginBottom: theme.spacing.lg,
-    },
-    historyTitle: {
-      ...typography.styles.sectionLabel,
-      color: colors.onSurfaceVariant,
-    },
-    transactionsList: {
-      backgroundColor: colors.surface,
-      borderRadius: theme.borderRadius["2xl"],
-      overflow: "hidden",
-    },
-    viewAllButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: theme.spacing.xs,
-      paddingVertical: theme.spacing.lg,
-    },
-    viewAllText: {
-      ...typography.styles.label,
-      fontSize: typography.size.sm,
-      color: colors.primaryBright,
-    },
-    bottomPadding: {
-      height: 100,
-    },
-  });
-
-const createTransactionStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    rowContainer: {
-      paddingHorizontal: theme.spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.outlineVariant,
-    },
-    rowTrailing: {
-      alignItems: "flex-end",
-    },
-    rowStatus: {
-      ...typography.styles.caption,
-      fontSize: typography.size.xs - 2,
-      textTransform: "uppercase",
-      letterSpacing: 0.5,
-      marginTop: 2,
-    },
-  });
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, paddingHorizontal: spacing[4], paddingBottom: spacing[6] },
+  headerBlock: { gap: spacing[5], marginBottom: spacing[3] },
+  summary: { borderRadius: radius.hero, padding: spacing[5], gap: 18 },
+  count: { paddingVertical: 10, paddingHorizontal: spacing[3], borderRadius: radius.input, gap: 2 },
+  more: { minHeight: size.touchMin + 4, gap: 6 },
+});

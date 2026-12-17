@@ -1,223 +1,134 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
+import { Alert, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useTheme } from "@/contexts/ThemeContext";
+import { sharedStyles as S, spacing } from "@/constants/theme";
 import {
-  View,
+  Card,
+  FormFields,
+  FormScreen,
+  Icon,
   Text,
-  StyleSheet,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInUp } from 'react-native-reanimated';
-import { useTheme, lightColors } from '@/contexts/ThemeContext';
-import { theme } from '@/styles/theme';
-import { typography } from '@/constants/typography';
-import { createElevation } from '@/constants/theme';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
-import { Button } from '@/components/common/Button';
-import { Input } from '@/components/common/Input';
+  validateFields,
+  type FieldSpec,
+} from "@/components/ui";
+import { auth } from "@/lib/api";
+import { ApiError } from "@/lib/http";
+
+type Passwords = { current: string; new: string; confirm: string };
+
+const PASSWORD_FIELDS: FieldSpec<Passwords>[] = [
+  {
+    key: "current",
+    kind: "currentPassword",
+    label: "Current password",
+    placeholder: "Enter current password",
+    rules: { required: "Current password is required" },
+  },
+  {
+    key: "new",
+    kind: "password",
+    label: "New password",
+    placeholder: "Enter new password",
+    rules: {
+      required: "New password is required",
+      minLen: [8, "Password must be at least 8 characters"],
+    },
+  },
+  {
+    key: "confirm",
+    kind: "password",
+    label: "Confirm new password",
+    placeholder: "Re-enter new password",
+    rules: {
+      required: "Please confirm your new password",
+      custom: (v, all) => (v !== all.new ? "Passwords do not match" : undefined),
+    },
+  },
+];
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
-  const { colors, isDarkMode } = useTheme();
-  const insets = useSafeAreaInsets();
-  const styles = createStyles(colors, insets.bottom);
-  const elevations = createElevation(colors);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const [passwords, setPasswords] = useState({
-    current: '',
-    new: '',
-    confirm: '',
-  });
-
-  const [errors, setErrors] = useState<{
-    current?: string;
-    new?: string;
-    confirm?: string;
-  }>({});
-
-  const validateForm = () => {
-    const newErrors: { current?: string; new?: string; confirm?: string } = {};
-
-    if (!passwords.current) {
-      newErrors.current = 'Current password is required';
-    }
-
-    if (!passwords.new) {
-      newErrors.new = 'New password is required';
-    } else if (passwords.new.length < 6) {
-      newErrors.new = 'Password must be at least 6 characters';
-    }
-
-    if (!passwords.confirm) {
-      newErrors.confirm = 'Please confirm your new password';
-    } else if (passwords.new !== passwords.confirm) {
-      newErrors.confirm = 'Passwords do not match';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+  const { colors } = useTheme();
+  const [passwords, setPasswords] = useState<Passwords>({ current: "", new: "", confirm: "" });
+  const [errors, setErrors] = useState<Partial<Record<keyof Passwords, string>>>({});
 
   const handleSave = async () => {
-    if (!validateForm()) return;
+    const next = validateFields(PASSWORD_FIELDS, passwords);
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
 
-    setIsSaving(true);
-
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    setIsSaving(false);
-    Alert.alert('Success', 'Password changed successfully!', [
-      { text: 'OK', onPress: () => router.back() },
-    ]);
+    try {
+      await auth.changePassword(passwords.current, passwords.new);
+      Alert.alert(
+        "Password changed",
+        "Your password has been changed. This device stays signed in.",
+        [{ text: "OK", onPress: () => router.back() }],
+      );
+    } catch (error) {
+      const reason =
+        error instanceof ApiError && error.body && typeof error.body === "object"
+          ? (error.body as { reason?: string }).reason
+          : undefined;
+      const message =
+        reason === "wrong_password"
+          ? "Your current password is incorrect. Please check it and try again."
+          : error instanceof Error
+            ? error.message
+            : "Your password was not changed. Please try again.";
+      Alert.alert("Could not change password", message);
+    }
   };
 
-  const handleBack = () => {
-    router.back();
-  };
+  const checks = [
+    { label: "At least 8 characters", done: passwords.new.length >= 8 },
+    {
+      label: "Letters and numbers",
+      done: /[a-z]/i.test(passwords.new) && /[0-9]/.test(passwords.new),
+    },
+    { label: "A symbol such as ! or #", done: /[^a-zA-Z0-9]/.test(passwords.new) },
+  ];
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-
-      <ScreenHeader title="Change Password" onBack={handleBack} />
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* Instructions */}
-          <Animated.View entering={FadeInUp.delay(100).duration(400)} style={styles.instructions}>
-            <Text style={styles.instructionsText}>
-              Create a strong password to keep your account secure. Your new
-              password must be at least 6 characters long.
+    <FormScreen
+      title="Change password"
+      stickySubmit
+      submitTitle="Update password"
+      onSubmit={handleSave}
+      contentStyle={{ gap: 14 }}
+    >
+      <Text variant="body" color="muted" style={{ paddingHorizontal: spacing[2] }}>
+        Choose a strong password to keep your passbook safe. Use at least 8 characters.
+      </Text>
+      <FormFields
+        specs={PASSWORD_FIELDS}
+        values={passwords}
+        errors={errors}
+        onChange={(key, value) => setPasswords((prev) => ({ ...prev, [key]: value }))}
+      />
+      <Card style={S.gap2}>
+        {checks.map(({ label, done }) => (
+          <View
+            key={label}
+            accessible
+            accessibilityLabel={`${label}: ${done ? "done" : "not yet"}`}
+            style={[S.rowCenter, S.gap2]}
+          >
+            {done ? (
+              <Icon name="check" size={16} color="kolaText" strokeWidth={2.6} />
+            ) : (
+              <View style={[S.pill, styles.circle, { borderColor: colors.controlLine }]} />
+            )}
+            <Text variant="label" weight="regular" color={done ? "kolaText" : "muted"}>
+              {label}
             </Text>
-          </Animated.View>
-
-          {/* Form Fields */}
-          <View style={styles.formContainer}>
-            <Animated.View entering={FadeInUp.delay(200).duration(400)}>
-              <Input
-                label="Current Password"
-                placeholder="Enter current password"
-                value={passwords.current}
-                onChangeText={(text) => setPasswords({ ...passwords, current: text })}
-                secureTextEntry
-                error={errors.current}
-              />
-            </Animated.View>
-
-            <Animated.View entering={FadeInUp.delay(300).duration(400)}>
-              <Input
-                label="New Password"
-                placeholder="Enter new password"
-                value={passwords.new}
-                onChangeText={(text) => setPasswords({ ...passwords, new: text })}
-                secureTextEntry
-                error={errors.new}
-              />
-            </Animated.View>
-
-            <Animated.View entering={FadeInUp.delay(400).duration(400)}>
-              <Input
-                label="Confirm New Password"
-                placeholder="Confirm new password"
-                value={passwords.confirm}
-                onChangeText={(text) => setPasswords({ ...passwords, confirm: text })}
-                secureTextEntry
-                error={errors.confirm}
-              />
-            </Animated.View>
           </View>
-
-          {/* Bottom padding */}
-          <View style={styles.bottomPadding} />
-        </ScrollView>
-      </KeyboardAvoidingView>
-
-      {/* Save Button */}
-      <Animated.View
-        entering={FadeInUp.delay(500).duration(400)}
-        style={[styles.buttonContainer, elevations.raised]}
-      >
-        {isSaving ? (
-          <View style={[styles.submitButton, styles.submitButtonDisabled]}>
-            <ActivityIndicator color={colors.onPrimary} />
-          </View>
-        ) : (
-          <Button
-            title="Update Password"
-            onPress={handleSave}
-            variant="primary"
-            size="lg"
-            icon="check-circle"
-            iconPosition="right"
-            fullWidth
-          />
-        )}
-      </Animated.View>
-    </SafeAreaView>
+        ))}
+      </Card>
+    </FormScreen>
   );
 }
 
-const createStyles = (colors: typeof lightColors, bottomInset: number) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: theme.spacing.lg,
-  },
-  instructions: {
-    marginBottom: theme.spacing.lg,
-  },
-  instructionsText: {
-    ...typography.styles.bodyText,
-    color: colors.onSurfaceVariant,
-  },
-  formContainer: {
-    gap: theme.spacing.lg,
-  },
-  bottomPadding: {
-    height: 100,
-  },
-  buttonContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: theme.spacing.lg,
-    paddingBottom: Math.max(bottomInset, theme.spacing.lg) + theme.spacing.lg,
-    backgroundColor: colors.background,
-  },
-  submitButton: {
-    backgroundColor: colors.primary,
-    borderRadius: theme.borderRadius.xl,
-    paddingVertical: theme.spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.sm,
-  },
-  submitButtonDisabled: {
-    opacity: 0.7,
-  },
+const styles = StyleSheet.create({
+  circle: { width: 16, height: 16, borderWidth: 2 },
 });

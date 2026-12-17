@@ -1,303 +1,107 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking } from 'react-native';
-import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
-import Animated, { FadeInUp } from 'react-native-reanimated';
-import { useTheme, lightColors } from '@/contexts/ThemeContext';
-import { theme } from '@/styles/theme';
-import { typography } from '@/constants/typography';
-import { createElevation } from '@/constants/theme';
-import { ScreenHeader } from '@/components/common/ScreenHeader';
-import { Button } from '@/components/common/Button';
-import { FAQAccordion } from '@/components/support/FAQAccordion';
-import { faqData } from '@/constants/support';
-
-const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
-
-interface QuickActionButtonProps {
-  icon: string;
-  label: string;
-  subtitle: string;
-  onPress: () => void;
-  variant?: 'primary' | 'secondary';
-  index: number;
-  colors: typeof lightColors;
-}
-
-const QuickActionButton: React.FC<QuickActionButtonProps> = ({
-  icon,
-  label,
-  subtitle,
-  onPress,
-  variant = 'primary',
-  index,
-  colors,
-}) => {
-  const styles = createStyles(colors);
-  const elevations = createElevation(colors);
-  return (
-    <AnimatedTouchable
-      entering={FadeInUp.delay(200 + index * 100).duration(400)}
-      onPress={onPress}
-      style={[styles.quickActionButton, elevations.flat]}
-      activeOpacity={0.8}
-    >
-      <View
-        style={[
-          styles.quickActionIcon,
-          variant === 'primary' ? styles.quickActionIconPrimary : styles.quickActionIconSecondary,
-        ]}
-      >
-        <MaterialIcons
-          name={icon as any}
-          size={22}
-          color={variant === 'primary' ? colors.onPrimary : colors.primaryBright}
-        />
-      </View>
-      <Text style={styles.quickActionLabel}>{label}</Text>
-      <Text style={styles.quickActionSubtitle}>{subtitle}</Text>
-    </AnimatedTouchable>
-  );
-};
+import React, { useState } from "react";
+import { Linking, StyleSheet, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, sharedStyles as S, size, spacing, textStyles } from "@/constants/theme";
+import {
+  Button,
+  Card,
+  EmptyState,
+  FormHeading,
+  Icon,
+  KenteStripe,
+  Screen,
+  SectionHeader,
+  Text,
+  TopBar,
+} from "@/components/ui";
+import { FAQAccordion } from "@/components/features/app";
+import { faqData } from "@/constants/support";
 
 export default function SupportHelpScreen() {
   const router = useRouter();
-  const { colors, isDarkMode } = useTheme();
-  const styles = createStyles(colors);
-  const elevations = createElevation(colors);
+  const { colors } = useTheme();
+  const [search, setSearch] = useState("");
 
-  const handleBack = () => {
-    router.back();
-  };
-
-  // Live chat was removed as a support option. Both entry points now go to
-  // email — leaving "Start Conversation" on the chat sheet would have kept the
-  // channel reachable, just less obviously.
-  const openSupportEmail = () => {
-    Linking.openURL('mailto:support@domicoop.com?subject=Support Request');
-  };
+  const query = search.trim().toLowerCase();
+  const found = faqData.filter((faq) =>
+    `${faq.question} ${faq.answer}`.toLowerCase().includes(query),
+  );
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
+    <Screen keyboard header={<TopBar title="Help center" onBack={() => router.back()} />}>
+      <FormHeading
+        title="How can we help?"
+        subtitle="Search the answers or reach the Society directly."
+      />
 
-      <ScreenHeader title="Help Center" onBack={handleBack} />
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+      <View
+        style={[
+          S.rowCenter,
+          styles.search,
+          { backgroundColor: colors.surface, borderColor: colors.controlLine },
+        ]}
       >
-        {/* Hero Banner */}
-        <Animated.View
-          entering={FadeInUp.delay(100).duration(400)}
-          style={[styles.heroBanner, elevations.raised]}
-        >
-          <View style={styles.heroContent}>
-            <Text style={styles.heroTitle}>How can we help?</Text>
-            <Text style={styles.heroSubtitle}>
-              Search our knowledge base or contact us directly.
+        <Icon name="search" size={18} color="muted" />
+        <TextInput
+          accessibilityLabel="Search help"
+          placeholder="Search questions"
+          placeholderTextColor={colors.placeholder}
+          selectionColor={colors.primary}
+          value={search}
+          onChangeText={setSearch}
+          style={[S.flex, styles.input, { color: colors.ink }]}
+        />
+      </View>
+
+      <View style={styles.section}>
+        <SectionHeader title="Frequently asked" />
+        {found.length > 0 ? (
+          <FAQAccordion faqs={found} />
+        ) : (
+          <EmptyState
+            icon="search-x"
+            title="No answer found"
+            message="Try other words, or contact the admin below."
+          />
+        )}
+      </View>
+
+      <Card tone="night" padded={false} style={styles.contact}>
+        <KenteStripe on="night" />
+        <View style={styles.contactBody}>
+          <View style={styles.contactText}>
+            <Text variant="titleSm" color="onNight">
+              Still need help?
+            </Text>
+            <Text variant="label" weight="regular" color="onNightMuted">
+              Send a formal request to the Society’s admin.
             </Text>
           </View>
-          <View style={styles.heroDecoration1} />
-          <View style={styles.heroDecoration2} />
-        </Animated.View>
-
-        {/* Quick Actions */}
-        <View style={styles.quickActionsContainer}>
-          <QuickActionButton
-            icon="admin-panel-settings"
-            label="Contact Admin"
-            subtitle="Formal requests"
-            onPress={openSupportEmail}
-            variant="primary"
-            index={0}
-            colors={colors}
+          <Button
+            title="Contact admin"
+            icon="message-square"
+            variant="onPrimary"
+            onPress={() => Linking.openURL("mailto:domicorp14@gmail.com?subject=Support Request")}
+            fullWidth
           />
         </View>
-
-        {/* FAQ Section */}
-        <Animated.View entering={FadeInUp.delay(400).duration(400)}>
-          <View style={styles.faqHeader}>
-            <Text style={styles.faqTitle}>Frequently Asked Questions</Text>
-            <TouchableOpacity>
-              <Text style={styles.viewAllText}>View all</Text>
-            </TouchableOpacity>
-          </View>
-          <FAQAccordion faqs={faqData} />
-        </Animated.View>
-
-        {/* Contact Section */}
-        <Animated.View entering={FadeInUp.delay(500).duration(400)} style={styles.contactContainer}>
-          <View style={styles.contactCard}>
-            <View style={styles.avatarContainer}>
-              <View style={styles.avatar}>
-                <MaterialIcons name="support-agent" size={26} color={colors.onPrimary} />
-              </View>
-            </View>
-            <Text style={styles.contactTitle}>Still need help?</Text>
-            <Text style={styles.contactSubtitle}>
-              Our support team is available 24/7 to assist you with any inquiries.
-            </Text>
-            <Button
-              title="Start Conversation"
-              onPress={openSupportEmail}
-              variant="primary"
-              size="md"
-              fullWidth
-            />
-          </View>
-        </Animated.View>
-
-        {/* Bottom padding */}
-        <View style={styles.bottomPadding} />
-      </ScrollView>
-    </SafeAreaView>
+      </Card>
+    </Screen>
   );
 }
 
-const createStyles = (colors: typeof lightColors) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
+const styles = StyleSheet.create({
+  search: {
+    gap: 10,
+    minHeight: size.inputHeight,
+    paddingHorizontal: spacing[4],
+    borderRadius: radius.button,
+    borderWidth: 1,
   },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: theme.spacing.lg,
-  },
-  heroBanner: {
-    backgroundColor: colors.primary,
-    borderRadius: theme.borderRadius['2xl'],
-    padding: theme.spacing['2xl'],
-    marginBottom: theme.spacing.lg,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  heroContent: {
-    zIndex: 1,
-  },
-  heroTitle: {
-    ...typography.styles.screenTitle,
-    color: colors.onPrimary,
-    marginBottom: theme.spacing.xs,
-  },
-  heroSubtitle: {
-    ...typography.styles.bodyText,
-    color: `${colors.onPrimary}CC`,
-  },
-  heroDecoration1: {
-    position: 'absolute',
-    top: -32,
-    right: -32,
-    width: 128,
-    height: 128,
-    borderRadius: 64,
-    backgroundColor: `${colors.onPrimary}1A`,
-  },
-  heroDecoration2: {
-    position: 'absolute',
-    bottom: -24,
-    left: -24,
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: `${colors.onPrimary}1A`,
-  },
-  quickActionsContainer: {
-    flexDirection: 'row',
-    gap: theme.spacing.base,
-    marginBottom: theme.spacing.lg,
-  },
-  quickActionButton: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: theme.borderRadius.xl,
-    padding: theme.spacing.lg,
-    alignItems: 'center',
-  },
-  quickActionIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.borderRadius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.sm,
-  },
-  quickActionIconPrimary: {
-    backgroundColor: colors.primary,
-  },
-  quickActionIconSecondary: {
-    backgroundColor: colors.surfaceContainer,
-  },
-  quickActionLabel: {
-    ...typography.styles.label,
-    fontSize: typography.size.sm,
-    color: colors.onSurface,
-    marginBottom: 2,
-  },
-  quickActionSubtitle: {
-    ...typography.styles.caption,
-    color: colors.onSurfaceVariant,
-  },
-  faqHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.base,
-  },
-  faqTitle: {
-    ...typography.styles.sectionLabel,
-    color: colors.onSurfaceVariant,
-  },
-  viewAllText: {
-    ...typography.styles.label,
-    fontSize: typography.size.xs,
-    color: colors.primaryBright,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  contactContainer: {
-    marginTop: theme.spacing.lg,
-  },
-  contactCard: {
-    backgroundColor: colors.surfaceContainerLow,
-    borderRadius: theme.borderRadius['2xl'],
-    padding: theme.spacing['2xl'],
-    alignItems: 'center',
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: colors.outlineVariant,
-  },
-  avatarContainer: {
-    marginBottom: theme.spacing.base,
-  },
-  avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 4,
-    borderColor: colors.surface,
-  },
-  contactTitle: {
-    ...typography.styles.cardTitle,
-    color: colors.onSurface,
-    marginBottom: theme.spacing.xs,
-  },
-  contactSubtitle: {
-    ...typography.styles.bodyText,
-    fontSize: typography.size.sm,
-    color: colors.onSurfaceVariant,
-    textAlign: 'center',
-    marginBottom: theme.spacing.lg,
-  },
-  bottomPadding: {
-    height: 40,
-  },
+  input: { ...textStyles.bodyLg, lineHeight: undefined, padding: 0, minHeight: size.touchMin },
+  section: { gap: 10 },
+  contact: { borderRadius: radius.hero },
+  contactBody: { padding: spacing[5], gap: 14 },
+  contactText: { gap: 6 },
 });

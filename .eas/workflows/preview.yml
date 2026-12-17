@@ -1,0 +1,44 @@
+name: Preview to Google Play
+
+# Builds the Android preview app (dev API) and uploads it to Google Play
+# internal testing. Only starts by hand: `npm run build:preview` on dev.
+on:
+  workflow_dispatch: {}
+
+# A second run waits for the first, so an upload is never cut short.
+concurrency:
+  group: ${{ workflow.filename }}
+
+jobs:
+  check_branch:
+    name: Check the branch is dev
+    # A failing step, rather than `if` on the build: skipped jobs would make
+    # the run look successful with nothing built.
+    steps:
+      - name: Check the branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$BRANCH" != "dev" ]; then
+            echo "Preview builds only come from dev. This run's branch: ${BRANCH:-not given}."
+            echo "Switch to dev and run: npm run build:preview"
+            exit 1
+          fi
+          echo "Branch is dev."
+
+  build_android:
+    name: Build Android
+    type: build
+    needs: [check_branch]
+    params:
+      platform: android
+      profile: preview
+      message: Preview for internal testing
+
+  submit_android:
+    name: Upload to Google Play internal testing
+    type: submit
+    needs: [build_android]
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      profile: preview

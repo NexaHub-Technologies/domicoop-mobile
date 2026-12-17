@@ -1,132 +1,124 @@
-import React from 'react';
-import { ScrollView, StyleSheet, RefreshControl } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { theme } from '@/styles/theme';
-import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
-import { ContributionSummary } from '@/components/dashboard/ContributionSummary';
-import { QuickActions } from '@/components/dashboard/QuickActions';
-import { TransactionList, RecentTransaction } from '@/components/dashboard/TransactionList';
-import { useTheme, lightColors } from '@/contexts/ThemeContext';
-import { useContributions } from '@/hooks/useContributions';
-import { useLoans } from '@/hooks/useLoans';
-import { useExitConfirmation } from '@/hooks/useExitConfirmation';
-import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
-import { computeAllocationTotals } from '@/lib/utils/contributionAllocation';
-import { formatMonth } from '@/lib/utils/format';
-
-export default function DashboardScreen() {
-  const { colors, isDarkMode } = useTheme();
+import React from "react";
+import { View } from "react-native";
+import { useRouter } from "expo-router";
+import { sharedStyles as S } from "@/constants/theme";
+import {
+  AsyncState,
+  ConfirmationModal,
+  ListCard,
+  ListSkeleton,
+  OfflineNote,
+  Screen,
+  SectionHeader,
+} from "@/components/ui";
+import {
+  AllocationCard,
+  AnnouncementStrip,
+  BalanceHero,
+  DashboardHeader,
+  DuesNotice,
+  QuickActions,
+} from "@/components/features/dashboard";
+import { ContributionRow } from "@/components/features/savings";
+import {
+  announcementHref,
+  useContributions,
+  useLoans,
+  useSavingsSummary,
+} from "@/hooks/useQueries";
+import { useExitConfirmation } from "@/hooks/useAppLifecycle";
+export default React.memo(function DashboardScreen() {
+  const router = useRouter();
   const {
     contributions,
     totalBalance,
     yearBalance,
-    isLoading: isContributionsLoading,
+    allocationTotals,
+    isLoading,
     isRefreshing,
     error,
     isOffline,
-    refresh: refreshContributions,
+    refresh,
   } = useContributions();
-
   const { totalDebt, isLoading: isLoansLoading } = useLoans();
+  const { summary, announcements } = useSavingsSummary();
+  const exit = useExitConfirmation();
 
-  const exitConfirmation = useExitConfirmation();
-
-  const allocationTotals = computeAllocationTotals(contributions);
-
-  const recentTransactions: RecentTransaction[] = contributions.slice(0, 5).map((c) => ({
-    id: c.id,
-    type: 'contribution',
-    category: 'savings' as const,
-    title: formatMonth(c.month),
-    amount: c.amount,
-    date: c.created_at,
-    status: c.status,
-  }));
-
-  const isLoading = isContributionsLoading;
-
-  const onRefresh = React.useCallback(() => {
-    refreshContributions();
-  }, [refreshContributions]);
-
-  const dynamicStyles = createStyles(colors);
+  const recent = contributions.slice(0, 5);
+  const duesMonth =
+    summary?.member?.status === "active" && !summary.paid_this_month ? summary.current_month : null;
+  const latest = announcements[0];
 
   return (
-    <SafeAreaView style={dynamicStyles.container} edges={['top']}>
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-      
-      {/* Fixed Header */}
-      <DashboardHeader />
-
-      {/* Scrollable Content */}
-      <ScrollView
-        style={dynamicStyles.scrollView}
-        contentContainerStyle={dynamicStyles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
+    <>
+      <Screen tab header={<DashboardHeader />} refreshing={isRefreshing} onRefresh={refresh}>
+        <View style={S.gap4}>
+          {isOffline && !isLoading && <OfflineNote />}
+          <BalanceHero
+            totalBalance={totalBalance}
+            yearBalance={yearBalance}
+            isLoading={isLoading}
+            totalDebt={totalDebt}
+            isDebtLoading={isLoansLoading}
           />
-        }
-      >
-        {/* Contribution Summary - Total & Allocation Breakdown */}
-        <ContributionSummary
-          totalBalance={totalBalance}
-          yearBalance={yearBalance}
-          allocationTotals={allocationTotals}
-          isLoading={isContributionsLoading}
-          totalDebt={totalDebt}
-          isDebtLoading={isLoansLoading}
-        />
+          {duesMonth && <DuesNotice month={duesMonth} />}
+        </View>
 
-        {/* Quick Actions - Deposit & Apply */}
         <QuickActions />
+        {!isLoading && <AllocationCard allocation={allocationTotals} />}
 
-        {/* Recent Transactions */}
-        <TransactionList
-          transactions={recentTransactions}
-          isLoading={isLoading}
-          isOffline={isOffline}
-          error={error}
-          onRetry={onRefresh}
-        />
-        
-        {/* Bottom padding for tab bar */}
-        <SafeAreaView edges={['bottom']} style={dynamicStyles.bottomPadding} />
-      </ScrollView>
+        <View style={S.gap3}>
+          <SectionHeader
+            title="Recent activity"
+            action={
+              recent.length > 0
+                ? { label: "See all", onPress: () => router.push("/(tabs)/contributions") }
+                : undefined
+            }
+          />
+          <AsyncState
+            loading={isLoading && recent.length === 0}
+            skeleton={<ListSkeleton />}
+            error={recent.length === 0 ? error : null}
+            onRetry={refresh}
+            empty={recent.length === 0}
+            emptyProps={{
+              icon: "wallet",
+              tone: "primary",
+              title: "Nothing here yet",
+              message: "Your contributions will show here.",
+            }}
+          >
+            <ListCard>
+              {recent.map((c) => (
+                <ContributionRow
+                  key={c.id}
+                  named
+                  contribution={c}
+                  onPress={() => router.push(`/contributions/${c.id}`)}
+                />
+              ))}
+            </ListCard>
+          </AsyncState>
+          {latest && (
+            <AnnouncementStrip
+              title={latest.title}
+              onPress={() => router.push(announcementHref(latest))}
+            />
+          )}
+        </View>
+      </Screen>
 
-      {/* Exit confirmation on back-press from the dashboard (Android) */}
       <ConfirmationModal
-        visible={exitConfirmation.isVisible}
+        visible={exit.isVisible}
         title="Log out?"
         message="Going back will log you out of DOMICOOP and return you to the login screen."
         confirmText="Log out"
         cancelText="Stay"
-        onConfirm={exitConfirmation.confirm}
-        onCancel={exitConfirmation.cancel}
+        onConfirm={exit.confirm}
+        onCancel={exit.cancel}
         isDestructive
       />
-    </SafeAreaView>
+    </>
   );
-}
-
-const createStyles = (colors: typeof lightColors) =>
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    scrollView: {
-      flex: 1,
-    },
-    scrollContent: {
-      paddingTop: theme.spacing.base,
-    },
-    bottomPadding: {
-      height: 100,
-    },
-  });
+});
