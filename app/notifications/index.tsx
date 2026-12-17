@@ -1,28 +1,31 @@
-import React, { useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
+import { Alert, SectionList, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, spacing, type Palette } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { Card } from "@/components/common/Card";
-import { EmptyState } from "@/components/common/EmptyState";
-import { ListCard } from "@/components/common/ListCard";
-import { LoadError } from "@/components/common/LoadError";
-import { OfflineNote } from "@/components/common/OfflineNote";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Skeleton } from "@/components/common/Skeleton";
-import { Text } from "@/components/common/Text";
-import { TextLink } from "@/components/common/TextLink";
-import { TopBar } from "@/components/common/TopBar";
-import { ConfirmationModal } from "@/components/modals/ConfirmationModal";
-import { NotificationRow } from "@/components/notifications/NotificationRow";
-import { announcementHref } from "@/hooks/useAnnouncements";
+import { radius, sharedStyles as S, spacing, type Palette } from "@/constants/theme";
+import {
+  AsyncState,
+  Button,
+  CardListItem,
+  ConfirmationModal,
+  OfflineNote,
+  renderRefreshControl,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  Text,
+  TextLink,
+  TopBar,
+} from "@/components/ui";
+import { NotificationRow } from "@/components/features/app";
+import { announcementHref } from "@/hooks/useQueries";
 import { useNotifications } from "@/hooks/useNotifications";
-import type { Notification } from "@/lib/types/notifications";
-
+import type { Notification } from "@/lib/types";
 export default function NotificationsScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const {
     notifications,
@@ -41,101 +44,151 @@ export default function NotificationsScreen() {
     clearAll,
   } = useNotifications();
 
-  const unread = notifications.filter((item) => !item.isRead);
-  const read = notifications.filter((item) => item.isRead);
   const hasNotifications = notifications.length > 0;
   const loading = isLoading && !hasNotifications;
 
-  const open = async (notification: Notification) => {
-    try {
-      await markRead(notification.id);
-    } catch (error) {
-      Alert.alert("Could not mark as read", error instanceof Error ? error.message : "Please try again.");
-    }
-    if (notification.type === "announcement") router.push(announcementHref(notification));
-  };
+  const sections = useMemo(() => {
+    const unread = notifications.filter((n) => !n.isRead);
+    const read = notifications.filter((n) => n.isRead);
+    return [
+      ...(unread.length ? [{ title: "New", isNew: true, data: unread }] : []),
+      ...(read.length ? [{ title: "Earlier", isNew: false, data: read }] : []),
+    ];
+  }, [notifications]);
 
-  const followAction = async (notification: Notification, route: string) => {
-    try {
-      await markRead(notification.id);
-    } catch (error) {
-      Alert.alert("Could not mark as read", error instanceof Error ? error.message : "Please try again.");
-    }
-    if (route.startsWith("/")) router.push(route as Href);
-  };
+  const markReadSafe = useCallback(
+    async (id: string) => {
+      try {
+        await markRead(id);
+      } catch (err) {
+        Alert.alert(
+          "Could not mark as read",
+          err instanceof Error ? err.message : "Please try again.",
+        );
+      }
+    },
+    [markRead],
+  );
 
-  const handleMarkAllRead = async () => {
+  const open = useCallback(
+    async (n: Notification) => {
+      await markReadSafe(n.id);
+      if (n.type === "announcement") router.push(announcementHref(n));
+    },
+    [markReadSafe, router],
+  );
+
+  const followAction = useCallback(
+    async (n: Notification, route: string) => {
+      await markReadSafe(n.id);
+      if (route.startsWith("/")) router.push(route as Href);
+    },
+    [markReadSafe, router],
+  );
+
+  const handleMarkAllRead = useCallback(async () => {
     try {
       await markAllRead();
-    } catch (error) {
-      Alert.alert("Could not mark notifications as read", error instanceof Error ? error.message : "Please try again.");
+    } catch (err) {
+      Alert.alert(
+        "Could not mark notifications as read",
+        err instanceof Error ? err.message : "Please try again.",
+      );
     }
-  };
+  }, [markAllRead]);
 
-  const rows = (items: Notification[]) => (
-    <ListCard>
-      {items.map((item) => (
-        <NotificationRow
-          key={item.id}
-          notification={item}
-          onPress={() => open(item)}
-          onActionPress={(route) => followAction(item, route)}
-        />
-      ))}
-    </ListCard>
-  );
+  const pills: [string, keyof Palette, keyof Palette][] = [
+    [`${unreadCount} unread`, "primary", "onPrimary"],
+    [`${Math.max(total, notifications.length)} total`, "surfaceSunken", "inkSoft"],
+  ];
 
   return (
     <>
-      <Screen
-        header={<TopBar title="Notifications" onBack={() => router.back()} />}
-        refreshing={isRefreshing}
-        onRefresh={refresh}
-      >
-        {isOffline && !loading && <OfflineNote />}
-
-        {hasNotifications && (
-          <View style={styles.summary}>
-            <Pill label={`${unreadCount} unread`} fill="primary" text="onPrimary" />
-            <Pill label={`${Math.max(total, notifications.length)} total`} fill="surfaceSunken" text="inkSoft" />
-            <View style={styles.spacer} />
-            <TextLink
-              title="Clear all"
-              variant="label"
-              color="terracottaText"
-              onPress={() => setShowClearConfirm(true)}
+      <Screen scroll={false} header={<TopBar title="Notifications" onBack={() => router.back()} />}>
+        <SectionList
+          sections={sections}
+          keyExtractor={(item) => item.id}
+          stickySectionHeadersEnabled={false}
+          windowSize={5}
+          maxToRenderPerBatch={10}
+          removeClippedSubviews
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing[6] }]}
+          refreshControl={renderRefreshControl(colors, isRefreshing, refresh)}
+          ListHeaderComponent={
+            <View style={styles.headerBlock}>
+              {isOffline && !loading && <OfflineNote />}
+              {hasNotifications && (
+                <View style={[S.rowCenter, S.gap2]}>
+                  {pills.map(([label, fill, text]) => (
+                    <View
+                      key={label}
+                      style={[S.pill, styles.pill, { backgroundColor: colors[fill] }]}
+                    >
+                      <Text variant="label" color={text}>
+                        {label}
+                      </Text>
+                    </View>
+                  ))}
+                  <View style={S.flex} />
+                  <TextLink
+                    title="Clear all"
+                    variant="label"
+                    color="terracottaText"
+                    onPress={() => setShowClearConfirm(true)}
+                  />
+                </View>
+              )}
+            </View>
+          }
+          ListEmptyComponent={
+            <AsyncState
+              loading={loading}
+              skeleton={<Skeleton height={220} borderRadius={radius.card} />}
+              error={!hasNotifications ? error : null}
+              onRetry={refresh}
+              empty
+              emptyProps={{
+                icon: "bell-off",
+                title: "No notifications",
+                message: "You're all caught up. News from your cooperative will show here.",
+              }}
             />
-          </View>
-        )}
-
-        {loading && <Skeleton height={220} borderRadius={radius.card} />}
-        {!loading && !hasNotifications && error && <LoadError message={error} onRetry={refresh} />}
-        {!loading && !hasNotifications && !error && (
-          <Card padded={false}>
-            <EmptyState
-              icon="bell-off"
-              title="No notifications"
-              message="You're all caught up. News from your cooperative will show here."
-            />
-          </Card>
-        )}
-
-        {unread.length > 0 && (
-          <View style={styles.group}>
-            <SectionHeader title="New" action={{ label: "Mark all as read", onPress: handleMarkAllRead }} />
-            {rows(unread)}
-          </View>
-        )}
-        {read.length > 0 && (
-          <View style={styles.group}>
-            <SectionHeader title="Earlier" />
-            {rows(read)}
-          </View>
-        )}
-
-        {hasNotifications && hasMore && (
-          <Button title="Load more" variant="secondary" size="sm" loading={isLoadingMore} onPress={loadMore} />
-        )}
+          }
+          renderSectionHeader={({ section }) => (
+            <View style={styles.sectionHead}>
+              <SectionHeader
+                title={section.title}
+                action={
+                  section.isNew
+                    ? { label: "Mark all as read", onPress: handleMarkAllRead }
+                    : undefined
+                }
+              />
+            </View>
+          )}
+          renderItem={({ item, index, section }) => (
+            <CardListItem first={index === 0} last={index === section.data.length - 1}>
+              <NotificationRow
+                notification={item}
+                onPress={() => open(item)}
+                onActionPress={(r) => followAction(item, r)}
+              />
+            </CardListItem>
+          )}
+          ListFooterComponent={
+            hasNotifications && hasMore ? (
+              <View style={styles.footer}>
+                <Button
+                  title="Load more"
+                  variant="secondary"
+                  size="sm"
+                  loading={isLoadingMore}
+                  onPress={loadMore}
+                />
+              </View>
+            ) : undefined
+          }
+        />
       </Screen>
 
       <ConfirmationModal
@@ -155,20 +208,10 @@ export default function NotificationsScreen() {
   );
 }
 
-const Pill: React.FC<{ label: string; fill: keyof Palette; text: keyof Palette }> = ({ label, fill, text }) => {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.pill, { backgroundColor: colors[fill] }]}>
-      <Text variant="label" color={text}>
-        {label}
-      </Text>
-    </View>
-  );
-};
-
 const styles = StyleSheet.create({
-  summary: { flexDirection: "row", alignItems: "center", gap: spacing[2] },
-  spacer: { flex: 1 },
-  pill: { paddingVertical: 6, paddingHorizontal: spacing[3], borderRadius: radius.pill },
-  group: { gap: spacing[3] },
+  content: { flexGrow: 1, paddingHorizontal: spacing[4] },
+  headerBlock: { gap: spacing[4], marginBottom: spacing[3] },
+  pill: { paddingVertical: 6, paddingHorizontal: spacing[3] },
+  sectionHead: { marginTop: spacing[4], marginBottom: spacing[3] },
+  footer: { marginTop: spacing[4] },
 });

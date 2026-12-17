@@ -1,7 +1,6 @@
 // Loan product configuration and helpers (extracted from the retired data/mockData.ts).
 
-import type { Loan, LoanType, LoanTypeConfig } from "@/lib/types/loans";
-
+import type { Loan, LoanType, LoanTypeConfig } from "@/lib/types";
 // Shown until GET /loans/terms answers, and when it can't be reached. The
 // server's terms are the real ones: it checks every application and sets the
 // rate when the loan is approved.
@@ -80,9 +79,7 @@ export const buildSchedulePreview = (
 
   for (let i = 1; i <= installments; i++) {
     const isLast = i === installments;
-    const value = isLast
-      ? Math.round((totalRepayment - allocated) * 100) / 100
-      : even;
+    const value = isLast ? Math.round((totalRepayment - allocated) * 100) / 100 : even;
     allocated = Math.round((allocated + value) * 100) / 100;
 
     const due = new Date(startDate);
@@ -92,13 +89,14 @@ export const buildSchedulePreview = (
   return rows;
 };
 
-
 /**
  * What a loan costs in total and how much of it is paid. A loan's balance starts
  * at the amount plus its interest, so progress is measured against that, not
  * against the amount borrowed.
  */
-export const getRepayment = (loan: Pick<Loan, "totalAmount" | "termMonths" | "interestRate" | "remainingBalance">) => {
+export const getRepayment = (
+  loan: Pick<Loan, "totalAmount" | "termMonths" | "interestRate" | "remainingBalance">,
+) => {
   const { totalRepayment } = calculateLoan(loan.totalAmount, loan.termMonths, loan.interestRate);
   const paid = Math.max(0, totalRepayment - loan.remainingBalance);
   return { total: totalRepayment, paid, progress: totalRepayment > 0 ? paid / totalRepayment : 0 };

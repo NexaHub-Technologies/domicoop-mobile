@@ -1,17 +1,11 @@
 import React from "react";
 import { Linking, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, spacing } from "@/constants/theme";
-import { Button } from "@/components/common/Button";
-import { TONES, type Tone } from "@/components/common/IconTile";
-import { Screen } from "@/components/common/Screen";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
+import { Button, Text } from "@/components/ui";
+import { DocumentScreen } from "@/components/features/app";
 
 const CONTACT_EMAIL = "domicorp14@gmail.com";
-
-const TONE_ORDER: Tone[] = ["primary", "terracotta", "kola", "ochre"];
 
 const PRIVACY_SECTIONS = [
   {
@@ -52,62 +46,35 @@ const PRIVACY_SECTIONS = [
 ];
 
 export default function PrivacyPolicyScreen() {
-  const router = useRouter();
   const { colors } = useTheme();
 
   return (
-    <Screen
-      header={<TopBar title="Privacy policy" onBack={() => router.back()} />}
+    <DocumentScreen
+      title="Privacy policy"
       contentStyle={styles.content}
-    >
-      <View style={styles.intro}>
-        <Text variant="caption" color="muted">
-          Last updated 3 July 2026
-        </Text>
-        <View style={[styles.promise, { backgroundColor: colors.kolaTint }]}>
-          <Text variant="titleSm" color="kolaText">
-            We collect only what running the passbook requires, and we never sell your data.
+      hero={
+        <View style={styles.intro}>
+          <Text variant="caption" color="muted">
+            Last updated 3 July 2026
           </Text>
+          <View style={[styles.promise, { backgroundColor: colors.kolaTint }]}>
+            <Text variant="titleSm" color="kolaText">
+              We collect only what running the passbook requires, and we never sell your data.
+            </Text>
+          </View>
         </View>
-      </View>
-
-      <View>
-        {PRIVACY_SECTIONS.map((section, index) => {
-          const tone = TONES[TONE_ORDER[index % TONE_ORDER.length]];
-          return (
-            <View
-              key={section.id}
-              style={[
-                styles.section,
-                index > 0 && [styles.divided, { borderTopColor: colors.line }],
-              ]}
-            >
-              <View style={[styles.number, { backgroundColor: colors[tone.fill] }]}>
-                <Text variant="caption" weight="bold" color={tone.text} maxFontSizeMultiplier={1.1}>
-                  {section.id}
-                </Text>
-              </View>
-              <View style={styles.sectionText}>
-                <Text variant="bodyLg" weight="bold" accessibilityRole="header">
-                  {section.title}
-                </Text>
-                <Text variant="body" color="inkSoft">
-                  {section.text}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-      </View>
-
-      <Button
-        title={`Email ${CONTACT_EMAIL}`}
-        icon="mail"
-        variant="secondary"
-        onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`)}
-        fullWidth
-      />
-    </Screen>
+      }
+      items={PRIVACY_SECTIONS}
+      after={
+        <Button
+          title={`Email ${CONTACT_EMAIL}`}
+          icon="mail"
+          variant="secondary"
+          onPress={() => Linking.openURL(`mailto:${CONTACT_EMAIL}`)}
+          fullWidth
+        />
+      }
+    />
   );
 }
 
@@ -115,8 +82,4 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing[5], gap: spacing[4] },
   intro: { gap: 6 },
   promise: { padding: spacing[4], borderRadius: radius.card },
-  section: { flexDirection: "row", gap: 14, paddingVertical: spacing[4] },
-  divided: { borderTopWidth: 1 },
-  number: { width: 28, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
-  sectionText: { flex: 1, gap: 6 },
 });

@@ -2,16 +2,18 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, spacing } from "@/constants/theme";
-import { Icon } from "@/components/common/Icon";
-import { KenteStripe } from "@/components/common/KenteStripe";
-import { ListCard } from "@/components/common/ListCard";
-import { ListRow } from "@/components/common/ListRow";
-import { Notice } from "@/components/common/Notice";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Text } from "@/components/common/Text";
-import { TopBar } from "@/components/common/TopBar";
+import { radius, sharedStyles as S } from "@/constants/theme";
+import {
+  Icon,
+  KenteStripe,
+  ListCard,
+  ListRow,
+  Notice,
+  Screen,
+  SectionHeader,
+  Text,
+  TopBar,
+} from "@/components/ui";
 
 export default function SecuritySettingsScreen() {
   const router = useRouter();
@@ -19,12 +21,12 @@ export default function SecuritySettingsScreen() {
 
   return (
     <Screen header={<TopBar title="Security" onBack={() => router.back()} />}>
-      <View style={[styles.hero, { backgroundColor: colors.kola }]}>
-        <View style={styles.heroRow}>
-          <View style={styles.heroIcon}>
+      <View style={[S.hidden, styles.hero, { backgroundColor: colors.kola }]}>
+        <View style={[S.rowCenter, S.gap4, styles.heroRow]}>
+          <View style={[S.center, styles.heroIcon]}>
             <Icon name="shield-check" size={28} color="onPrimary" />
           </View>
-          <View style={styles.heroText}>
+          <View style={[S.flex, S.gap1]}>
             <Text variant="titleMd" color="onPrimary">
               Account protected
             </Text>
@@ -59,16 +61,8 @@ export default function SecuritySettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: radius.hero, overflow: "hidden" },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing[4], padding: 22 },
-  heroIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.16)",
-  },
-  heroText: { flex: 1, gap: spacing[1] },
+  hero: { borderRadius: radius.hero },
+  heroRow: { padding: 22 },
+  heroIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: "rgba(0, 0, 0, 0.16)" },
   section: { gap: 10 },
 });

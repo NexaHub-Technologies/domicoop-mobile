@@ -1,87 +1,60 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
+import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useIsFocused } from "expo-router/react-navigation";
-import { TabBar } from "@/components/tabs/TabBar";
-import { GuidelinesGate } from "@/components/modals/GuidelinesGate";
-import { usePushNotifications } from "@/hooks/usePushNotifications";
-import { useTheme } from "@/contexts/ThemeContext";
+import { TabBar } from "@/components/features/app";
+import { GuidelinesGate } from "@/components/ui";
+import { usePushNotifications } from "@/hooks/useAppLifecycle";
 import { session } from "@/lib/session";
 
-type GateState = "checking" | "needed" | "satisfied";
+const renderTabBar = (props: BottomTabBarProps) => <TabBar {...props} />;
+const TAB_SCREEN_OPTIONS = { headerShown: false, animation: "none" as const };
 
-export default function TabLayout() {
-  // Tabs only render post-login, so this requests notification permission
-  // after sign-in and registers the device token with a valid session.
-  usePushNotifications();
-
+function TabGuidelinesGate() {
   const router = useRouter();
-  const { colors } = useTheme();
   const isFocused = useIsFocused();
-  const [gateState, setGateState] = useState<GateState>("checking");
+  const [needsGate, setNeedsGate] = useState<boolean>(() => {
+    const peek = session.peekGuidelinesAcknowledged();
+    return peek === null ? false : !peek;
+  });
 
   useEffect(() => {
     let cancelled = false;
     session.isGuidelinesAcknowledged().then((acknowledged) => {
-      if (!cancelled) setGateState(acknowledged ? "satisfied" : "needed");
+      if (!cancelled) setNeedsGate(!acknowledged);
     });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (gateState === "checking") {
-    return <View style={{ flex: 1, backgroundColor: colors.sand }} />;
-  }
+  if (!needsGate) return null;
+
+  return (
+    <GuidelinesGate
+      visible={isFocused}
+      onAcknowledge={() => {
+        session.acknowledgeGuidelines().catch(() => {});
+        setNeedsGate(false);
+      }}
+      onViewFull={() => router.push("/settings/guidelines")}
+    />
+  );
+}
+
+export default function TabLayout() {
+  usePushNotifications();
 
   return (
     <>
-      <Tabs
-        tabBar={(props) => <TabBar {...props} />}
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: "Home",
-          }}
-        />
-        <Tabs.Screen
-          name="loans"
-          options={{
-            title: "Loans",
-          }}
-        />
-        <Tabs.Screen
-          name="contributions"
-          options={{
-            title: "Savings",
-          }}
-        />
-        <Tabs.Screen
-          name="announcements"
-          options={{
-            title: "News",
-          }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: "Profile",
-          }}
-        />
+      <Tabs detachInactiveScreens={false} tabBar={renderTabBar} screenOptions={TAB_SCREEN_OPTIONS}>
+        <Tabs.Screen name="index" options={{ title: "Home" }} />
+        <Tabs.Screen name="loans" options={{ title: "Loans" }} />
+        <Tabs.Screen name="contributions" options={{ title: "Savings" }} />
+        <Tabs.Screen name="announcements" options={{ title: "News" }} />
+        <Tabs.Screen name="profile" options={{ title: "Profile" }} />
       </Tabs>
-
-      <GuidelinesGate
-        visible={gateState === "needed" && isFocused}
-        onAcknowledge={() => {
-          session.acknowledgeGuidelines().catch(() => {});
-          setGateState("satisfied");
-        }}
-        onViewFull={() => router.push("/settings/guidelines")}
-      />
+      <TabGuidelinesGate />
     </>
   );
 }

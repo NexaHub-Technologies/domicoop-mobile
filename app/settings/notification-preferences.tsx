@@ -1,33 +1,30 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "@/contexts/ThemeContext";
-import { radius, spacing } from "@/constants/theme";
-import { Badge } from "@/components/common/Badge";
-import { Button } from "@/components/common/Button";
-import type { IconName } from "@/components/common/Icon";
-import type { Tone } from "@/components/common/IconTile";
-import { ListCard } from "@/components/common/ListCard";
-import { ListRow } from "@/components/common/ListRow";
-import { Screen } from "@/components/common/Screen";
-import { SectionHeader } from "@/components/common/SectionHeader";
-import { Skeleton } from "@/components/common/Skeleton";
-import { Switch } from "@/components/common/Switch";
-import { Text } from "@/components/common/Text";
-import { TextLink } from "@/components/common/TextLink";
-import { TopBar } from "@/components/common/TopBar";
-import { ToggleItem } from "@/components/settings/ToggleItem";
-import { notificationsApi } from "@/lib/api/notifications.api";
+import { radius, sharedStyles as S, spacing } from "@/constants/theme";
 import {
-  DEFAULT_PREFERENCES,
-  NotificationPreferences,
-  NotificationType,
-} from "@/lib/types/notifications";
-
+  AsyncState,
+  Badge,
+  Button,
+  ListCard,
+  ListRow,
+  Screen,
+  SectionHeader,
+  Skeleton,
+  Switch,
+  Text,
+  TextLink,
+  TopBar,
+  type IconName,
+  type Tone,
+} from "@/components/ui";
+import { ToggleItem } from "@/components/features/app";
+import { notificationsApi } from "@/lib/api";
+import { DEFAULT_PREFERENCES, NotificationPreferences, NotificationType } from "@/lib/types";
 const PREFERENCES_QUERY_KEY = ["notification-preferences"] as const;
-// Local fallback used while the backend preferences endpoint isn't deployed.
 const LOCAL_PREFS_KEY = "notif_prefs_v2";
 
 const CATEGORY_ROWS: {
@@ -72,48 +69,37 @@ export default function NotificationPreferencesScreen() {
   const queryClient = useQueryClient();
   const { colors } = useTheme();
 
-  const { data: serverPrefs, isPending } = useQuery({
+  const { data: loadedPrefs, isPending } = useQuery({
     queryKey: PREFERENCES_QUERY_KEY,
-    queryFn: notificationsApi.getPreferences,
+    queryFn: async (): Promise<NotificationPreferences> => {
+      const server = await notificationsApi.getPreferences();
+      if (server) return server;
+      try {
+        const stored = await AsyncStorage.getItem(LOCAL_PREFS_KEY);
+        if (stored) return JSON.parse(stored) as NotificationPreferences;
+      } catch {
+        // ignore
+      }
+      return DEFAULT_PREFERENCES;
+    },
     staleTime: 5 * 60_000,
   });
 
-  const [draft, setDraft] = useState<NotificationPreferences>(DEFAULT_PREFERENCES);
+  const [edits, setEdits] = useState<NotificationPreferences | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const draft = edits ?? loadedPrefs ?? DEFAULT_PREFERENCES;
 
-  // Seed the draft once loading settles: server prefs win; otherwise the
-  // local fallback from a previous device-only save; otherwise defaults.
-  useEffect(() => {
-    if (isPending) return;
-    if (serverPrefs) {
-      setDraft(serverPrefs);
-      return;
-    }
-    AsyncStorage.getItem(LOCAL_PREFS_KEY)
-      .then((stored) => {
-        if (stored) setDraft(JSON.parse(stored) as NotificationPreferences);
-      })
-      .catch(() => {
-        // keep defaults
-      });
-  }, [isPending, serverPrefs]);
-
-  const setCategory = (key: NotificationType, value: boolean) => {
-    setDraft((prev) => ({
-      ...prev,
-      categories: { ...prev.categories, [key]: value },
-    }));
-  };
+  const setCategory = (key: NotificationType, value: boolean) =>
+    setEdits({ ...draft, categories: { ...draft.categories, [key]: value } });
 
   const handleSave = async () => {
     setIsSaving(true);
     try {
       const updated = await notificationsApi.updatePreferences(draft);
       queryClient.setQueryData(PREFERENCES_QUERY_KEY, updated);
-      setDraft(updated);
+      setEdits(null);
       Alert.alert("Saved", "Your notification preferences have been updated.");
     } catch {
-      // Endpoint missing or unreachable — keep the choice on this device.
       try {
         await AsyncStorage.setItem(LOCAL_PREFS_KEY, JSON.stringify(draft));
         Alert.alert("Saved on this device", "Preferences will sync once you're back online.");
@@ -123,10 +109,6 @@ export default function NotificationPreferencesScreen() {
     } finally {
       setIsSaving(false);
     }
-  };
-
-  const handleRestoreDefaults = () => {
-    setDraft(DEFAULT_PREFERENCES);
   };
 
   return (
@@ -147,71 +129,73 @@ export default function NotificationPreferencesScreen() {
         Choose how and when DOMICOOP reaches you.
       </Text>
 
-      {isPending ? (
-        <>
-          <Skeleton height={92} borderRadius={radius.card} />
-          <Skeleton height={280} borderRadius={radius.card} />
-        </>
-      ) : (
-        <>
-          <View style={[styles.push, { backgroundColor: colors.primary }]}>
-            <View style={styles.pushText}>
-              <Text variant="titleSm" color="onPrimary">
-                Push notifications
-              </Text>
-              <Text variant="caption" color="onPrimaryMuted">
-                Alerts on this phone. Your history stays in the app if you turn this off.
-              </Text>
-            </View>
-            <Switch
-              onPrimary
-              label="Push notifications"
-              value={draft.pushEnabled}
-              onValueChange={(value) => setDraft((prev) => ({ ...prev, pushEnabled: value }))}
-            />
+      <AsyncState
+        loading={isPending}
+        skeleton={
+          <>
+            <Skeleton height={92} borderRadius={radius.card} />
+            <Skeleton height={280} borderRadius={radius.card} />
+          </>
+        }
+      >
+        <View style={[S.rowCenter, styles.push, { backgroundColor: colors.primary }]}>
+          <View style={[S.flex, S.gap1]}>
+            <Text variant="titleSm" color="onPrimary">
+              Push notifications
+            </Text>
+            <Text variant="caption" color="onPrimaryMuted">
+              Alerts on this phone. Your history stays in the app if you turn this off.
+            </Text>
           </View>
+          <Switch
+            onPrimary
+            label="Push notifications"
+            value={draft.pushEnabled}
+            onValueChange={(pushEnabled) => setEdits({ ...draft, pushEnabled })}
+          />
+        </View>
 
-          <View style={styles.group}>
-            <SectionHeader title="What you hear about" />
-            <ListCard>
-              {CATEGORY_ROWS.map((row) => (
-                <ToggleItem
-                  key={row.key}
-                  icon={row.icon}
-                  iconTone={row.tone}
-                  label={row.label}
-                  subtitle={row.subtitle}
-                  value={draft.categories[row.key]}
-                  onValueChange={(value) => setCategory(row.key, value)}
-                />
-              ))}
-            </ListCard>
-          </View>
-
-          <View style={styles.group}>
-            <SectionHeader title="Always on" />
-            <ListCard>
-              <ListRow
-                icon="shield"
-                iconTone="neutral"
-                title="Security alerts"
-                subtitle="Sign-ins and password changes"
-                trailing={<Badge label="Required" />}
+        <View style={S.gap3}>
+          <SectionHeader title="What you hear about" />
+          <ListCard>
+            {CATEGORY_ROWS.map((row) => (
+              <ToggleItem
+                key={row.key}
+                icon={row.icon}
+                iconTone={row.tone}
+                label={row.label}
+                subtitle={row.subtitle}
+                value={draft.categories[row.key]}
+                onValueChange={(value) => setCategory(row.key, value)}
               />
-            </ListCard>
-          </View>
+            ))}
+          </ListCard>
+        </View>
 
-          <TextLink title="Restore default settings" onPress={handleRestoreDefaults} style={styles.restore} />
-        </>
-      )}
+        <View style={S.gap3}>
+          <SectionHeader title="Always on" />
+          <ListCard>
+            <ListRow
+              icon="shield"
+              iconTone="neutral"
+              title="Security alerts"
+              subtitle="Sign-ins and password changes"
+              trailing={<Badge label="Required" />}
+            />
+          </ListCard>
+        </View>
+
+        <TextLink
+          title="Restore default settings"
+          onPress={() => setEdits(DEFAULT_PREFERENCES)}
+          style={S.selfCenter}
+        />
+      </AsyncState>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   intro: { paddingHorizontal: spacing[2] },
-  push: { flexDirection: "row", alignItems: "center", gap: 14, padding: spacing[4], borderRadius: radius.card },
-  pushText: { flex: 1, gap: spacing[1] },
-  group: { gap: spacing[3] },
-  restore: { alignSelf: "center" },
+  push: { gap: 14, padding: spacing[4], borderRadius: radius.card },
 });

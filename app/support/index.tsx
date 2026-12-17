@@ -1,29 +1,27 @@
-import React, { useState } from 'react';
-import { Linking, StyleSheet, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useTheme } from '@/contexts/ThemeContext';
-import { radius, size, spacing, textStyles } from '@/constants/theme';
-import { Button } from '@/components/common/Button';
-import { Card } from '@/components/common/Card';
-import { EmptyState } from '@/components/common/EmptyState';
-import { FormHeading } from '@/components/common/FormHeading';
-import { Icon } from '@/components/common/Icon';
-import { KenteStripe } from '@/components/common/KenteStripe';
-import { Screen } from '@/components/common/Screen';
-import { SectionHeader } from '@/components/common/SectionHeader';
-import { Text } from '@/components/common/Text';
-import { TopBar } from '@/components/common/TopBar';
-import { FAQAccordion } from '@/components/support/FAQAccordion';
-import { faqData } from '@/constants/support';
+import React, { useState } from "react";
+import { Linking, StyleSheet, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useTheme } from "@/contexts/ThemeContext";
+import { radius, sharedStyles as S, size, spacing, textStyles } from "@/constants/theme";
+import {
+  Button,
+  Card,
+  EmptyState,
+  FormHeading,
+  Icon,
+  KenteStripe,
+  Screen,
+  SectionHeader,
+  Text,
+  TopBar,
+} from "@/components/ui";
+import { FAQAccordion } from "@/components/features/app";
+import { faqData } from "@/constants/support";
 
 export default function SupportHelpScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const [search, setSearch] = useState('');
-
-  const openSupportEmail = () => {
-    Linking.openURL('mailto:domicorp14@gmail.com?subject=Support Request');
-  };
+  const [search, setSearch] = useState("");
 
   const query = search.trim().toLowerCase();
   const found = faqData.filter((faq) =>
@@ -38,7 +36,11 @@ export default function SupportHelpScreen() {
       />
 
       <View
-        style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.controlLine }]}
+        style={[
+          S.rowCenter,
+          styles.search,
+          { backgroundColor: colors.surface, borderColor: colors.controlLine },
+        ]}
       >
         <Icon name="search" size={18} color="muted" />
         <TextInput
@@ -48,7 +50,7 @@ export default function SupportHelpScreen() {
           selectionColor={colors.primary}
           value={search}
           onChangeText={setSearch}
-          style={[styles.input, { color: colors.ink }]}
+          style={[S.flex, styles.input, { color: colors.ink }]}
         />
       </View>
 
@@ -80,7 +82,7 @@ export default function SupportHelpScreen() {
             title="Contact admin"
             icon="message-square"
             variant="onPrimary"
-            onPress={openSupportEmail}
+            onPress={() => Linking.openURL("mailto:domicorp14@gmail.com?subject=Support Request")}
             fullWidth
           />
         </View>
@@ -91,15 +93,13 @@ export default function SupportHelpScreen() {
 
 const styles = StyleSheet.create({
   search: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 10,
     minHeight: size.inputHeight,
     paddingHorizontal: spacing[4],
     borderRadius: radius.button,
     borderWidth: 1,
   },
-  input: { ...textStyles.bodyLg, lineHeight: undefined, flex: 1, padding: 0, minHeight: size.touchMin },
+  input: { ...textStyles.bodyLg, lineHeight: undefined, padding: 0, minHeight: size.touchMin },
   section: { gap: 10 },
   contact: { borderRadius: radius.hero },
   contactBody: { padding: spacing[5], gap: 14 },
