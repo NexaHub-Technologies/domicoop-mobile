@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { Stack } from "expo-router";
 import { PaystackProvider } from "react-native-paystack-webview";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/contexts/ThemeContext";
 import { radius, sharedStyles as S, size, spacing, type Palette } from "@/constants/theme";
 import type { IconName } from "./Icon";
@@ -107,7 +107,7 @@ export function Screen({
     </>
   );
   return (
-    <SafeAreaView edges={["top"]} style={[S.flex, { backgroundColor: colors.sand }]}>
+    <View style={[S.flex, { backgroundColor: colors.sand, paddingTop: insets.top }]}>
       {header}
       {keyboard ? (
         <KeyboardAvoidingView behavior="padding" style={S.flex}>
@@ -116,7 +116,7 @@ export function Screen({
       ) : (
         content
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 

@@ -3,16 +3,23 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { notificationsApi } from "@/lib/api";
 import type { Notification, NotificationListPage } from "@/lib/types";
-import { usePersistedQuery } from "./useQueries";
+import {
+  NOTIFICATIONS_CACHE_KEY,
+  NOTIFICATIONS_PAGE_SIZE,
+  NOTIFICATIONS_QUERY_KEY,
+  fetchNotificationsPage1,
+  usePersistedQuery,
+} from "./useQueries";
 import { ApiError } from "@/lib/http";
 
-export const NOTIFICATIONS_QUERY_KEY = ["notifications", "page1"] as const;
-export const NOTIFICATIONS_CACHE_KEY = "cached_notifications_page1";
-export const NOTIFICATIONS_PAGE_SIZE = 20;
+export {
+  NOTIFICATIONS_CACHE_KEY,
+  NOTIFICATIONS_PAGE_SIZE,
+  NOTIFICATIONS_QUERY_KEY,
+  fetchNotificationsPage1,
+};
 
 const isNotDeployed = (err: unknown) => err instanceof ApiError && err.status === 404;
-
-export const fetchNotificationsPage1 = () => notificationsApi.list(1, NOTIFICATIONS_PAGE_SIZE);
 
 export function useNotifications() {
   const queryClient = useQueryClient();

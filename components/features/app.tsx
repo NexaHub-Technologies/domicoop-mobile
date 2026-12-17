@@ -56,72 +56,75 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   profile: { label: "Profile", icon: "user" },
 };
 
-export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  return (
-    <View
-      accessibilityRole="tablist"
-      style={[
-        S.row,
-        S.borderTop,
-        styles.tabBar,
-        {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.line,
-          paddingBottom: Math.max(spacing[3], insets.bottom),
-        },
-      ]}
-    >
-      {state.routes.map((route, index) => {
-        const tab = TABS[route.name];
-        if (!tab) return null;
-        const focused = state.index === index;
-        const tint = focused ? "primaryText" : "muted";
-        return (
-          <Pressable
-            key={route.key}
-            testID={`tab-${route.name}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: focused }}
-            onPress={() => {
-              const event = emitter.emit({
-                type: "tabPress",
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-            }}
-            style={[S.flex, S.alignCenter]}
-          >
-            <View
-              style={[
-                S.fullWidth,
-                S.center,
-                S.gap1,
-                styles.tabContent,
-                focused && { backgroundColor: colors.primaryTint },
-              ]}
+export const TabBar = React.memo(
+  function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+    const { colors } = useTheme();
+    const insets = useSafeAreaInsets();
+    return (
+      <View
+        accessibilityRole="tablist"
+        style={[
+          S.row,
+          S.borderTop,
+          styles.tabBar,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.line,
+            paddingBottom: Math.max(spacing[3], insets.bottom),
+          },
+        ]}
+      >
+        {state.routes.map((route, index) => {
+          const tab = TABS[route.name];
+          if (!tab) return null;
+          const focused = state.index === index;
+          const tint = focused ? "primaryText" : "muted";
+          return (
+            <Pressable
+              key={route.key}
+              testID={`tab-${route.name}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              onPress={() => {
+                const event = emitter.emit({
+                  type: "tabPress",
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+                if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+              }}
+              style={[S.flex, S.alignCenter]}
             >
-              <View style={[S.center, styles.tabPill]}>
-                <Icon name={tab.icon} color={tint} />
-              </View>
-              <Text
-                variant="micro"
-                weight={focused ? "bold" : "medium"}
-                color={tint}
-                maxFontSizeMultiplier={1.3}
-                style={styles.tabLabel}
+              <View
+                style={[
+                  S.fullWidth,
+                  S.center,
+                  S.gap1,
+                  styles.tabContent,
+                  focused && { backgroundColor: colors.primaryTint },
+                ]}
               >
-                {tab.label}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
+                <View style={[S.center, styles.tabPill]}>
+                  <Icon name={tab.icon} color={tint} />
+                </View>
+                <Text
+                  variant="micro"
+                  weight={focused ? "bold" : "medium"}
+                  color={tint}
+                  maxFontSizeMultiplier={1.3}
+                  style={styles.tabLabel}
+                >
+                  {tab.label}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  },
+  (prev, next) => prev.state.index === next.state.index && prev.state.routes === next.state.routes,
+);
 
 const NOTIF_LOOK: Record<NotificationType, { icon: IconName; tone: Tone }> = {
   loan: { icon: "credit-card", tone: "terracotta" },

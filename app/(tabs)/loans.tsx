@@ -16,7 +16,7 @@ import { LoanCard, LoanHero } from "@/components/features/loans";
 import { getRepayment } from "@/constants/loans";
 import { useLoans } from "@/hooks/useQueries";
 import type { Loan } from "@/lib/types";
-export default function LoansScreen() {
+export default React.memo(function LoansScreen() {
   const router = useRouter();
   const { loans, totalDebt, nextPayment, isLoading, isRefreshing, error, isOffline, refresh } =
     useLoans();
@@ -99,4 +99,4 @@ export default function LoansScreen() {
       </AsyncState>
     </Screen>
   );
-}
+});

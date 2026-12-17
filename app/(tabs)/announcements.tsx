@@ -5,7 +5,7 @@ import { radius, sharedStyles as S } from "@/constants/theme";
 import { AnnouncementCard, LatestAnnouncement } from "@/components/features/app";
 import { AsyncState, Screen, SectionHeader, Skeleton, TabTitle } from "@/components/ui";
 import { announcementHref, useAnnouncements } from "@/hooks/useQueries";
-export default function AnnouncementsScreen() {
+export default React.memo(function AnnouncementsScreen() {
   const router = useRouter();
   const { announcements, isLoading, isRefreshing, error, isOffline, refresh } = useAnnouncements();
   const [latest, ...earlier] = announcements;
@@ -57,4 +57,4 @@ export default function AnnouncementsScreen() {
       </AsyncState>
     </Screen>
   );
-}
+});

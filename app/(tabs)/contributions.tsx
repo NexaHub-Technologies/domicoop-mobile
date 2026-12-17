@@ -24,7 +24,7 @@ import { formatMoney } from "@/lib/utils/format";
 
 const VISIBLE_COUNT = 5;
 
-export default function SavingsScreen() {
+export default React.memo(function SavingsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const [showAll, setShowAll] = useState(false);
@@ -190,7 +190,7 @@ export default function SavingsScreen() {
       />
     </Screen>
   );
-}
+});
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing[4], paddingBottom: spacing[6] },

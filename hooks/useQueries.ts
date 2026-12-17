@@ -3,7 +3,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import { useFocusEffect, type Href } from "expo-router";
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { contributionsApi, dashboard, loansApi, members, registration } from "@/lib/api";
+import {
+  contributionsApi,
+  dashboard,
+  loansApi,
+  members,
+  notificationsApi,
+  registration,
+} from "@/lib/api";
 import { ApiError } from "@/lib/http";
 import type {
   ContributionListResponse,
@@ -12,7 +19,12 @@ import type {
   Notification,
   RegistrationWindowResponse,
 } from "@/lib/types";
-import { NOTIFICATIONS_QUERY_KEY, fetchNotificationsPage1 } from "./useNotifications";
+
+export const NOTIFICATIONS_QUERY_KEY = ["notifications", "page1"] as const;
+export const NOTIFICATIONS_CACHE_KEY = "cached_notifications_page1";
+export const NOTIFICATIONS_PAGE_SIZE = 20;
+
+export const fetchNotificationsPage1 = () => notificationsApi.list(1, NOTIFICATIONS_PAGE_SIZE);
 
 /**
  * useQuery with AsyncStorage persistence: hydrates immediately from disk on
@@ -66,10 +78,13 @@ export function usePersistedQuery<T>(options: {
     };
   }, [query.isError, isForbidden]);
 
-  // Refetch on navigation focus only if stale — avoids focus-refetch storms.
+  // Defer stale-check refetch past the tab-transition paint frame.
   useFocusEffect(
     useCallback(() => {
-      void queryClient.refetchQueries({ queryKey, stale: true, exact: true });
+      const frame = requestAnimationFrame(() => {
+        void queryClient.refetchQueries({ queryKey, stale: true, exact: true });
+      });
+      return () => cancelAnimationFrame(frame);
     }, [queryClient, queryKey]),
   );
 
@@ -139,9 +154,10 @@ export function useAnnouncements() {
 
 export function useContributions() {
   const year = new Date().getFullYear();
+  const queryKey = useMemo(() => ["contributions", year] as const, [year]);
 
   const query = usePersistedQuery<ContributionListResponse>({
-    queryKey: ["contributions", year],
+    queryKey,
     cacheKey: "cached_contributions_response",
     queryFn: () => contributionsApi.getMyContributions({ year }),
   });
@@ -166,10 +182,11 @@ export function useContributions() {
 }
 
 const EMPTY_LOANS: Loan[] = [];
+const LOANS_QUERY_KEY = ["loans"] as const;
 
 export function useLoans() {
   const query = usePersistedQuery<Loan[]>({
-    queryKey: ["loans"],
+    queryKey: LOANS_QUERY_KEY,
     cacheKey: "cached_loans_response",
     queryFn: () => loansApi.getMyLoans(),
   });

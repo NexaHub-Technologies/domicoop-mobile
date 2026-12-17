@@ -27,7 +27,7 @@ import {
   useSavingsSummary,
 } from "@/hooks/useQueries";
 import { useExitConfirmation } from "@/hooks/useAppLifecycle";
-export default function DashboardScreen() {
+export default React.memo(function DashboardScreen() {
   const router = useRouter();
   const {
     contributions,
@@ -121,4 +121,4 @@ export default function DashboardScreen() {
       />
     </>
   );
-}
+});

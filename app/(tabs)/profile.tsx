@@ -18,7 +18,7 @@ import { useLogout } from "@/hooks/useAppLifecycle";
 import { useProfile } from "@/hooks/useQueries";
 type ModalKind = "logout" | "delete";
 
-export default function ProfileScreen() {
+export default React.memo(function ProfileScreen() {
   const router = useRouter();
   const logout = useLogout();
   const { data: profile, isRefetching, refetch } = useProfile();
@@ -104,7 +104,7 @@ export default function ProfileScreen() {
       />
     </>
   );
-}
+});
 
 const styles = StyleSheet.create({
   actions: { gap: 10 },
